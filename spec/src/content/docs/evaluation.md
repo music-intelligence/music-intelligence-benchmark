@@ -145,9 +145,9 @@ Judging earns **XP**, a record of how much a judge has contributed. It rewards t
 
 ### Judge profiles
 
-After signing up, a judge is asked four optional questions: how they relate to music (enthusiast, musician, producer, DJ, audio engineer…), whether they make music, which genres they enjoy, and how familiar AI-generated music is to them. Answers are fixed choices with stable identifiers from a versioned questionnaire (`judge-v1`), never free text, and can be changed later. Every saved set of answers is kept, so a vote can be matched with the profile its judge had when voting.
+After signing up, a judge is asked five optional questions: how they relate to music (enthusiast, musician, producer, DJ, audio engineer…), whether they make music, which genres they enjoy, how familiar AI-generated music is to them, and which languages they understand. Answers are fixed choices with stable identifiers from a versioned questionnaire (`judge-v2`; languages by their ISO 639 codes), never free text, and can be changed later. Every saved set of answers is kept, so a vote can be matched with the profile its judge had when voting.
 
-Answers are **private by default**: each judge chooses whether to show them on their public profile. Either way, research uses them only in aggregate. They let later analyses ask not just which system wins, but who prefers it: musicians or casual listeners, people new to AI music or regular users. Such cohort views are published only under the same coverage and precision gates as any slice.
+Answers are **private by default**: each judge chooses whether to show them on their public profile. Either way, research uses them only in aggregate. They let later analyses ask not just which system wins, but who prefers it: musicians or casual listeners, people new to AI music or regular users. Languages will let battles about lyrics go to judges who understand them. Such cohort views are published only under the same coverage and precision gates as any slice.
 
 Judges choose how their favourite models appear on their public profile: fully visible, only aggregated (totals for open-weights and closed systems, no model named), or hidden.
 

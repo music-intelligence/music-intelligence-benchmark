@@ -3,6 +3,7 @@
 	// several where the question allows; picking a chosen one again clears it.
 	import type { JudgeQuestion } from '#lib/api.ts';
 	import { ToggleGroup } from '@ark-ui/svelte/toggle-group';
+	import SearchChoiceField from '#lib/components/SearchChoiceField.svelte';
 
 	let { question, value = $bindable() }: { question: JudgeQuestion; value: string | string[] | undefined } = $props();
 
@@ -12,14 +13,18 @@
 	}
 </script>
 
-<fieldset>
-	<legend>{question.title}{#if question.multi}<span class="hint">{' · pick any'}</span>{/if}</legend>
-	<ToggleGroup.Root class="chips" value={selected} multiple={question.multi} deselectable onValueChange={(d) => change(d.value)}>
-		{#each question.options as o (o.id)}
-			<ToggleGroup.Item class="chip" value={o.id}>{o.label}</ToggleGroup.Item>
-		{/each}
-	</ToggleGroup.Root>
-</fieldset>
+{#if question.search}
+	<SearchChoiceField {question} bind:value />
+{:else}
+	<fieldset>
+		<legend>{question.title}{#if question.multi}<span class="hint">{' · pick any'}</span>{/if}</legend>
+		<ToggleGroup.Root class="chips" value={selected} multiple={question.multi} deselectable onValueChange={(d) => change(d.value)}>
+			{#each question.options as o (o.id)}
+				<ToggleGroup.Item class="chip" value={o.id}>{o.label}</ToggleGroup.Item>
+			{/each}
+		</ToggleGroup.Root>
+	</fieldset>
+{/if}
 
 <style>
 	fieldset {

@@ -7,6 +7,11 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.57 · 6 December 2026
+
+**Judges**
+- The judge profile asks a fifth question: **which languages you understand**. Find any of 84 languages by its English name or its own name, or pick one of the suggestions (your browser's languages first). It is in the new judge's wizard and in Settings, earns 25 XP like the other questions, and stays private unless you show your answers on your profile. The questionnaire is now `judge-v2`; earlier answers keep their meaning. Languages will let battles about lyrics go to judges who understand them.
+
 ## v0.56 · 6 December 2026
 
 **Community**

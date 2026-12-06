@@ -6,7 +6,7 @@
 	//   1. the community rules: the one required step (already done by a guest
 	//      who agreed before their first battle);
 	//   2. the profile: avatar, a few words, links;
-	//   3. four judge-profile questions, each optional, each first answer worth
+	//   3. five judge-profile questions (the last, languages, by search), each optional, each first answer worth
 	//      25 XP (the XP bursts into the header as it is earned);
 	//   4. a finish screen with what to do first.
 	// Closing it after the rules ("Later", Esc) keeps what was saved and stops

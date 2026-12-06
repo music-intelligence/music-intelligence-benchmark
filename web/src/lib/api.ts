@@ -241,8 +241,10 @@ export interface JudgeQuestion {
 	id: string;
 	title: string;
 	multi: boolean;
-	options: { id: string; label: string }[];
+	options: { id: string; label: string; native?: string }[];
 	achievement: string;
+	/** Too many options for chips (languages): picked by searching. */
+	search?: boolean;
 }
 
 export type JudgeAnswers = Record<string, string | string[]>;

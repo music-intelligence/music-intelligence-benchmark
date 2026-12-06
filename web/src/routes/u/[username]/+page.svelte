@@ -15,6 +15,7 @@
 		{ code: 'profile.creating', label: 'Say whether you make music', href: '/settings' },
 		{ code: 'profile.genres', label: 'Pick the genres you enjoy', href: '/settings' },
 		{ code: 'profile.ai', label: 'Say how familiar AI music is to you', href: '/settings' },
+		{ code: 'profile.languages', label: 'Say which languages you understand', href: '/settings' },
 		{ code: 'votes.1', label: 'Judge your first battle', href: '/battle' }
 	]);
 	const doneSteps = $derived(steps.filter((s) => has(s.code)).length);
