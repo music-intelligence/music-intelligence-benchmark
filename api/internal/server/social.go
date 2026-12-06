@@ -131,6 +131,11 @@ func localPath(next string) string {
 	if next == "" || next[0] != '/' || strings.HasPrefix(next, "//") || strings.HasPrefix(next, "/\\") || strings.ContainsAny(next, "\r\n") {
 		return "/"
 	}
+	// Never back to the sign-in or join page once signed in.
+	path := strings.TrimSuffix(strings.SplitN(strings.SplitN(next, "?", 2)[0], "#", 2)[0], "/")
+	if path == "/signin" || path == "/signup" {
+		return "/"
+	}
 	return next
 }
 

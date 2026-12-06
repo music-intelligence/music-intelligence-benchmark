@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import { goto, invalidateAll } from '$app/navigation';
 	import { api } from '#lib/api.ts';
+	import { isAuthPage, safeNext } from '#lib/passkeys.ts';
 	import { PUBLIC_SPEC_URL } from '$app/env/public';
 	import Logo from '#lib/components/Logo.svelte';
 	import Avatar from '#lib/components/Avatar.svelte';
@@ -14,6 +15,8 @@
 
 	let { data, children } = $props();
 	let menuOpen = $state(false);
+	// Where Sign in and Join return to: this page, or, on those pages, where they return to.
+	const authNext = $derived(isAuthPage(page.url.pathname) ? safeNext(page.url.searchParams.get('next')) : page.url.pathname);
 	let menuEl = $state<HTMLElement>();
 	/** A click or tap anywhere outside the open user menu closes it, as does Escape. */
 	function closeMenuOutside(e: PointerEvent) {
@@ -149,8 +152,8 @@
 					{/if}
 				</div>
 			{:else}
-				<a class="btn btn-sm btn-ghost" href="/signin?next={encodeURIComponent(page.url.pathname)}">Sign in</a>
-				<a class="btn btn-sm btn-primary" href="/signup?next={encodeURIComponent(page.url.pathname)}">Join</a>
+				<a class="btn btn-sm btn-ghost" href="/signin?next={encodeURIComponent(authNext)}">Sign in</a>
+				<a class="btn btn-sm btn-primary" href="/signup?next={encodeURIComponent(authNext)}">Join</a>
 			{/if}
 		</div>
 	</div>

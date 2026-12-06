@@ -45,3 +45,14 @@ func TestExchange(t *testing.T) {
 		}
 	}
 }
+
+func TestLocalPathAuthPages(t *testing.T) {
+	for _, in := range []string{"/signup", "/signin", "/signup/", "/signin?next=/x", "/signup#top"} {
+		if got := localPath(in); got != "/" {
+			t.Errorf("localPath(%q) = %q, want /", in, got)
+		}
+	}
+	if got := localPath("/signups"); got != "/signups" {
+		t.Errorf("localPath(/signups) = %q", got)
+	}
+}

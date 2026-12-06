@@ -7,6 +7,11 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.60 · 6 December 2026
+
+**Accounts**
+- Signing in from the join page (or joining from the sign-in page) no longer brings you back to that page afterwards: you return to where you were before, or to the home page.
+
 ## v0.59 · 6 December 2026
 
 **Accounts**

@@ -35,5 +35,10 @@ export async function addPasskey(): Promise<void> {
 /** Only allow same-site relative redirects after sign-in. */
 export function safeNext(next: string | null): string {
 	// "//host" and "/\\host" lead to another site in a browser.
-	return next && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\') ? next : '/';
+	if (!next || !next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\')) return '/';
+	// Never back to the sign-in or join page once signed in.
+	return isAuthPage(next.split(/[?#]/)[0]) ? '/' : next;
 }
+
+/** The pages for signing in and joining, which make no sense to return to. */
+export const isAuthPage = (path: string) => /^\/(signin|signup)\/?$/.test(path);
