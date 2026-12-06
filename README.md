@@ -4,6 +4,7 @@ An independent, community-powered benchmark of music AI: blind listening battles
 reference-based tests and public leaderboards, across ten benchmark families.
 
 - **Specification:** https://spec.musicintelligence.xyz/
+- **Community:** [Discord](https://discord.gg/XmbGCnyQmA)
 - **Status:** Phase 1. Two music generation experiments are being generated, both in draft: text-to-song (`2026-12-f1-text-to-song`, the 10 editors' briefs in `songs@v1`) and lyrics-to-song (`2026-12-f1-lyrics-to-song`, 10 basic songs with original lyrics in `lyrics@v1`, for comparing YuE2, ACE-Step and Suno). Native instrumental (`instrumentals`, 4 draft briefs) has a task but no experiment yet.
 
 ## Repository
@@ -261,6 +262,10 @@ musicintelligence.xyz {
 | `XDG_CONFIG_HOME` | mib (where sign-in tokens are kept) | `~/.config` |
 
 In production, set `RP_ID` to the site's domain and `ORIGINS` to its HTTPS origin. Passkeys are bound to that domain.
+
+## Community
+
+Questions, ideas and news: join the [MIB Discord](https://discord.gg/XmbGCnyQmA).
 
 ## Licence
 

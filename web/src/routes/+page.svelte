@@ -1,9 +1,10 @@
 <script lang="ts">
-	import Seo, { SITE_NAME, GITHUB_URL } from '#lib/components/Seo.svelte';
+	import Seo, { SITE_NAME, GITHUB_URL, DISCORD_URL } from '#lib/components/Seo.svelte';
 	import { PUBLIC_SPEC_URL } from '$app/env/public';
 	import { page } from '$app/state';
 	import { AREA_LABEL, type Area } from '#lib/api.ts';
 	import GithubStars from '#lib/components/GithubStars.svelte';
+	import DiscordIcon from '~icons/iconoir/discord';
 	import TopFamilies from '#lib/components/TopFamilies.svelte';
 
 	let { data } = $props();
@@ -92,7 +93,7 @@
 			alternateName: 'MIB',
 			url: page.url.origin + '/',
 			logo: page.url.origin + '/icon-512.png',
-			sameAs: [GITHUB_URL, PUBLIC_SPEC_URL.replace(/\/spec$/, '')]
+			sameAs: [GITHUB_URL, DISCORD_URL, PUBLIC_SPEC_URL.replace(/\/spec$/, '')]
 		}
 	];
 </script>
@@ -119,6 +120,7 @@
 				{/if}
 				<a class="btn" href="/benchmarks">See the rankings</a>
 				<GithubStars large url={data.github?.url ?? 'https://github.com/music-intelligence/music-intelligence-benchmark'} stars={data.github?.stars ?? null} />
+				<a class="btn discord" href={DISCORD_URL} rel="external noopener" target="_blank"><DiscordIcon aria-hidden="true" />Discord</a>
 			</div>
 			<p class="trust">
 				<span>Free</span><span>Try it without an account</span><span>Open source (MIT) &amp; open data (CC BY 4.0)</span>
@@ -342,6 +344,10 @@
 		gap: 10px;
 		flex-wrap: wrap;
 		align-items: center;
+	}
+	.cta .discord :global(svg) {
+		width: 18px;
+		height: 18px;
 	}
 	.intro .cta {
 		margin: 28px 0 18px;

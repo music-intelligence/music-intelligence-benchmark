@@ -6,7 +6,7 @@ import '@fontsource-variable/jetbrains-mono';
 import '../styles/global.css';
 import '../styles/figures.css';
 import Logo from '../components/Logo.astro';
-import { url, BASE, VERSION, REPO, APP } from '../lib/nav';
+import { url, BASE, VERSION, REPO, APP, DISCORD } from '../lib/nav';
 
 interface Props {
   title: string;
@@ -96,6 +96,7 @@ const path = Astro.url.pathname.slice(BASE.length).replace(/\/$/, '') || '/';
           <li><a href={url('/spec/roadmap')}>Roadmap</a></li>
           <li><a href={url('/spec/governance')}>Openness</a></li>
           <li><a href={REPO}>Source on GitHub</a></li>
+          <li><a href={DISCORD}>Discord</a></li>
         </ul>
       </div>
     </footer>

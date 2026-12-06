@@ -87,6 +87,8 @@ Attribute the CC BY material as *Music Intelligence Benchmark (musicintelligence
 
 Contributors can propose tasks, prompts and genre challenges, contribute reference material and annotations, review flagged outputs and run listening sessions. Contributions improve coverage and datasets; they never change how votes are weighted.
 
+The community meets on [Discord](https://discord.gg/XmbGCnyQmA): ask questions, propose briefs and tasks, report problems and follow what changes.
+
 ## Core proposition
 
 > [!NOTE] Summary

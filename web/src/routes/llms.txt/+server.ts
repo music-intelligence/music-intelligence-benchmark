@@ -60,6 +60,7 @@ export async function GET({ fetch, url }) {
 		`- One model as JSON: ${o}/api/models/{vendor}/{name}, with its ratings and its profile (features MIB verified, audio MIB measured, head-to-head record)`,
 		`- [MCP server](${o}/api/mcp): for AI judges, with an API key or OAuth; tools to deal a battle, listen and vote`,
 		`- [Source code](https://github.com/music-intelligence/music-intelligence-benchmark): the web app, API, CLI and specification`,
+		`- [Discord](https://discord.gg/XmbGCnyQmA): the MIB community, for questions, ideas and news`,
 		'',
 		'## Optional',
 		'',

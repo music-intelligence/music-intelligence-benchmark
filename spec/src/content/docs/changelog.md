@@ -7,6 +7,11 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.56 · 6 December 2026
+
+**Community**
+- MIB has a [Discord](https://discord.gg/XmbGCnyQmA). It is linked from the footer of the benchmark site and of this specification, from the home page, and from both llms.txt files; [Openness & independence](/spec/governance/#community-contributions) says what it is for.
+
 ## v0.55 · 6 December 2026
 
 **Benchmarks**

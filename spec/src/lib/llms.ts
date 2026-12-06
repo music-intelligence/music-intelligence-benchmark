@@ -1,5 +1,5 @@
 // The specification as Markdown for language models (https://llmstxt.org).
-import { getDocs, href, PARTS, VERSION, VERSION_DATE, APP, REPO, type Doc } from './nav';
+import { getDocs, href, PARTS, VERSION, VERSION_DATE, APP, REPO, DISCORD, type Doc } from './nav';
 
 export const SUMMARY =
   'The open specification of the Music Intelligence Benchmark (MIB), an independent benchmark of music AI: ten benchmark families in four areas, blind pairwise listening tests judged by people, Bradley–Terry rankings with 95% intervals, publication gates, and rules for independence from the providers it ranks.';
@@ -22,7 +22,7 @@ export async function index(site: URL): Promise<string> {
     '',
     `> ${SUMMARY}`,
     '',
-    `Version ${VERSION}, ${VERSION_DATE}. A draft that changes in public: every change is in the [changelog](${new URL('/spec/changelog/', site).href}). The running benchmark, with live rankings and its own llms.txt, is at ${APP} (${APP}/llms.txt). Source: ${REPO}. Licence: the text is CC BY 4.0 (attribute as "Music Intelligence Benchmark (musicintelligence.xyz), CC BY 4.0"); the code is MIT.`,
+    `Version ${VERSION}, ${VERSION_DATE}. A draft that changes in public: every change is in the [changelog](${new URL('/spec/changelog/', site).href}). The running benchmark, with live rankings and its own llms.txt, is at ${APP} (${APP}/llms.txt). Source: ${REPO}. Community: ${DISCORD}. Licence: the text is CC BY 4.0 (attribute as "Music Intelligence Benchmark (musicintelligence.xyz), CC BY 4.0"); the code is MIT.`,
     '',
     `The whole specification as one Markdown file: ${new URL('/llms-full.txt', site).href}`,
     '',

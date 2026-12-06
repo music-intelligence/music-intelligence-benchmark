@@ -10,6 +10,7 @@
 	import JudgeOnboarding from '#lib/components/JudgeOnboarding.svelte';
 	import CommandPalette from '#lib/components/CommandPalette.svelte';
 	import BattleIcon from '~icons/mib/swords';
+	import { DISCORD_URL } from '#lib/components/Seo.svelte';
 
 	let { data, children } = $props();
 	let menuOpen = $state(false);
@@ -179,6 +180,7 @@
 			<a href={PUBLIC_SPEC_URL + '/governance'}>Openness</a>
 			<a href={PUBLIC_SPEC_URL + '/governance#licences'} title="Data and specification CC BY 4.0, code MIT">Licence</a>
 			<a href="https://github.com/music-intelligence/music-intelligence-benchmark">Source</a>
+			<a href={DISCORD_URL} rel="external noopener">Discord</a>
 		</div>
 	</div>
 </footer>
