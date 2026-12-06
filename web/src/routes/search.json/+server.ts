@@ -5,6 +5,7 @@ import { PUBLIC_SPEC_URL } from '$app/env/public';
 import { AREA_LABEL, seriesHref } from '#lib/api.ts';
 import { siteData } from '#lib/server/site.ts';
 import type { SearchItem } from '#lib/search.ts';
+import { DISCORD_URL } from '#lib/components/Seo.svelte';
 
 const KIND: Record<string, string> = { model: 'Model', app: 'App', plugin: 'Plugin', library: 'Library' };
 
@@ -22,6 +23,15 @@ export async function GET({ fetch }) {
 	page('Makers', '/vendors', 'Companies and labs behind the models', 'vendors companies');
 	page('Rules', '/rules', 'How voting works and what counts', 'guidelines');
 	page('Settings', '/settings', 'Your account and preferences', 'account profile');
+	page('Home', '/', 'Leaderboards, latest results and how MIB works', 'start front main');
+	page('Data', '/data', 'Open data: votes, results and downloads', 'statistics stats numbers csv json download open aggregates');
+	page('Your battles', '/battles', 'Every battle you voted in', 'history votes my');
+	page('Your XP', '/xp', 'Your level, achievements and rewards', 'experience level achievements points');
+	page('Sign in', '/signin', 'With a passkey or a linked account', 'log in login');
+	page('Join', '/signup', 'Create an account so your votes count', 'sign up register account');
+	// Personal and admin pages are added in the browser, from the signed-in account.
+	items.push({ kind: 'page', title: 'Source code', href: 'https://github.com/music-intelligence/music-intelligence-benchmark', sub: 'On GitHub, MIT licence', terms: 'github code repository open source', external: true });
+	items.push({ kind: 'page', title: 'Discord', href: DISCORD_URL, sub: 'Talk to the editors and other judges', terms: 'chat community help', external: true });
 
 	for (const f of d.families) {
 		const board = d.boards.find((b) => b.family.code === f.code)?.board;

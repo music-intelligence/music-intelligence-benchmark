@@ -7,6 +7,15 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.67 · 6 December 2026
+
+**Battles**
+- Battle pages explain 61 more music terms from the new instrumental briefs: styles such as flamenco bulerías, afrobeat, chiptune, synthwave, Celtic reels, tango nuevo, post-rock and festival EDM; instruments such as sitar, bandoneón, bodhrán, cajón, shekere, taiko and glockenspiel; and ideas such as raga, alap, compás, motif, riff, drop, loop and gated reverb. Every brief in instrumentals@v2 except the plain solo-piano one now has its terms explained.
+- All term explanations are rewritten for listeners new to music: shorter sentences, everyday words, and any technical word explained where it is used (“bar”, “frets”, “quarter tone”), so a judge needs no music training to know what to listen for.
+
+**Search**
+- Site search (⌘K) now finds every page: Home, the Data page, your battles, your XP, sign-in and join, and the source code and Discord. Signed in, it also finds your profile and no longer offers sign-in or join; editors also find each admin page (battle log, brief explorer, takes, planner, users).
+
 ## v0.66 · 6 December 2026
 
 **Admin**

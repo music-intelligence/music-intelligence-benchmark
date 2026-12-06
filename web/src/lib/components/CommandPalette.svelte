@@ -3,6 +3,7 @@
 	// An Ark Dialog holding an Ark Listbox whose input filters the index from
 	// /search.json; arrows move, Enter opens, ⌘/Ctrl+Enter opens in a new tab.
 	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import { Dialog } from '@ark-ui/svelte/dialog';
 	import { Listbox, createListCollection } from '@ark-ui/svelte/listbox';
 	import { Highlight } from '@ark-ui/svelte/highlight';
@@ -11,6 +12,7 @@
 	import ArrowIcon from '~icons/iconoir/arrow-up-right';
 	import MakerLogo from '#lib/components/MakerLogo.svelte';
 	import { KIND_LABEL, fold, search, type SearchItem, type SearchKind } from '#lib/search.ts';
+	import type { Me } from '#lib/api.ts';
 
 	let open = $state(false);
 	let query = $state('');
@@ -36,6 +38,24 @@
 		return loading;
 	}
 
+	// The shared index holds public pages only; the account adds its own.
+	const ADMIN: [string, string, string, string][] = [
+		['Battle log', '/admin', 'Every battle and how it was voted', 'admin battles votes log'],
+		['Brief explorer', '/admin/briefs', 'Every brief and how many takes are in', 'admin briefs prompts'],
+		['Takes', '/admin/takes', 'Every take with its battle results', 'admin takes songs outputs samples'],
+		['Planner', '/admin/planner', 'What each experiment still needs generated', 'admin generation plan todo'],
+		['Users', '/admin/users', 'Accounts and judges', 'admin accounts people']
+	];
+	const me = $derived(page.data.me as Me | null | undefined);
+	const signedIn = $derived(!!me && me.kind !== 'guest');
+	const items = $derived.by((): SearchItem[] | null => {
+		if (!index) return null;
+		const own: SearchItem[] = [];
+		if (signedIn && me) own.push({ kind: 'page', title: 'Your profile', href: `/u/${me.username}`, sub: me.username, terms: 'profile me account public' });
+		if (me?.admin) for (const [title, href, sub, terms] of ADMIN) own.push({ kind: 'admin', title, href, sub, terms });
+		return [...index.filter((i) => !(signedIn && (i.href === '/signin' || i.href === '/signup'))), ...own];
+	});
+
 	// Recently opened results, shown before anything is typed.
 	const RECENT_KEY = 'mib.recent';
 	let recent = $state<SearchItem[]>([]);
@@ -50,9 +70,9 @@
 
 	/** Groups to show: with no query, recent picks, pages, live benchmarks and the top models. */
 	const groups = $derived.by((): { kind: SearchKind | 'recent'; items: SearchItem[] }[] => {
-		if (!index) return [];
-		if (query.trim()) return search(index, query);
-		const base = search(index, '', 4).filter((g) => ['page', 'benchmark', 'model'].includes(g.kind));
+		if (!items) return [];
+		if (query.trim()) return search(items, query);
+		const base = search(items, '', 4).filter((g) => ['page', 'benchmark', 'model'].includes(g.kind));
 		const seen = new Set(recent.map((r) => r.href));
 		return [
 			...(recent.length ? [{ kind: 'recent' as const, items: recent }] : []),
@@ -176,7 +196,7 @@
 											>
 											{#if it.sub}<span class="cmd-sub">{it.sub}</span>{/if}
 										</span>
-										{#if it.external}<ArrowIcon class="cmd-ext" aria-label="Opens the specification site" />{/if}
+										{#if it.external}<ArrowIcon class="cmd-ext" aria-label="Opens another site" />{/if}
 									</Listbox.Item>
 								{/each}
 							</Listbox.ItemGroup>
