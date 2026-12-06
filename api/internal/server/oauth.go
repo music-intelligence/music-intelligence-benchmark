@@ -91,6 +91,9 @@ func okRedirect(u string) bool {
 }
 
 func (s *Server) oauthRegister(w http.ResponseWriter, r *http.Request) {
+	if !s.allow(w, r, "oauth-clients", limitOAuthClients, time.Hour) {
+		return
+	}
 	var body struct {
 		RedirectURIs []string `json:"redirect_uris"`
 		ClientName   string   `json:"client_name"`
@@ -278,6 +281,9 @@ func (s *Server) oauthAuthorizeDecide(w http.ResponseWriter, r *http.Request) {
 // ── tokens ────────────────────────────────────────────────────
 
 func (s *Server) oauthToken(w http.ResponseWriter, r *http.Request) {
+	if !s.allow(w, r, "oauth-tokens", limitOAuthTokens, time.Hour) {
+		return
+	}
 	r.Body = http.MaxBytesReader(w, r.Body, 16<<10)
 	if err := r.ParseForm(); err != nil {
 		oauthErr(w, http.StatusBadRequest, "invalid_request", "Send a form-encoded body.")

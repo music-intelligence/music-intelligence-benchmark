@@ -163,7 +163,28 @@ func (s *Server) Handler() http.Handler {
 
 	s.routes = mux
 
-	return s.logRequests(s.checkOrigin(mux))
+	return s.logRequests(s.securityHeaders(s.checkOrigin(mux)))
+}
+
+// securityHeaders: the API only ever answers with JSON or media, never a page,
+// so nothing from it may run scripts, be framed or be sniffed into another type.
+// HSTS only when cookies are Secure, that is behind HTTPS.
+func (s *Server) securityHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("X-Frame-Options", "DENY")
+		h.Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; sandbox")
+		h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
+		// Audio and pictures are open data: other sites may embed them.
+		if !strings.HasPrefix(r.URL.Path, "/api/media/") {
+			h.Set("Cross-Origin-Resource-Policy", "same-site")
+		}
+		if s.cfg.CookieSecure {
+			h.Set("Strict-Transport-Security", "max-age=31536000")
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 // ── middleware ────────────────────────────────────────────────

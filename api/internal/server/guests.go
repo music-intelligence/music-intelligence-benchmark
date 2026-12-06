@@ -37,6 +37,9 @@ func (s *Server) startGuest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if u == nil {
+		if !s.allow(w, r, "guests", limitGuests, time.Hour) {
+			return
+		}
 		s.dropIdleGuests(ctx)
 		waID := make([]byte, 32)
 		_, _ = rand.Read(waID)

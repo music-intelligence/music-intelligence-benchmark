@@ -7,6 +7,12 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.58 · 6 December 2026
+
+**Security**
+- Starting a guest, registering or signing in with a passkey, using a sign-in link, checking a username, and registering an OAuth app or fetching its tokens now have per-address limits (for example 20 new guests and 10 registrations an hour). Past a limit the site asks you to wait and says how long. Ordinary use never comes near them; they stop scripts from making accounts in bulk.
+- The site and its API send security headers: no other site may show MIB's pages in a frame (so the page where you connect an AI app cannot be clicked through a hidden frame), files are never reinterpreted as another type, browsers are told to use HTTPS only, and pages never ask for the camera, microphone or location.
+
 ## v0.57 · 6 December 2026
 
 **Judges**

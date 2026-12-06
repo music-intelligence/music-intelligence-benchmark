@@ -103,6 +103,9 @@ func (s *Server) usernameTaken(ctx context.Context, name string) (bool, error) {
 }
 
 func (s *Server) usernameAvailable(w http.ResponseWriter, r *http.Request) {
+	if !s.allow(w, r, "usernames", limitUsernames, time.Hour) {
+		return
+	}
 	name := strings.ToLower(strings.TrimSpace(r.PathValue("name")))
 	if msg := validateUsername(name); msg != "" {
 		writeJSON(w, http.StatusOK, map[string]any{"username": name, "available": false, "reason": msg})
@@ -276,6 +279,9 @@ func (s *Server) requireAdmin(h http.HandlerFunc) http.HandlerFunc {
 // loginLink signs in with a one-time link from `mib login-link` and opens
 // Settings, where the listener adds a passkey for this domain.
 func (s *Server) loginLink(w http.ResponseWriter, r *http.Request) {
+	if !s.allow(w, r, "link", limitLinks, time.Hour) {
+		return
+	}
 	var userID string
 	err := s.db.QueryRow(r.Context(), `UPDATE login_links l SET used_at = now() FROM users u
 		WHERE l.token_hash = $1 AND l.used_at IS NULL AND l.expires_at > now() AND u.id = l.user_id AND u.kind = 'person'
@@ -323,6 +329,9 @@ func registrationOptions(exclude []webauthn.Credential) []webauthn.RegistrationO
 }
 
 func (s *Server) registerBegin(w http.ResponseWriter, r *http.Request) {
+	if !s.allow(w, r, "register", limitRegister, time.Hour) {
+		return
+	}
 	var body struct {
 		Username string `json:"username"`
 	}
@@ -366,6 +375,9 @@ func (s *Server) registerBegin(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) registerFinish(w http.ResponseWriter, r *http.Request) {
+	if !s.allow(w, r, "finish", limitFinish, time.Hour) {
+		return
+	}
 	ctx := r.Context()
 	c, err := s.takeCeremony(ctx, w, r, "register")
 	if err != nil {
@@ -460,6 +472,9 @@ func insertCredential(ctx context.Context, db execer, userID string, cred *webau
 // ── login (discoverable: no username needed) ──────────────────
 
 func (s *Server) loginBegin(w http.ResponseWriter, r *http.Request) {
+	if !s.allow(w, r, "login", limitLogin, time.Hour) {
+		return
+	}
 	assertion, session, err := s.wa.BeginDiscoverableLogin(webauthn.WithUserVerification(protocol.VerificationPreferred))
 	if err != nil {
 		s.internal(w, err)
@@ -473,6 +488,9 @@ func (s *Server) loginBegin(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) loginFinish(w http.ResponseWriter, r *http.Request) {
+	if !s.allow(w, r, "finish", limitFinish, time.Hour) {
+		return
+	}
 	ctx := r.Context()
 	c, err := s.takeCeremony(ctx, w, r, "login")
 	if err != nil {
