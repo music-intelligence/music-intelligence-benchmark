@@ -525,6 +525,17 @@ MIB_TREBLO_CHROME=existing ./mib systems login treblo/melodia-v3
 MIB_TREBLO_CHROME=existing ./mib brief generate lyrics-0001 --model treblo/melodia-v3
 ```
 
+Chrome asks to approve each new debugging connection, so MIB connects only
+once. The first Treblo login or take starts a small background holder that
+keeps that one connection open; every later take in the next 30 minutes runs
+through it without another prompt. The holder stops after 30 idle minutes
+(`MIB_TREBLO_CHROME_IDLE_MIN` changes this; `0` connects on every run), when
+Chrome closes the connection, or when you release it:
+
+```bash
+bun cli/adapters/treblo.ts release
+```
+
 If Treblo created a project but MIB stopped before it recorded the editor URL,
 copy the existing project's `https://treblo.com/editor/…` URL and rerun the
 same brief with `MIB_TREBLO_RESUME_PROJECT` set to that URL. MIB checks the

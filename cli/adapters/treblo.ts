@@ -1,9 +1,11 @@
+import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmdirSync, writeFileSync } from 'node:fs';
+import { chmodSync, closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, realpathSync, renameSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createConnection, createServer, type Socket } from 'node:net';
 import { homedir } from 'node:os';
-import { basename, dirname, join } from 'node:path';
-import { parseArgs } from 'node:util';
-import { chromium, type BrowserContext, type CDPSession, type Locator, type Page, type Response } from 'playwright';
+import { basename, dirname, join, resolve } from 'node:path';
+import { format, parseArgs } from 'node:util';
+import { chromium, type Browser, type BrowserContext, type CDPSession, type Locator, type Page, type Response } from 'playwright';
 
 import { connectToChrome, hasMibChrome, openMibChrome } from './chrome.ts';
 
@@ -239,46 +241,219 @@ async function generate(page: Page, prompt: string, lyrics: string | undefined, 
 	publish(output, { songs });
 }
 
+// ── One Chrome connection for many takes ────────────────────────────────────
+// Chrome asks the user to approve every new debugging connection, and mib runs
+// this adapter once per brief. With MIB_TREBLO_CHROME=existing, the first run
+// starts a holder in the background that connects once and runs every later
+// login and take over a private socket. It stops after MIB_TREBLO_CHROME_IDLE_MIN
+// idle minutes (default 30; 0 connects on every run), when Chrome closes the
+// connection, or on `treblo.ts release`.
+
+type Job = { action: string; prompt?: string; lyrics?: string; output?: string; instrumental?: boolean; resume?: string };
+
+const holderDir = dirname(profile);
+const holderSocket = join(holderDir, 'chrome.sock');
+const holderLog = join(holderDir, 'chrome-holder.log');
+const holderIdleMs = Number(process.env.MIB_TREBLO_CHROME_IDLE_MIN ?? 30) * 60_000;
+
+async function runInExistingChrome(browser: Browser, job: Job, onPage?: (page: Page) => void) {
+	const contexts = browser.contexts().filter(context => context.pages().some(page => workspaceUrl(page.url())));
+	if (contexts.length !== 1)
+		throw new Error('Open the signed-in Treblo creator at https://treblo.com/create in exactly one Chrome profile.');
+	const [context] = contexts;
+	const page = await context.newPage();
+	onPage?.(page);
+	page.setDefaultTimeout(15_000);
+	try {
+		if (job.action === 'login') {
+			await rejectBlock(page, await page.goto(createUrl, { waitUntil: 'domcontentloaded' }));
+			await page.getByRole('button', { name: 'Model', exact: true }).filter({ visible: true }).waitFor();
+			await rejectGate(page);
+			console.log('Treblo creator opened using the existing Chrome session.');
+			return;
+		}
+		const session = await browser.newBrowserCDPSession();
+		try {
+			await generate(page, job.prompt!, job.lyrics, job.output!, (tab, wav, file) => exportInExistingChrome(session, tab, wav, file), !!job.instrumental);
+		} finally {
+			await session.detach().catch(() => {});
+		}
+	} finally {
+		await page.close().catch(() => {});
+	}
+}
+
+const dial = () => new Promise<Socket>((ok, fail) => {
+	const socket = createConnection(holderSocket);
+	socket.once('connect', () => ok(socket));
+	socket.once('error', fail);
+});
+
+/** Newline-delimited JSON in both directions. */
+function lines(socket: Socket, each: (message: any) => void) {
+	let buffer = '';
+	socket.setEncoding('utf8');
+	socket.on('data', (chunk: string) => {
+		buffer += chunk;
+		for (let i = buffer.indexOf('\n'); i >= 0; i = buffer.indexOf('\n')) {
+			const line = buffer.slice(0, i);
+			buffer = buffer.slice(i + 1);
+			if (line.trim()) each(JSON.parse(line));
+		}
+	});
+}
+
+async function hold() {
+	mkdirSync(holderDir, { recursive: true, mode: 0o700 });
+	if (await dial().then(socket => (socket.destroy(), true), () => false)) return;
+	rmSync(holderSocket, { force: true });
+	const browser = await connectToChrome(process.env.MIB_TREBLO_CHROME_DATA_DIR);
+	let idle: ReturnType<typeof setTimeout> | undefined;
+	const stop = async () => {
+		clearTimeout(idle);
+		server.close();
+		rmSync(holderSocket, { force: true });
+		await browser.close().catch(() => {});
+		process.exit(0);
+	};
+	const arm = () => {
+		clearTimeout(idle);
+		idle = setTimeout(stop, holderIdleMs);
+	};
+	browser.on('disconnected', () => {
+		rmSync(holderSocket, { force: true });
+		process.exit(0);
+	});
+	let queue = Promise.resolve();
+	const serve = async (socket: Socket, job: Job) => {
+		clearTimeout(idle);
+		const send = (message: object) => socket.writable && socket.write(JSON.stringify(message) + '\n');
+		if (job.action === 'release') {
+			send({ ok: true });
+			socket.end();
+			return stop();
+		}
+		const { log, error } = console;
+		console.log = (...args: unknown[]) => send({ out: format(...args) });
+		console.error = (...args: unknown[]) => send({ err: format(...args) });
+		const resume = process.env.MIB_TREBLO_RESUME_PROJECT;
+		if (job.resume) process.env.MIB_TREBLO_RESUME_PROJECT = job.resume;
+		else delete process.env.MIB_TREBLO_RESUME_PROJECT;
+		// Stopping the run (Ctrl-C) closes its socket: close its tab so the take stops too.
+		let page: Page | undefined;
+		const abandon = () => page?.close().catch(() => {});
+		socket.once('close', abandon);
+		try {
+			await runInExistingChrome(browser, job, p => (page = p));
+			send({ ok: true });
+		} catch (e) {
+			send({ error: e instanceof Error ? e.message : String(e) });
+		} finally {
+			socket.off('close', abandon);
+			console.log = log;
+			console.error = error;
+			if (resume) process.env.MIB_TREBLO_RESUME_PROJECT = resume;
+			else delete process.env.MIB_TREBLO_RESUME_PROJECT;
+			socket.end();
+			arm();
+		}
+	};
+	const server = createServer(socket => {
+		socket.on('error', () => {});
+		let taken = false;
+		lines(socket, job => {
+			if (taken) return;
+			taken = true;
+			queue = queue.then(() => serve(socket, job));
+		});
+	});
+	await new Promise<void>(ok => server.listen(holderSocket, ok));
+	chmodSync(holderSocket, 0o600);
+	console.log(`Holding one Chrome connection for Treblo; idle limit ${holderIdleMs / 60_000} min.`);
+	arm();
+}
+
+async function startHolder() {
+	mkdirSync(holderDir, { recursive: true, mode: 0o700 });
+	const log = openSync(holderLog, 'w', 0o600);
+	const child = spawn(process.execPath, [import.meta.path, 'hold'], { detached: true, stdio: ['ignore', log, log], env: process.env });
+	closeSync(log);
+	let exited = false;
+	child.once('exit', () => (exited = true));
+	console.log('Connecting to regular Chrome once for this session. Allow the connection if Chrome asks.');
+	const deadline = Date.now() + 3 * 60_000;
+	while (Date.now() < deadline) {
+		const socket = await dial().catch(() => undefined);
+		if (socket) {
+			child.unref();
+			return socket;
+		}
+		if (exited) {
+			const output = readFileSync(holderLog, 'utf8').trim().split('\n').filter(line => !line.startsWith('Connecting to regular Chrome'));
+			throw new Error(output.at(-1) || 'Could not connect to Chrome.');
+		}
+		await Bun.sleep(500);
+	}
+	child.kill();
+	throw new Error('Chrome did not approve the connection within 3 minutes.');
+}
+
+async function viaHolder(job: Job) {
+	const socket = await dial().catch(() => startHolder());
+	await new Promise<void>((ok, fail) => {
+		let done = false;
+		lines(socket, message => {
+			if ('out' in message) console.log(message.out);
+			else if ('err' in message) console.error(message.err);
+			else {
+				done = true;
+				if (message.error) fail(new Error(message.error));
+				else ok();
+			}
+		});
+		socket.on('error', fail);
+		socket.on('close', () => done || fail(new Error('The Chrome connection for Treblo closed before the run finished. Run it again to reconnect.')));
+		socket.write(JSON.stringify(job) + '\n');
+	});
+	socket.end();
+}
+
+async function release() {
+	const socket = await dial().catch(() => undefined);
+	if (!socket) return console.log('No Treblo Chrome connection is open.');
+	await new Promise<void>(ok => {
+		lines(socket, () => ok());
+		socket.once('end', ok);
+		socket.once('close', ok);
+		socket.write(JSON.stringify({ action: 'release' }) + '\n');
+	});
+	socket.destroy();
+	console.log('Closed the Treblo Chrome connection.');
+}
+
 async function main() {
 	const { values, positionals } = parseArgs({
 		allowPositionals: true,
 		options: { prompt: { type: 'string' }, lyrics: { type: 'string' }, output: { type: 'string' }, instrumental: { type: 'boolean' } },
 	});
 	const [action] = positionals;
+	if (action === 'hold') return hold();
+	if (action === 'release') return release();
 	if (action !== 'login' && (action !== 'generate' || !values.prompt?.trim() || !values.output))
-		throw new Error('Usage: treblo.ts login | generate --prompt TEXT [--lyrics TEXT | --instrumental] --output PATH');
+		throw new Error('Usage: treblo.ts login | release | generate --prompt TEXT [--lyrics TEXT | --instrumental] --output PATH');
 	if (values.instrumental && values.lyrics !== undefined) throw new Error('An instrumental takes no lyrics.');
 	if (action === 'generate' && values.lyrics !== undefined && !values.lyrics.trim()) throw new Error('The provided lyrics are empty.');
 
 	if (process.env.MIB_TREBLO_CHROME === 'existing') {
-		const browser = await connectToChrome(process.env.MIB_TREBLO_CHROME_DATA_DIR);
-		try {
-			const contexts = browser.contexts().filter(context => context.pages().some(page => workspaceUrl(page.url())));
-			if (contexts.length !== 1)
-				throw new Error('Open the signed-in Treblo creator at https://treblo.com/create in exactly one Chrome profile.');
-			const [context] = contexts;
-			const page = await context.newPage();
-			page.setDefaultTimeout(15_000);
+		const job: Job = { action, prompt: values.prompt, lyrics: values.lyrics, output: values.output && resolve(values.output), instrumental: !!values.instrumental, resume: process.env.MIB_TREBLO_RESUME_PROJECT };
+		if (holderIdleMs <= 0) {
+			const browser = await connectToChrome(process.env.MIB_TREBLO_CHROME_DATA_DIR);
 			try {
-				if (action === 'login') {
-					await rejectBlock(page, await page.goto(createUrl, { waitUntil: 'domcontentloaded' }));
-					await page.getByRole('button', { name: 'Model', exact: true }).filter({ visible: true }).waitFor();
-					await rejectGate(page);
-					console.log('Treblo creator opened using the existing Chrome session.');
-					return;
-				}
-				const session = await browser.newBrowserCDPSession();
-				try {
-					await generate(page, values.prompt!, values.lyrics, values.output!, (tab, wav, file) => exportInExistingChrome(session, tab, wav, file), !!values.instrumental);
-				} finally {
-					await session.detach().catch(() => {});
-				}
+				await runInExistingChrome(browser, job);
 			} finally {
-				await page.close();
+				await browser.close();
 			}
-		} finally {
-			await browser.close();
-		}
+		} else await viaHolder(job);
 		return;
 	}
 

@@ -7,6 +7,14 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.66 · 6 December 2026
+
+**Admin**
+- The brief explorer is easier to scan. Each brief takes one line, with its genres and the start of its prompt next to the title; the whole prompt appears on hover. Filters for language, genre and takes (still missing, none imported, all in, with failures, in no experiment) and a search box sit in one row under the type chips, and every filter is kept in the address so a view can be shared. Columns sort on click, and a small bar shows how many of each brief's takes are in, with failures in red. A line above the table totals the briefs and takes shown.
+
+**Generation**
+- Treblo runs through your regular Chrome (`MIB_TREBLO_CHROME=existing`) ask for Chrome's approval once instead of once per brief: the first run keeps the connection open in the background for the takes that follow, and lets it go after 30 idle minutes, when Chrome closes it, or on `bun cli/adapters/treblo.ts release`.
+
 ## v0.65 · 6 December 2026
 
 **Briefs**
