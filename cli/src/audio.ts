@@ -302,13 +302,14 @@ export async function prepare(path: string, targetLufs: number, peakDbfs: number
 	}
 }
 
-export async function importOutputs(experiment: string, only?: (o: ManifestEntry) => boolean) {
+export async function importOutputs(experiment: string, only?: (o: ManifestEntry) => boolean, opts: { sync?: boolean } = {}) {
 	const b = load();
 	if (b.errors.length) fail('benchmark/ has errors; run `mib validate`');
 	const { e, task, briefs } = experimentOf(b, experiment);
 	// Outputs refer to systems, briefs and the experiment in the database: load the
 	// current declarations first, so a system added since the last sync can be imported.
-	await sync();
+	// A caller importing several experiments syncs once itself and passes sync: false.
+	if (opts.sync !== false) await sync();
 	const target = task.audio?.loudness_lufs ?? -16;
 	const peak = task.audio?.peak_dbfs ?? -1;
 	const maxDur: number | undefined = task.output?.max_duration_s;

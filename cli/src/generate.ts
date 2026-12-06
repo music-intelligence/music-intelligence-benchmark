@@ -557,6 +557,8 @@ export async function generate(briefIds: string[], model: string, opts: Generate
 			await client.close();
 		}
 	}
+	// Import syncs the declarations once, however many experiments it covers.
+	let synced = false;
 	if (suno) {
 		const { sunoPlayback } = await import('./suno-playback.ts');
 		const completed = new Set<string>();
@@ -570,7 +572,8 @@ export async function generate(briefIds: string[], model: string, opts: Generate
 			for (const entry of takes) completed.add(entry.brief);
 			if (opts.import && takes.length) {
 				const keys = new Set(takes.map(entry => `${entry.brief}|${entry.take}`));
-				await importOutputs(exp, entry => entry.system === system && keys.has(`${entry.brief}|${entry.take}`));
+				await importOutputs(exp, entry => entry.system === system && keys.has(`${entry.brief}|${entry.take}`), { sync: !synced });
+				synced = true;
 			}
 		}
 		console.log(`${completed.size} of ${jobs.length} Suno briefs saved locally (${saved} takes)`);
@@ -580,7 +583,8 @@ export async function generate(briefIds: string[], model: string, opts: Generate
 	if (opts.import && done.length) {
 		for (const exp of new Set(done.map((d) => d.experiment))) {
 			const keys = new Set(done.filter((d) => d.experiment === exp).map((d) => `${d.entry.brief}|${d.entry.take}`));
-			await importOutputs(exp, (o) => o.system === system && keys.has(`${o.brief}|${o.take}`));
+			await importOutputs(exp, (o) => o.system === system && keys.has(`${o.brief}|${o.take}`), { sync: !synced });
+			synced = true;
 		}
 	}
 	const ok = new Set(done.map((d) => d.brief.id)).size;

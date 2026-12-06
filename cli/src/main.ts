@@ -118,9 +118,10 @@ async function main(argv: string[]) {
 				.map((d) => d.name)
 				.sort();
 			if (!ids.length) fail('no experiment under generation/ has a manifest');
+			await sync(); // once for all of them
 			for (const id of ids) {
 				console.log(`\n== ${id}`);
-				await importOutputs(id);
+				await importOutputs(id, undefined, { sync: false });
 			}
 			return;
 		}
