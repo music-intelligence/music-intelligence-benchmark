@@ -36,6 +36,7 @@ Generation
   systems call <system> <tool> [json]
                                    call one tool and print the raw result
   systems login <system>           open the sign-in flow for a system
+  systems browser suno             set up a dedicated Chrome profile for Suno playback
   systems logout <system>          forget the stored sign-in
   import <experiment>              import generated audio (a WAV becomes FLAC first)
   flac [experiment]                every WAV under generation/ to FLAC: checked lossless (same
@@ -135,6 +136,10 @@ async function main(argv: string[]) {
 			return;
 		}
 		case 'systems':
+			if (rest[0] === 'browser' && rest[1] === 'suno') {
+				const { setupSunoChrome } = await import('./suno-playback.ts');
+				return setupSunoChrome();
+			}
 			if (rest[0] === 'tools') return listTools(need(rest[1], '<system>'));
 			if (rest[0] === 'call') return callTool(need(rest[1], '<system>'), need(rest[2], '<tool>'), rest[3]);
 			if (rest[0] === 'login') return login(need(rest[1], '<system>'));

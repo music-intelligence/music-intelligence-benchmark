@@ -5,6 +5,8 @@ import { basename, dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium, type BrowserContext, type CDPSession, type Locator, type Page, type Response } from 'playwright';
 
+import { connectToChrome, hasMibChrome, openMibChrome } from './chrome.ts';
+
 const origin = 'https://treblo.com';
 const createUrl = origin + '/create';
 const profile = join(process.env.XDG_CONFIG_HOME ?? join(homedir(), '.config'), 'mib', 'treblo', 'browser');
@@ -18,28 +20,6 @@ type Submission = {
 };
 
 type ExportAudio = (page: Page, wav: Locator, file: string) => Promise<void>;
-
-async function connectToChrome() {
-	const dataDir = process.env.MIB_TREBLO_CHROME_DATA_DIR ??
-		(process.platform === 'darwin' ? join(homedir(), 'Library', 'Application Support', 'Google', 'Chrome') : undefined);
-	const portFile = dataDir && join(dataDir, 'DevToolsActivePort');
-	if (!portFile || !existsSync(portFile))
-		throw new Error('No Chrome debugging session is available. Enable it in chrome://inspect/#remote-debugging and allow the connection in Chrome.');
-	let endpoint: string;
-	try {
-		endpoint = readFileSync(portFile, 'utf8');
-	} catch (error) {
-		if (['EPERM', 'EACCES'].includes((error as NodeJS.ErrnoException).code ?? ''))
-			throw new Error('macOS denied access to Chrome’s debugging endpoint. Run the existing-session command from the terminal you used to approve the Chrome connection.');
-		throw error;
-	}
-	const [port, path] = endpoint.trim().split(/\r?\n/);
-	if (!/^\d{1,5}$/.test(port) || Number(port) < 1 || Number(port) > 65535 ||
-		!/^\/devtools\/browser\/[a-f0-9-]+$/i.test(path ?? ''))
-		throw new Error('Chrome did not publish a valid local debugging address.');
-	console.log('Connecting to regular Chrome. Allow the connection if Chrome asks.');
-	return chromium.connectOverCDP(`ws://127.0.0.1:${port}${path}`, { noDefaults: true, isLocal: true });
-}
 
 async function exportInExistingChrome(debuggerSession: CDPSession, page: Page, wav: Locator, file: string) {
 	const tab = await page.context().newCDPSession(page);
@@ -271,7 +251,7 @@ async function main() {
 	if (action === 'generate' && values.lyrics !== undefined && !values.lyrics.trim()) throw new Error('The provided lyrics are empty.');
 
 	if (process.env.MIB_TREBLO_CHROME === 'existing') {
-		const browser = await connectToChrome();
+		const browser = await connectToChrome(process.env.MIB_TREBLO_CHROME_DATA_DIR);
 		try {
 			const contexts = browser.contexts().filter(context => context.pages().some(page => workspaceUrl(page.url())));
 			if (contexts.length !== 1)
@@ -302,8 +282,11 @@ async function main() {
 		return;
 	}
 
-	mkdirSync(profile, { recursive: true, mode: 0o700 });
-	const context = await chromium.launchPersistentContext(profile, { channel: 'chrome', headless: false, acceptDownloads: true });
+	const shared = process.env.MIB_TREBLO_CHROME === 'dedicated' || hasMibChrome();
+	if (!shared) mkdirSync(profile, { recursive: true, mode: 0o700 });
+	const context = shared
+		? await openMibChrome()
+		: await chromium.launchPersistentContext(profile, { channel: 'chrome', headless: false, acceptDownloads: true });
 	try {
 		const page = context.pages()[0] ?? await context.newPage();
 		page.setDefaultTimeout(15_000);

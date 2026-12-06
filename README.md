@@ -87,7 +87,7 @@ How a system is generated is declared in its YAML (`generate:`):
 | Systems | How | Audio |
 | --- | --- | --- |
 | `ace-music/v1`, `ace-music/v1.1-preview` | ACE Music's MCP server (sign in once) | downloaded by mib |
-| `suno/v6`, `suno/v6-mini`, `suno/v6-wild` | Suno's official MCP server (sign in once) | **saved by hand** (mib never spends download credits) |
+| `suno/v6`, `suno/v6-mini`, `suno/v6-wild` | Suno's official MCP server (sign in once) | saved locally through Suno Toolkit in Chrome |
 | `ace-step/1.5-turbo-lm0.6b`, `yue/yue2-q8_0` | Remiqora's local API (the app must be open) | downloaded by mib |
 | `treblo/melodia-v3` | Treblo web app (sign in once in Chrome) | downloaded by mib |
 | everything else | by hand, following `prompts.md` | saved by hand |
@@ -116,14 +116,14 @@ How a system is generated is declared in its YAML (`generate:`):
 - A run that stops can be started again. A Remiqora take that was already
   submitted picks up its job instead of submitting it twice.
 
-**Saving by hand.** For Suno, mib prints each song's title, link and file name,
-and marks the take `generated`. Download the song from suno.com and save it
-under that name in `generation/<experiment>/<system>/`, for example
-`suno__v6/songs-0001-t1.mp3`. WAV, FLAC, MP3, M4A and OGG all work; only the
-name before the extension matters. Systems with no `generate:` block work the
-same way: generate from `prompts.md`, save under the manifest's file name, and
-set `status: done` in `manifest.yaml`. A generation that failed stays in the
-record: set `status: failed` with a note, never regenerate it.
+**Suno in Chrome.** Keep Suno open in your signed-in Chrome profile with Suno
+Toolkit active. MIB saves playback audio locally. Rerun the same command to finish queued takes after
+an interruption. [Suno setup and recovery](benchmark/GENERATING.md#suno-mcp-generation-and-playback-audio)
+
+**Saving by hand.** Use the filenames in `manifest.yaml` for local audio
+files and keep their extensions. For systems with no `generate:` block,
+generate from `prompts.md`, then mark the take `done` in the manifest.
+Record a failed generation as `failed` with a note.
 
 ### 4. Import
 
@@ -134,8 +134,8 @@ record: set `status: failed` with a note, never regenerate it.
 Import hashes each file, matches loudness (−16 LUFS, peaks below −1 dBFS), makes
 the web copy and waveform, and stores the take with its generation record.
 Running it again only picks up new or changed files and lists the takes still
-waiting for audio. Add `--import` to `brief generate` to import right after
-generating. Progress per brief is at http://localhost:5173/admin/briefs (editors only).
+waiting for audio. Add `--import` to `brief generate` to import right after generating.
+Progress per brief is at http://localhost:5173/admin/briefs (editors only).
 
 ### 5. Open voting and rank
 

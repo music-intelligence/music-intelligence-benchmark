@@ -409,7 +409,7 @@ interface Target {
 }
 
 /** The experiment and manifest entry a take belongs to. */
-function target(b: Benchmark, briefId: string, system: string, experiment?: string, take?: number): Target {
+function target(b: Benchmark, briefId: string, system: string, experiment?: string, take?: number, includeQueued = false): Target {
 	const candidates = [...b.experiments.values()].filter((e) => {
 		if (experiment ? e.id !== experiment : e.status === 'closed') return false;
 		if (!e.systems.includes(system)) return false;
@@ -448,6 +448,7 @@ function target(b: Benchmark, briefId: string, system: string, experiment?: stri
 	const entry = take
 		? (entries.find((o) => o.take === take) ?? fail(`${exp} has no take ${take} for ${briefId}`))
 		: (entries.find((o) => !taken(o)) ??
+			(includeQueued ? entries.find((o) => o.status === 'generated') : undefined) ??
 			fail(`every take of ${briefId} by ${system} in ${exp} is done; pass --take to replace one`));
 	return { experiment: exp, entry };
 }
@@ -466,6 +467,7 @@ export async function generate(briefIds: string[], model: string, opts: Generate
 	if (b.errors.length) fail('benchmark/ has errors; run `mib validate`');
 	const system = systemId(model);
 	const { s, cfg: base } = configOf(b, system);
+	const suno = system.startsWith('suno/') && base.kind === 'mcp' && !!base.manual;
 	const findBrief = (id: string) => [...b.pools.values()].map((p) => p.items.get(id)).find(Boolean) ?? fail(`unknown brief '${id}'`);
 	const taskOf = (exp: string) => b.experiments.get(exp)!.task as string;
 	const supplied = (exp: string) => (b.tasks.get(taskOf(exp))!.inputs?.supplied ?? ['prompt']) as string[];
@@ -477,7 +479,7 @@ export async function generate(briefIds: string[], model: string, opts: Generate
 		return (task.output?.requested_duration_s as number | undefined) ?? fail(`${system} must be told a length (duration: requested), but task ${task.id} sets no output.requested_duration_s`);
 	};
 	const jobs: Job[] = briefIds.map((id) => {
-		const t = target(b, id, system, opts.experiment, opts.take);
+		const t = target(b, id, system, opts.experiment, opts.take, suno);
 		return { brief: findBrief(id), ...t, supplied: supplied(t.experiment), task: taskOf(t.experiment), cfg: forTask(base, taskOf(t.experiment)), duration_s: durationFor(t.experiment), max_duration_s: b.tasks.get(taskOf(t.experiment))!.output?.max_duration_s };
 	});
 	for (const job of jobs) {
@@ -495,6 +497,10 @@ export async function generate(briefIds: string[], model: string, opts: Generate
 
 	if (opts.dryRun) {
 		for (const j of jobs) {
+			if (suno && j.entry.status === 'generated') {
+				console.log(`${j.experiment} · ${system} · ${j.brief.id} → resume queued audio${opts.import ? ' and import' : ''}`);
+				continue;
+			}
 			const vars = { ...jobVars(j), seed: '<seed>', take: j.entry.take, experiment: j.experiment };
 			if (j.cfg.kind === 'command') {
 				console.log(`${j.experiment} · ${system} · ${j.brief.id} t${j.entry.take} → ${j.cfg.run!.cwd ? `(in ${expandEnv(j.cfg.run!.cwd, system)}) ` : ''}`);
@@ -504,6 +510,7 @@ export async function generate(briefIds: string[], model: string, opts: Generate
 			console.log(`${j.experiment} · ${system} · ${j.brief.id} t${j.entry.take} → ${j.cfg.kind === 'http' ? `${j.cfg.submit!.method ?? 'POST'} ${j.cfg.submit!.path}` : j.cfg.tool}`);
 			console.log(JSON.stringify(fill(j.cfg.kind === 'http' ? j.cfg.submit : (j.cfg.arguments ?? {}), vars), null, 2));
 			for (const t of j.cfg.then ?? []) console.log(`  then → ${t.tool} ${JSON.stringify(t.arguments ?? {})}`);
+			if (suno) console.log(`  then → save Suno Toolkit playback in Chrome${opts.import ? ' and import' : ''}`);
 		}
 		return;
 	}
@@ -528,18 +535,19 @@ export async function generate(briefIds: string[], model: string, opts: Generate
 			j = { ...j, ...next };
 		}
 	};
+	const toGenerate = suno ? jobs.filter(job => job.entry.status !== 'generated') : jobs;
 	if (base.kind === 'command') {
 		const info = commandInfo(base.run!, system);
 		for (const job of jobs) await everyTake(job, (j) => generateCommand(info, s, j));
 	} else if (base.kind === 'http') {
 		const server = await httpServer(base.server, system);
 		for (const job of jobs) await everyTake(job, (j) => generateHttp(server, s, j));
-	} else {
+	} else if (toGenerate.length) {
 		const client = await connect(base.server, system);
 		try {
 			const tools = await allTools(client);
 			const server = serverRecord(client, base.server);
-			for (const job of jobs) {
+			for (const job of toGenerate) {
 				const tool = tools.find((t) => t.name === job.cfg.tool) ?? fail(`${system}: the server has no tool '${job.cfg.tool}' (has: ${tools.map((t) => t.name).join(', ')})`);
 				for (const name of [...(job.cfg.then ?? []).map((t) => t.tool), job.cfg.poll?.tool, job.cfg.download?.tool])
 					if (name && !tools.some((t) => t.name === name)) fail(`${system}: the server has no tool '${name}'`);
@@ -548,6 +556,26 @@ export async function generate(briefIds: string[], model: string, opts: Generate
 		} finally {
 			await client.close();
 		}
+	}
+	if (suno) {
+		const { sunoPlayback } = await import('./suno-playback.ts');
+		const completed = new Set<string>();
+		let saved = 0;
+		for (const exp of new Set(jobs.map(job => job.experiment))) {
+			const briefs = new Set(jobs.filter(job => job.experiment === exp).map(job => job.brief.id));
+			const created = new Set(done.filter(job => job.experiment === exp).map(job => `${job.brief.id}|${job.entry.take}`));
+			const takes = await sunoPlayback(exp, entry => entry.system === system && briefs.has(entry.brief) &&
+				(!opts.take || entry.take === opts.take || created.has(`${entry.brief}|${entry.take}`)));
+			saved += takes.length;
+			for (const entry of takes) completed.add(entry.brief);
+			if (opts.import && takes.length) {
+				const keys = new Set(takes.map(entry => `${entry.brief}|${entry.take}`));
+				await importOutputs(exp, entry => entry.system === system && keys.has(`${entry.brief}|${entry.take}`));
+			}
+		}
+		console.log(`${completed.size} of ${jobs.length} Suno briefs saved locally (${saved} takes)`);
+		if (completed.size < jobs.length) process.exitCode = 1;
+		return;
 	}
 	if (opts.import && done.length) {
 		for (const exp of new Set(done.map((d) => d.experiment))) {
@@ -689,7 +717,9 @@ function keepManual(found: unknown, record: Record<string, any>, save: () => voi
 			settings: Object.fromEntries(Object.entries(cfg.arguments ?? {}).filter(([, v]) => !(typeof v === 'string' && v.includes('{{')))),
 			notes: `"${p.title}" ${p.url}${songs.length > 1 ? ` (song ${pending.indexOf(p) + 1} of ${songs.length} from one call)` : ''}`
 		});
-		console.log(`  ✓ t${p.take} "${p.title}" ${p.url}\n    save it as generation/${experiment}/${o.file.replace(/\.[a-z0-9]+$/i, '')}.mp3 (or .wav; mib import keeps WAVs as FLAC)`);
+		console.log(`  ✓ t${p.take} "${p.title}" ${p.url}`);
+		if (!system.startsWith('suno/'))
+			console.log(`    save it as generation/${experiment}/${o.file.replace(/\.[a-z0-9]+$/i, '')}.mp3 (or .wav; mib import keeps WAVs as FLAC)`);
 	}
 	writeManifest(manifest);
 	return pending.filter((p) => p.take !== null).map((p) => p.take as number);
@@ -1200,5 +1230,6 @@ export function missingBriefs(experiment: string, model: string): string[] {
 	const system = systemId(model);
 	plan(experiment, true);
 	const m = readManifest(experiment);
-	return [...new Set(m.outputs.filter((o) => o.system === system && !taken(o) && !findFile(generationDir(experiment), o.file)).map((o) => o.brief))];
+	return [...new Set(m.outputs.filter((o) => o.system === system &&
+		((system.startsWith('suno/') && o.status === 'generated') || (!taken(o) && !findFile(generationDir(experiment), o.file)))).map((o) => o.brief))];
 }

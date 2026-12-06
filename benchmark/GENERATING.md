@@ -198,7 +198,7 @@ document (`spec/public/oauth/mib-cli.json`, served by the spec site).
 ./mib brief generate --all --model elevenlabs/eleven-music-v2.5 --experiment 2026-12-f1-lyrics-to-song --limit 2
 ```
 
-### Suno (official MCP, audio saved by hand)
+### Suno (MCP generation and playback audio)
 
 The Suno systems (`suno/v6`, `suno/v6-mini`, `suno/v6-wild`) use Suno's official
 MCP server (beta). Sign in once with `./mib systems login suno/v6`; the tokens
@@ -207,18 +207,37 @@ work for all three. Each call makes two songs and spends your plan's credits.
 - **Text-to-song** uses Suno's simple mode: only the description, Suno writes
   the lyrics and style itself. **Lyrics-to-song** uses custom mode: the brief's
   lyrics, its prompt as the style.
-- **No downloads through mib.** Suno's `audio-download` can spend download
-  credits, so mib never calls it. It waits until both songs are complete,
+- **MIB queues the audio separately.** It waits until both songs are complete,
   records them (the lyrics and style Suno wrote, ids, links), marks the takes
   `generated` and prints, per take, which song to save as which file:
   `generation/<experiment>/suno__v6/songs-0001-t1.mp3` (MP3 or WAV, keep the
-  stem). Download them from suno.com, then run `./mib import <experiment>`.
+  stem). Place any audio files you already have at those paths, then run `./mib import <experiment>`.
   A `generated` take is never generated again.
 - **Retries are safe.** Every call carries an idempotency key
   (`mib-<experiment>-<model>-<brief>-t<take>`; plain v6 has no model part, as
   its first songs were made that way), so a retry after an error returns the
   first songs instead of paying for new ones. Keys are per account, so each
   Suno system needs its own; a reused key is refused before anything is made.
+
+With the Suno Toolkit integration active in an already signed-in Chrome profile,
+`./mib brief generate lyrics-0001 --model suno/v6` queues the songs through MCP,
+saves their playback audio locally, and records the source. Rerun the same command after an
+interruption to finish queued takes. `--dry-run` reports the steps without
+calling Suno or opening Chrome. Use `--import` or `./mib import <experiment>`
+to import the saved audio.
+
+Run `./mib systems browser suno` once for a dedicated Chrome profile. Install
+Toolkit and sign in to Suno in that window, then open or reload your Library.
+MIB remembers the profile once it sees the Toolkit control. Later Suno runs
+launch this profile without a Chrome connection prompt. The profile lives
+under `~/.config/mib/suno/` or `$XDG_CONFIG_HOME/mib/suno/`.
+
+Before that setup, or with `MIB_SUNO_CHROME=existing`, MIB connects to regular
+Chrome using its approval flow at `chrome://inspect/#remote-debugging`.
+Avoid unrelated downloads in the same Chrome profile while MIB is saving files.
+MIB finds the queued song by ID in Toolkit Library and chooses M4A explicitly.
+This keeps the audio Suno serves for playback without another encoding pass.
+[Suno Toolkit Library formats](https://chunks.md/docs/suno-toolkit/library#download-and-export)
 
 ```bash
 ./mib brief generate songs-0001 --model suno/v6 --dry-run
@@ -469,8 +488,9 @@ Rules that keep the benchmark fair:
 ### Treblo Melodia v3 through Chrome
 
 Install the CLI dependencies with `bun install` in `cli/` and have Google Chrome
-installed. From the repository root, open Treblo's normal sign-in page in a
-dedicated Chrome profile, then run a brief:
+installed. If you have already set up the dedicated MIB Chrome profile for
+Suno, Treblo uses it automatically. Sign in to Treblo in that profile once,
+then run a brief:
 
 ```bash
 ./mib systems login treblo/melodia-v3
@@ -484,8 +504,8 @@ profile for one generation at a time. If a run stops after submission, the
 same command looks for those results before it can make another submission.
 A session that expires can be renewed with the sign-in command.
 
-The browser profile is stored under `~/.config/mib/treblo/` (or
-`$XDG_CONFIG_HOME/mib/treblo/` when set). Treblo's terms restrict unauthorized
+If the shared profile has not been set up, Treblo uses its own profile under
+`~/.config/mib/treblo/` (or `$XDG_CONFIG_HOME/mib/treblo/`). Treblo's terms restrict unauthorized
 web-app automation. [Treblo Terms of Service, sections 3 and 6](https://treblo.com/tos)
 
 To opt into an existing signed-in Chrome session, keep the Treblo creator open
