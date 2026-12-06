@@ -7,6 +7,11 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.64 · 6 December 2026
+
+**Models**
+- “Measured by MIB” on model, family and comparison pages lists each audio format once, with its range of bit rates (“MP3 320 kbps, Opus 120–133 kbps”), instead of one entry per bit rate: variable-rate formats such as Opus used to fill the row with dozens of them.
+
 ## v0.63 · 6 December 2026
 
 **Open data**

@@ -4,6 +4,7 @@
 	// where each claim comes from), their specs as declared and as MIB measured
 	// them, and how to get them. The choice lives in the address (?m=a,b), so a
 	// comparison can be shared.
+	import { formatLine } from '#lib/audioFormat.ts';
 	import Seo from '#lib/components/Seo.svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -150,11 +151,10 @@
 			if (!o.length) return null;
 			const outputs = o.reduce((a, x) => a + x.outputs, 0);
 			const lossless = o.reduce((a, x) => a + x.lossless, 0);
-			const lossy = [...new Set(o.flatMap((x) => x.lossy))].map((x) => x.replace(/^mp3/, 'MP3').replace(/^aac/, 'AAC'));
 			const median = o.slice().sort((a, b) => b.outputs - a.outputs)[0];
 			return {
 				outputs,
-				format: [lossless ? (lossless === outputs ? 'Lossless' : 'Some lossless') : '', ...lossy].filter(Boolean).join(', '),
+				format: formatLine(outputs, lossless, o.flatMap((x) => x.lossy)),
 				rate: [...new Set(o.flatMap((x) => x.sampleRates))].map(hz).join(', '),
 				channels: [...new Set(o.flatMap((x) => x.channels))].map((c) => (c === 1 ? 'mono' : c === 2 ? 'stereo' : `${c} ch`)).join(', '),
 				length: `${durationText(Math.min(...o.map((x) => x.minS)))}–${durationText(Math.max(...o.map((x) => x.maxS)))}`,

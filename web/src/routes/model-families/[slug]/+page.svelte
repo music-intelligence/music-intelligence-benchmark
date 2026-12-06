@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { formatLine } from '#lib/audioFormat.ts';
 	import FamilyChip from '#lib/components/FamilyChip.svelte';
 	// A model family's page: its models side by side (status, ratings with
 	// intervals, what each can do), how they did against each other and
@@ -152,10 +153,9 @@
 			if (!o.length) return null;
 			const outputs = o.reduce((a, x) => a + x.outputs, 0);
 			const lossless = o.reduce((a, x) => a + x.lossless, 0);
-			const lossy = [...new Set(o.flatMap((x) => x.lossy))].map((x) => x.replace(/^mp3/, 'MP3').replace(/^aac/, 'AAC'));
 			const main = o.slice().sort((a, b) => b.outputs - a.outputs)[0];
 			return {
-				format: [lossless ? (lossless === outputs ? 'Lossless' : 'Some lossless') : '', ...lossy].filter(Boolean).join(', '),
+				format: formatLine(outputs, lossless, o.flatMap((x) => x.lossy)),
 				rate: [...new Set(o.flatMap((x) => x.sampleRates))].map((r) => `${+(r / 1000).toFixed(1)} kHz`).join(', '),
 				median: durationText(main.medianS),
 				range: `${durationText(Math.min(...o.map((x) => x.minS)))}–${durationText(Math.max(...o.map((x) => x.maxS)))}`

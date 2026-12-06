@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { formatLine } from '#lib/audioFormat.ts';
 	import FamilyChip from '#lib/components/FamilyChip.svelte';
 	// A model's profile: what it is and how to get it (facts), what it can do
 	// (capabilities, with where each claim comes from), what it is (specs, and
@@ -384,7 +385,7 @@
 								<tr>
 									{#if many}<td><a href="#{variantAnchor(o.system)}">{byId[o.system] ? label(byId[o.system]) : o.system}</a></td>{/if}
 									<td class="num mono">{o.outputs}</td>
-									<td>{[o.lossless ? (o.lossless === o.outputs ? 'Lossless' : `Lossless (${o.lossless})`) : '', ...o.lossy.map((x) => x.replace(/^mp3/, 'MP3').replace(/^aac/, 'AAC'))].filter(Boolean).join(', ')}</td>
+									<td>{formatLine(o.outputs, o.lossless, o.lossy, `Lossless (${o.lossless})`)}</td>
 									<td class="mono">{o.sampleRates.map(hz).join(', ')}</td>
 									<td>{channels(o.channels)}</td>
 									<td>
