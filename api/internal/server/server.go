@@ -29,6 +29,9 @@ type Config struct {
 	RPName        string   // shown by the authenticator
 	Origins       []string // allowed browser origins, e.g. "http://localhost:5173"
 	CookieSecure  bool
+	// OAuth apps for signing in with GitHub, Google and Spotify, by provider id;
+	// a provider without keys shows no button.
+	Social map[string]ProviderKeys
 	SessionTTL    time.Duration
 	// Jobs runs the background job queue (rating votes) in this process.
 	Jobs bool
@@ -112,6 +115,13 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/auth/login/finish", s.loginFinish)
 	mux.HandleFunc("POST /api/auth/logout", s.logout)
 	mux.HandleFunc("GET /api/auth/link/{token}", s.loginLink)
+	mux.HandleFunc("GET /api/auth/providers", s.socialProviders)
+	mux.HandleFunc("GET /api/auth/pending", s.socialPending)
+	mux.HandleFunc("POST /api/auth/pending", s.socialFinish)
+	mux.HandleFunc("GET /api/auth/social/{provider}/start", s.socialStart)
+	mux.HandleFunc("GET /api/auth/social/{provider}/callback", s.socialCallback)
+	mux.HandleFunc("GET /api/me/identities", s.requireUser(s.myIdentities))
+	mux.HandleFunc("DELETE /api/me/identities/{provider}", s.requireUser(s.unlinkIdentity))
 
 	mux.HandleFunc("GET /api/me", s.requireUser(s.me))
 	mux.HandleFunc("PATCH /api/me", s.requireUser(s.updateMe))

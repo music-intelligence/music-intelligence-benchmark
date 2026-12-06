@@ -339,6 +339,30 @@ export interface AdminBattleLog {
 	next: string | null;
 }
 
+/** A provider people can sign in with (only those the server has keys for). */
+export interface SocialProvider {
+	id: 'github' | 'google' | 'spotify';
+	name: string;
+}
+
+/** A GitHub, Google or Spotify account linked to the signed-in judge. */
+export interface Identity {
+	provider: SocialProvider['id'];
+	name: string;
+	account: string;
+	createdAt: string;
+	lastUsedAt: string | null;
+}
+
+/** A new judge back from a provider, choosing a username. */
+export interface PendingSignup {
+	provider: SocialProvider['id'];
+	providerName: string;
+	account: string;
+	suggested: string;
+	next: string;
+}
+
 export interface Passkey {
 	id: string;
 	name: string;

@@ -7,6 +7,13 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.59 · 6 December 2026
+
+**Accounts**
+- Sign in or join with **GitHub, Google or Spotify**, next to passkeys. Someone new picks a username after the provider confirms who they are; a guest who joins this way keeps its votes, as with a passkey. In Settings, under **Linked accounts**, judges can link or unlink these accounts; the last way to sign in can never be removed.
+- MIB asks the providers for as little as possible: no permissions at all from GitHub and Spotify, and only `openid profile` from Google. It keeps the account's id, to recognise you, and its name, to show you which account is linked. It never asks for or keeps your email.
+- A return address after signing in can no longer point to another site.
+
 ## v0.58 · 6 December 2026
 
 **Security**

@@ -160,6 +160,30 @@
 		}
 	}
 
+	/** Ways to sign in: never remove the last one. */
+	const signIns = $derived(data.passkeys.length + data.identities.length);
+	const linkable = $derived(data.providers.filter((p) => !data.identities.some((i) => i.provider === p.id)));
+	/** Back from linking an account at GitHub, Google or Spotify. */
+	const LINK_MESSAGES: Record<string, { ok: boolean; text: string }> = {
+		linked: { ok: true, text: 'Account linked: you can now sign in with it.' },
+		taken: { ok: false, text: 'That account is already linked to another judge.' },
+		one: { ok: false, text: 'You already have an account linked there. Unlink it first to link another.' },
+		cancelled: { ok: false, text: 'Linking was cancelled.' }
+	};
+	let idMsg = $state<{ ok: boolean; text: string } | null>(null);
+	$effect(() => {
+		idMsg = LINK_MESSAGES[page.url.searchParams.get('social') ?? ''] ?? null;
+	});
+	async function unlink(provider: string) {
+		idMsg = null;
+		try {
+			await api(`/me/identities/${provider}`, { method: 'DELETE' });
+			await invalidate('app:identities');
+		} catch (err) {
+			idMsg = { ok: false, text: err instanceof ApiError ? err.message : 'Could not unlink the account.' };
+		}
+	}
+
 	let connMsg = $state<string | null>(null);
 	async function disconnect(id: string) {
 		connMsg = null;
@@ -285,7 +309,7 @@
 						<strong>{k.name}</strong>
 						<p class="hint">Added {date(k.createdAt)} · last used {date(k.lastUsedAt)}</p>
 					</div>
-					{#if data.passkeys.length > 1}
+					{#if signIns > 1}
 						<button class="btn btn-sm btn-ghost" onclick={() => removePasskey(k.id)}>Remove</button>
 					{/if}
 				</li>
@@ -294,6 +318,36 @@
 		<button class="btn btn-sm" onclick={newPasskey}>Add a passkey</button>
 		{#if keyMsg}<p class={keyMsg.ok ? 'success' : 'error'}>{keyMsg.text}</p>{/if}
 	</section>
+
+	{#if me.kind === 'person' && (data.identities.length || data.providers.length)}
+		<section class="card">
+			<h3>Linked accounts</h3>
+			<p class="muted small">Sign in with your GitHub, Google or Spotify account instead of a passkey. MIB keeps only the account's id and name, never your email.</p>
+			{#if data.identities.length}
+				<ul class="keys">
+					{#each data.identities as i (i.provider)}
+						<li>
+							<div>
+								<strong>{i.name}</strong>{#if i.account}<span class="muted"> · {i.account}</span>{/if}
+								<p class="hint">Linked {date(i.createdAt)} · last used {date(i.lastUsedAt)}</p>
+							</div>
+							{#if signIns > 1}
+								<button class="btn btn-sm btn-ghost" onclick={() => unlink(i.provider)}>Unlink</button>
+							{/if}
+						</li>
+					{/each}
+				</ul>
+			{/if}
+			{#if linkable.length}
+				<div class="link-row">
+					{#each linkable as p (p.id)}
+						<a class="btn btn-sm" href="/api/auth/social/{p.id}/start?link=1" data-sveltekit-reload>Link {p.name}</a>
+					{/each}
+				</div>
+			{/if}
+			{#if idMsg}<p class={idMsg.ok ? 'success' : 'error'}>{idMsg.text}</p>{/if}
+		</section>
+	{/if}
 
 	<section class="card">
 		<h3>Connected apps</h3>
@@ -382,5 +436,10 @@
 	}
 	.keys .hint {
 		margin: 2px 0 0;
+	}
+	.link-row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
 	}
 </style>

@@ -34,5 +34,6 @@ export async function addPasskey(): Promise<void> {
 
 /** Only allow same-site relative redirects after sign-in. */
 export function safeNext(next: string | null): string {
-	return next && next.startsWith('/') && !next.startsWith('//') ? next : '/';
+	// "//host" and "/\\host" lead to another site in a browser.
+	return next && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\') ? next : '/';
 }

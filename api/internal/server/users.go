@@ -244,15 +244,15 @@ func (s *Server) deletePasskey(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	u := userFrom(r)
-	// Never remove the last passkey: it is the only way to sign in.
+	// Never remove the last way to sign in: a passkey, or a linked GitHub, Google or Spotify account.
 	tag, err := s.db.Exec(r.Context(), `DELETE FROM credentials WHERE id = $1 AND user_id = $2
-		AND (SELECT count(*) FROM credentials WHERE user_id = $2) > 1`, id, u.ID)
+		AND (SELECT count(*) FROM credentials WHERE user_id = $2) + (SELECT count(*) FROM identities WHERE user_id = $2) > 1`, id, u.ID)
 	if err != nil {
 		s.internal(w, err)
 		return
 	}
 	if tag.RowsAffected() == 0 {
-		writeErr(w, http.StatusConflict, "last_passkey", "You can't remove your only passkey.")
+		writeErr(w, http.StatusConflict, "last_passkey", "You can't remove your only way to sign in. Add another passkey or link an account first.")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

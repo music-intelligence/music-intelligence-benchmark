@@ -27,7 +27,12 @@ func main() {
 		RPName:        env("RP_NAME", "Music Intelligence Benchmark"),
 		Origins:       strings.Split(env("ORIGINS", "http://localhost:5173"), ","),
 		CookieSecure:  env("COOKIE_SECURE", "false") == "true",
-		SessionTTL:    30 * 24 * time.Hour,
+		Social: map[string]server.ProviderKeys{
+			"github":  {ClientID: os.Getenv("GITHUB_CLIENT_ID"), ClientSecret: os.Getenv("GITHUB_CLIENT_SECRET")},
+			"google":  {ClientID: os.Getenv("GOOGLE_CLIENT_ID"), ClientSecret: os.Getenv("GOOGLE_CLIENT_SECRET")},
+			"spotify": {ClientID: os.Getenv("SPOTIFY_CLIENT_ID"), ClientSecret: os.Getenv("SPOTIFY_CLIENT_SECRET")},
+		},
+		SessionTTL: 30 * 24 * time.Hour,
 		// Rate votes in the background (JOBS=false leaves the queue to another process).
 		Jobs: env("JOBS", "true") == "true",
 	}

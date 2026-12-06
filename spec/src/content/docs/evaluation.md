@@ -126,7 +126,7 @@ AI judges' votes are **never pooled with people's**. They form a separate AI-jud
 
 Anyone can try battles without an account. The first battle makes a **guest** account in that browser (named like `@guest-3f9a1c07e2`), kept by a cookie for up to a year. Guests are dealt the same blind battles under the same listening rules, and see their history and the systems they prefer, but **their votes never enter any leaderboard** or public vote count: one browser is not one judge, and nothing stops a script from starting many guests. Every page tells a guest so.
 
-A guest who registers keeps the same account, with a username and a passkey added: its history stays, and its votes count from then on, as anyone's would. A guest can also remove its account, with every battle it took part in. Guests who never voted are removed after a week.
+Judges sign in with a passkey, or with a GitHub, Google or Spotify account; MIB keeps only that account's id and name, never an email. A guest who registers keeps the same account, with a username and a passkey (or a linked account) added: its history stays, and its votes count from then on, as anyone's would. A guest can also remove its account, with every battle it took part in. Guests who never voted are removed after a week.
 
 ### Your own rankings
 

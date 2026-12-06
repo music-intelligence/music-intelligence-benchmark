@@ -3,8 +3,25 @@
 	import { page } from '$app/state';
 	import { goto, invalidateAll } from '$app/navigation';
 	import { browserSupportsWebAuthn } from '@simplewebauthn/browser';
-	import { api } from '#lib/api.ts';
+	import { api, ApiError, type PendingSignup } from '#lib/api.ts';
 	import { passkeyError, register, safeNext } from '#lib/passkeys.ts';
+	import SocialButtons from '#lib/components/SocialButtons.svelte';
+
+	let { data } = $props();
+	const next = $derived(safeNext(page.url.searchParams.get('next')));
+	/** Back from GitHub, Google or Spotify as a new judge: only a username is missing. */
+	const via = $derived(page.url.searchParams.get('with'));
+	let pending = $state<PendingSignup | null>(null);
+	let pendingGone = $state(false);
+	$effect(() => {
+		if (!via) return;
+		api<PendingSignup>('/auth/pending')
+			.then((p) => {
+				pending = p;
+				if (p.suggested && !username) username = p.suggested;
+			})
+			.catch(() => (pendingGone = true));
+	});
 
 	let username = $state('');
 	let check = $state<{ username: string; available: boolean; reason?: string } | null>(null);
@@ -43,13 +60,19 @@
 		busy = true;
 		error = null;
 		try {
-			await register(name);
+			let to = next;
+			if (pending) {
+				const res = await api<{ username: string; next: string }>('/auth/pending', { method: 'POST', json: { username: name } });
+				to = safeNext(res.next);
+			} else {
+				await register(name);
+			}
 			// Ask the judge questionnaire next, even over a battle (see +layout.svelte).
 			sessionStorage.setItem('mib:joined', '1');
 			await invalidateAll();
-			goto(safeNext(page.url.searchParams.get('next')));
+			goto(to);
 		} catch (err) {
-			error = passkeyError(err);
+			error = pending ? (err instanceof ApiError ? err.message : 'That did not work. Please try again.') : passkeyError(err);
 		} finally {
 			busy = false;
 		}
@@ -68,46 +91,61 @@
 					start counting in the leaderboards.{:else}The battles you started as a guest move to the new account.{/if}
 			</p>
 		{/if}
-		<p class="muted">
-			Pick a username and save a passkey on this device. No password and no email: your device's screen lock (Face ID, Touch ID,
-			Windows Hello or a security key) is how you sign in.
-		</p>
-		{#if !supported}
+		{#if via && pendingGone}
+			<p class="error">That sign-in took too long. <a href="/signup{next !== '/' ? `?next=${encodeURIComponent(next)}` : ''}">Start again</a>.</p>
+		{:else if pending}
+			<p class="muted">
+				You're signed in with {pending.providerName}{pending.account ? ` as ${pending.account}` : ''}. Pick the username judges will see; next
+				time, just continue with {pending.providerName}.
+			</p>
+		{:else if !via}
+			<p class="muted">
+				Pick a username and save a passkey on this device. No password and no email: your device's screen lock (Face ID, Touch ID,
+				Windows Hello or a security key) is how you sign in.
+			</p>
+		{/if}
+		{#if !supported && !via}
 			<p class="error">This browser does not support passkeys. Try a recent version of Safari, Chrome, Edge or Firefox.</p>
 		{/if}
-		<form onsubmit={submit}>
-			<label for="username">Username</label>
-			<div class="field">
-				<span class="at">@</span>
-				<input
-					id="username"
-					type="text"
-					bind:value={username}
-					autocomplete="username webauthn"
-					autocapitalize="none"
-					spellcheck="false"
-					maxlength="24"
-					placeholder="your-name"
-					required
-				/>
-			</div>
-			<p class="hint" aria-live="polite">
-				{#if !name}
-					3–24 characters: lowercase letters, digits, - and _. Shown on your public profile; it can't be changed later.
-				{:else if !check}
-					Checking…
-				{:else if check.available}
-					<span class="success">@{check.username} is available.</span>
-				{:else}
-					<span class="error">{check.reason}</span>
-				{/if}
-			</p>
-			<button class="btn btn-primary submit" disabled={!canSubmit || !supported}>
-				{busy ? 'Waiting for your passkey…' : 'Create passkey & join'}
-			</button>
-			{#if error}<p class="error" role="alert">{error}</p>{/if}
-		</form>
-		<p class="switch">Already have an account? <a href="/signin{page.url.search}">Sign in</a></p>
+		{#if !(via && pendingGone)}
+			<form onsubmit={submit}>
+				<label for="username">Username</label>
+				<div class="field">
+					<span class="at">@</span>
+					<input
+						id="username"
+						type="text"
+						bind:value={username}
+						autocomplete="username webauthn"
+						autocapitalize="none"
+						spellcheck="false"
+						maxlength="24"
+						placeholder="your-name"
+						required
+					/>
+				</div>
+				<p class="hint" aria-live="polite">
+					{#if !name}
+						3–24 characters: lowercase letters, digits, - and _. Shown on your public profile; it can't be changed later.
+					{:else if !check}
+						Checking…
+					{:else if check.available}
+						<span class="success">@{check.username} is available.</span>
+					{:else}
+						<span class="error">{check.reason}</span>
+					{/if}
+				</p>
+				<button class="btn btn-primary submit" disabled={!canSubmit || (via ? !pending : !supported)}>
+					{#if via}{busy ? 'Joining…' : 'Join'}{:else}{busy ? 'Waiting for your passkey…' : 'Create passkey & join'}{/if}
+				</button>
+				{#if error}<p class="error" role="alert">{error}</p>{/if}
+			</form>
+		{/if}
+		{#if !via && data.providers.length}
+			<p class="or"><span>or</span></p>
+			<SocialButtons providers={data.providers} {next} />
+		{/if}
+		<p class="switch">Already have an account? <a href="/signin{next !== '/' ? `?next=${encodeURIComponent(next)}` : ''}">Sign in</a></p>
 	</div>
 </div>
 
@@ -149,6 +187,21 @@
 	.submit {
 		width: 100%;
 		margin-top: 16px;
+	}
+	.or {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		margin: 20px 0 14px;
+		color: var(--muted);
+		font-size: 0.85rem;
+	}
+	.or::before,
+	.or::after {
+		content: '';
+		flex: 1;
+		height: 1px;
+		background: var(--line);
 	}
 	.switch {
 		margin: 20px 0 0;

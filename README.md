@@ -256,6 +256,7 @@ musicintelligence.xyz {
 | `LISTEN` | api | `127.0.0.1:8787` |
 | `RP_ID`, `ORIGINS` | api (passkeys) | `localhost`, `http://localhost:5173` |
 | `COOKIE_SECURE` | api | `false`; set to `true` behind HTTPS |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GOOGLE_…`, `SPOTIFY_…` | api (sign in with GitHub, Google, Spotify) | unset: no button |
 | `API_URL` | web | `http://127.0.0.1:8787` |
 | `PUBLIC_SPEC_URL` | web | GitHub Pages URL |
 | `REMIQORA_URL` | mib (Remiqora systems) | found automatically among local ports |
@@ -263,6 +264,20 @@ musicintelligence.xyz {
 | `XDG_CONFIG_HOME` | mib (where sign-in tokens are kept) | `~/.config` |
 
 In production, set `RP_ID` to the site's domain and `ORIGINS` to its HTTPS origin. Passkeys are bound to that domain.
+
+**Sign in with GitHub, Google and Spotify.** Register one OAuth app at each and put
+its id and secret in `mib.env`. The callback is `<ORIGINS[0]>/api/auth/social/<provider>/callback`,
+for example `https://musicintelligence.xyz/api/auth/social/github/callback`:
+
+- **GitHub**: Settings → Developer settings → OAuth Apps. No scopes are asked for.
+- **Google**: Google Cloud console → APIs & Services → Credentials → OAuth client ID
+  (Web application). Scopes `openid profile` only; the consent screen needs no review for them.
+- **Spotify**: developer.spotify.com → Dashboard → Create app (Web API). New apps are in
+  development mode: only the Spotify accounts added under User Management can sign in
+  until Spotify grants extended quota. Spotify refuses `localhost` callbacks; use `http://127.0.0.1:…`.
+
+Only the provider's account id (to sign in) and the account's name (shown in the
+judge's Settings) are kept; no email is asked for.
 
 ## Community
 
