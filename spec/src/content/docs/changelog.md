@@ -7,6 +7,11 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.61 · 6 December 2026
+
+**Editors**
+- A new **Takes** page in the admin lists every imported take of every brief, across experiments, with how it did in voted battles: battles, won, lost, tied, both bad, marked unlistenable, win rate and how often it followed the request more closely. It filters by experiment, system and whether the take was ever voted on or marked unlistenable, sorts by any column, and opens each take's own page.
+
 ## v0.60 · 6 December 2026
 
 **Accounts**

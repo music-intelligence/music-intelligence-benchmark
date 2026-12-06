@@ -627,6 +627,28 @@ export interface PublicBattle {
 	reveal: Reveal | null;
 }
 
+/** A row of Admin → Takes: one imported take and how it fared in voted battles (guests' votes included). */
+export interface AdminTakeRow {
+	experiment: string;
+	task: string;
+	brief: string;
+	briefTitle: string;
+	system: string;
+	systemName: string;
+	take: number;
+	durationS: number;
+	importedAt: string;
+	votes: number;
+	guestVotes: number;
+	wins: number;
+	losses: number;
+	ties: number;
+	bothBad: number;
+	unlistenable: number;
+	adherenceWins: number;
+	adherenceVotes: number;
+}
+
 /** Path of a take's editor page; the system id's slash becomes "__". */
 export const takeHref = (brief: string, experiment: string, system: string, take: number) =>
 	`/admin/briefs/${brief}/${experiment}/${system.replace('/', '__')}/${take}`;
