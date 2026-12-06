@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../../../../packages/schemas/brief.json
+id: instrumentals-0011
+title: Bulerías
+prompt: >-
+  Flamenco guitar por bulerías: 12-beat compás with accents on 3, 6, 8, 10 and 12, around 220 BPM, rasgueado and picado passages, palmas and a cajón keeping the compás. Instrumental, no cante.
+prompt_style: technical
+vocals: none
+genres: ["flamenco"]
+constraints:
+  instruments: ["flamenco guitar", "palmas", "cajón"]
+  rhythm: "12-beat compás, accents 3 6 8 10 12"
+  tempo_bpm: 220
+difficulty: advanced
+focus:
+  - complex meter
+  - idiomatic guitar technique
+  - fast tempo
+license: CC-BY-4.0
+author: mib-editors

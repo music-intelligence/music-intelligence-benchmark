@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../../../packages/schemas/brief.json
+id: instrumentals-0012
+title: Lagos groove
+prompt: >-
+  A long, hypnotic afrobeat instrumental: interlocking clean guitars, a driving bass line, busy drum kit with shekere and congas, a baritone sax and trumpet riff, and an organ solo in the middle. Warm, live-band sound, no vocals.
+prompt_style: descriptive
+vocals: none
+genres: ["afrobeat"]
+constraints:
+  instruments: ["electric guitar", "bass", "drums", "percussion", "saxophone", "trumpet", "organ"]
+difficulty: intermediate
+focus:
+  - interlocking polyrhythm
+  - ensemble realism
+  - sustained groove
+license: CC-BY-4.0
+author: mib-editors

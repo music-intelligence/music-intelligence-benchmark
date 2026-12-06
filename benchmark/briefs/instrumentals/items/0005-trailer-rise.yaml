@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../../../../packages/schemas/brief.json
+id: instrumentals-0005
+title: Trailer rise
+prompt: >-
+  The moment a city wakes up after a long blackout, as a three-minute orchestral trailer cue: one fragile piano motif that grows, scene by scene, into a full orchestra with brass, taiko drums and strings, then cuts to silence before a final hit. No vocals.
+prompt_style: conceptual
+vocals: none
+genres: ["film-score"]
+constraints:
+  instruments: ["orchestra", "piano", "taiko"]
+  structure: "slow build to a final hit, then silence"
+difficulty: advanced
+focus:
+  - long-form build and dynamics
+  - orchestral realism
+  - ending with intent
+license: CC-BY-4.0
+author: mib-editors

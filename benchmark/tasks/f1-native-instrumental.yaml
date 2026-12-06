@@ -9,7 +9,7 @@ capability: generate_instrumental
 protocol: ab-battle
 exercises: [text-prompt, instrumental]
 inputs:
-  brief: instrumentals@v1
+  brief: instrumentals@v2      # v1's four pieces plus sixteen more (moved from v1 in December 2026)
   supplied: [prompt]
 output:
   max_duration_s: 300

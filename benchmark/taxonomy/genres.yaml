@@ -140,3 +140,13 @@ items:
   - { id: liquid-drum-and-bass, label: "Liquid Drum and Bass", parent: electronic-dance-music }
   - { id: acoustic-blues, label: "Acoustic Blues", parent: blues }
   - { id: 12-bar-blues, label: "12-Bar Blues", parent: blues }
+  - { id: film-score, label: "Film Score" }
+  - { id: post-rock, label: "Post-Rock", parent: alternative-rock }
+  - { id: african-music, label: "African Music", parent: regional-music }
+  - { id: afrobeat, label: "Afrobeat", parent: african-music }
+  - { id: chiptune, label: "Chiptune", parent: electronic }
+  - { id: video-game-music, label: "Video Game Music" }
+  - { id: synthwave, label: "Synthwave", parent: electronic }
+  - { id: celtic-music, label: "Celtic Music", parent: european-music }
+  - { id: hindustani-classical, label: "Hindustani Classical", parent: south-asian-music }
+  - { id: tango, label: "Tango", parent: latin }

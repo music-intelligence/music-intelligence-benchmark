@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../../../../packages/schemas/release.json
+# Frozen by `mib release`. Never edit: released briefs are immutable.
+pool: instrumentals
+version: v2
+frozen: 2026-12-06
+items:
+  - { id: instrumentals-0001, sha256: 09df0100e9ee7d4589d2daf3db1d64b4a42bb242dafde726b929e3df4024a809 }
+  - { id: instrumentals-0002, sha256: 90ccefae0a7f638d387c57c433cc6cd07d95a8dca6ea54d583f2a1f061be1672 }
+  - { id: instrumentals-0003, sha256: 9eac3842654165c31589f1725721c5a209e275f3e58d872eea5d351dcb1b8786 }
+  - { id: instrumentals-0004, sha256: e399d1621d0b032ab048925bf1fe96ff4aa4620ebbadc920282333d1a4b6ca1f }
+  - { id: instrumentals-0005, sha256: d8808e9a2df53c0c7d5eca2e5886f8f86c51a0cfca39891d5ee5eb9f13093c5e }
+  - { id: instrumentals-0006, sha256: a712197ddf4667dd032b2171be7c6898b3237b4efe03a21054aa0de44c58842a }
+  - { id: instrumentals-0007, sha256: 2511091d9d22382070365fe3271c6fd133981a123197ba8578fbaf2447c6a0cd }
+  - { id: instrumentals-0008, sha256: 80d6895a3d4d31e6e074a1008fc260e499d5d1890ea0eda0b85dbd1532dd6129 }
+  - { id: instrumentals-0009, sha256: 5c8a845142f56d13ccce6a6c036a7ebd005cbdfab9f03e99bda22629b9447e41 }
+  - { id: instrumentals-0010, sha256: e9075b6c53832f718f7a1379353575da82b8d5b4a06f5e192decaa68ffbdfaa5 }
+  - { id: instrumentals-0011, sha256: 332d774778eba93d05c2414f9b2007423a77c9128f94c63ffee0b5beeb3a33e6 }
+  - { id: instrumentals-0012, sha256: b5b638b4d242775874e903e196750cdf7dd8957b441c35a30bfd2a48211105d6 }
+  - { id: instrumentals-0013, sha256: beeaba27a8a3dfcfbca6c930b06691cab909d096384a70bd16e4d668de0c5bf9 }
+  - { id: instrumentals-0014, sha256: a0befc6885177d7415d2feaf326d7eff8c387c9359e7a445c314ac05ad256ae6 }
+  - { id: instrumentals-0015, sha256: 53f65a7c928d688f77281ecf87a0eaba2958ddc543208297915bd83c05b92d7a }
+  - { id: instrumentals-0016, sha256: 116cecc9e9269aaf59e5c645afdb26b17b1ab0bcf4692c62c38cb8b404bbc1af }
+  - { id: instrumentals-0017, sha256: 4f833bbb52d6eae171783a7665027af94e15fc4b47902b61286963b477c13628 }
+  - { id: instrumentals-0018, sha256: 5ed15bebee9809bbb4c2747f090a24f4e7b3d1a7e062c2b71099c8abbceaae27 }
+  - { id: instrumentals-0019, sha256: fae8e1eda53260fc7e11851ea6f366ed1af88da0873ccbcb6bf8689144130696 }
+  - { id: instrumentals-0020, sha256: 82c925b8db3031efea84a8e3b6a8428def9fa68903c37e71fa6d3c4d8f1288ad }

@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../../../../packages/schemas/brief.json
+id: instrumentals-0017
+title: Harbour reel
+prompt: >-
+  celtic reel, instrumental, fiddle, tin whistle, bodhrán, acoustic guitar, 4/4, fast, two-part tune AABB, lively session feel
+prompt_style: tag-based
+vocals: none
+genres: ["celtic-music"]
+constraints:
+  instruments: ["fiddle", "tin whistle", "bodhrán", "acoustic guitar"]
+  structure: "AABB"
+difficulty: intermediate
+focus:
+  - traditional form
+  - acoustic ensemble realism
+  - ornamentation
+license: CC-BY-4.0
+author: mib-editors

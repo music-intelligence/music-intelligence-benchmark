@@ -13,6 +13,7 @@ There are two experiments, one per task:
 | --- | --- | --- | --- |
 | `2026-12-f1-text-to-song` | text-to-song | `songs@v1`: 10 starter briefs by the editors | the prompt only; the system writes the lyrics |
 | `2026-12-f1-lyrics-to-song` | lyrics-to-song | `lyrics@v1`: 10 basic songs with original lyrics by the editors | the prompt and the lyrics |
+| `2026-12-f1-native-instrumental` | native instrumental | `instrumentals@v2`: 20 vocal-free pieces by the editors (v1's four plus sixteen across genres, prompt styles and difficulty) | the prompt only |
 
 Both pools phrase their prompts in ten different ways (`prompt_style`: minimal,
 emotional, tag-based, descriptive, structural, technical, narrative,
@@ -330,7 +331,9 @@ the official MLX port (`optimized/mlx` of the stable-audio-3 checkout; set
   lyrics, so it is in `2026-12-f1-native-instrumental` and nowhere else.
 - **Length.** It cannot choose a length or an ending, so it is declared
   `duration: requested` and gets the task's `output.requested_duration_s`
-  (180 s) as `{{duration_s}}`; the WAV is trimmed to exactly that. Systems that
+  (180 s) as `{{duration_s}}`, or the brief's own length when it sets one
+  (`constraints.duration_s`, such as the 30-second jingle); the WAV is trimmed
+  to exactly that. Systems that
   choose their own length (Suno, ACE-Step, YuE2) are told nothing, and the
   leaderboard marks Stable Audio 3 as *fixed length*.
 - **Records.** Each record keeps the exact command with its seed, the

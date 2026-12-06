@@ -473,14 +473,17 @@ export async function generate(briefIds: string[], model: string, opts: Generate
 	const supplied = (exp: string) => (b.tasks.get(taskOf(exp))!.inputs?.supplied ?? ['prompt']) as string[];
 	// A system that cannot choose its own length is told the task's requested length,
 	// the same for every such system (unless the task supplies each brief's own duration).
-	const durationFor = (exp: string) => {
+	// A system that must be told a length gets the brief's own (a 30-second jingle) when it sets one, else the task's.
+	const durationFor = (exp: string, brief: Brief) => {
 		if (s.duration !== 'requested' || supplied(exp).includes('duration_s')) return undefined;
+		const own = Number(brief.data.constraints?.duration_s);
+		if (own > 0) return own;
 		const task = b.tasks.get(taskOf(exp))!;
 		return (task.output?.requested_duration_s as number | undefined) ?? fail(`${system} must be told a length (duration: requested), but task ${task.id} sets no output.requested_duration_s`);
 	};
 	const jobs: Job[] = briefIds.map((id) => {
 		const t = target(b, id, system, opts.experiment, opts.take, suno);
-		return { brief: findBrief(id), ...t, supplied: supplied(t.experiment), task: taskOf(t.experiment), cfg: forTask(base, taskOf(t.experiment)), duration_s: durationFor(t.experiment), max_duration_s: b.tasks.get(taskOf(t.experiment))!.output?.max_duration_s };
+		return { brief: findBrief(id), ...t, supplied: supplied(t.experiment), task: taskOf(t.experiment), cfg: forTask(base, taskOf(t.experiment)), duration_s: durationFor(t.experiment, findBrief(id)), max_duration_s: b.tasks.get(taskOf(t.experiment))!.output?.max_duration_s };
 	});
 	for (const job of jobs) {
 		const { cfg, task } = job;

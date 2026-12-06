@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../../../../packages/schemas/brief.json
+id: instrumentals-0009
+title: Festival drop
+prompt: >-
+  Instrumental festival EDM track at 128 BPM. Structure: 16-bar intro with filtered chords, 16-bar build with a rising snare roll, a big drop with a supersaw lead, an 8-bar breakdown, then a second, heavier drop and a short outro.
+prompt_style: structural
+vocals: none
+genres: ["electronic-dance-music"]
+constraints:
+  tempo_bpm: 128
+  structure: ["intro", "build", "drop", "breakdown", "drop", "outro"]
+difficulty: intermediate
+focus:
+  - following a given arrangement
+  - impact of the drop
+  - tempo stability
+license: CC-BY-4.0
+author: mib-editors

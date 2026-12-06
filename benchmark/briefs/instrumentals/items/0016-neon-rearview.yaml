@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../../../../packages/schemas/brief.json
+id: instrumentals-0016
+title: Neon rearview
+prompt: >-
+  Bittersweet synthwave instrumental, like driving away from a place you loved: warm analog pads, gated drums, a nostalgic lead synth melody.
+prompt_style: emotional
+vocals: none
+genres: ["synthwave"]
+constraints:
+  instruments: ["synthesizers", "drum machine"]
+difficulty: baseline
+focus:
+  - mood
+  - period-correct sound
+license: CC-BY-4.0
+author: mib-editors

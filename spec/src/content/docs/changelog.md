@@ -7,6 +7,12 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.65 · 6 December 2026
+
+**Briefs**
+- The native-instrumental benchmark moves to **instrumentals@v2**: twenty pieces instead of four. The sixteen new ones cover film score, solo piano, lo-fi hip hop, post-rock, festival EDM, funk, flamenco bulerías, afrobeat, a chiptune game loop, a 30-second advert jingle, a 20-second podcast intro, synthwave, a Celtic reel, a Hindustani raga, tango nuevo and progressive metal in 7/8. Like the song pools, they vary how the prompt is phrased (all ten prompt styles) and how hard they are (baseline to advanced), and several set a tempo, length, metre or structure that judges can check. The first four are unchanged, so their songs and votes still count.
+- A system that cannot choose its own length is now told the brief's length when the brief sets one (30 seconds for the jingle), and the task's 180 seconds otherwise.
+
 ## v0.64 · 6 December 2026
 
 **Models**

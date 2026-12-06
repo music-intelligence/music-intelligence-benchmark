@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../../../../packages/schemas/brief.json
+id: instrumentals-0015
+title: Podcast intro
+prompt: >-
+  I need a 20-second intro for my weekly tech podcast, upbeat indie-pop guitars and drums, no vocals, ending cleanly so I can start talking right after.
+prompt_style: conversational
+vocals: none
+genres: ["indie-pop"]
+constraints:
+  duration_s: 20
+  instruments: ["electric guitar", "drums"]
+difficulty: baseline
+focus:
+  - exact short length
+  - clean ending
+  - usable as a sound logo
+license: CC-BY-4.0
+author: mib-editors

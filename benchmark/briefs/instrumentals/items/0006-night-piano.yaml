@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../../../../packages/schemas/brief.json
+id: instrumentals-0006
+title: Night piano
+prompt: >-
+  Quiet solo piano piece, slow and reflective.
+prompt_style: minimal
+vocals: none
+genres: ["contemporary-classical"]
+constraints:
+  instruments: ["piano"]
+difficulty: baseline
+focus:
+  - solo piano timbre and pedalling
+  - expressive timing
+license: CC-BY-4.0
+author: mib-editors

@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../../../../packages/schemas/brief.json
+id: instrumentals-0013
+title: Level one
+prompt: >-
+  Write a looping 8-bit level theme for a retro platform game. Use only square-wave, triangle and noise channels, keep it upbeat at about 150 BPM, give it a catchy main melody, and make the end lead seamlessly back into the start.
+prompt_style: instructional
+vocals: none
+genres: ["chiptune", "video-game-music"]
+constraints:
+  tempo_bpm: 150
+  instruments: ["square wave", "triangle wave", "noise"]
+  loopable: true
+difficulty: intermediate
+focus:
+  - timbre restriction
+  - memorable melody
+  - clean loop point
+license: CC-BY-4.0
+author: mib-editors

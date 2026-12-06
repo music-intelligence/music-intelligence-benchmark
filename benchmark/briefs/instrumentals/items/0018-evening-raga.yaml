@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../../../../packages/schemas/brief.json
+id: instrumentals-0018
+title: Evening raga
+prompt: >-
+  A Hindustani classical instrumental in raga Yaman for sitar and tabla, over a tanpura drone: a slow, unmetered alap that explores the raga, then a medium-tempo gat in teentaal with the tabla entering, building to fast jhala at the end.
+prompt_style: descriptive
+vocals: none
+genres: ["hindustani-classical"]
+constraints:
+  instruments: ["sitar", "tabla", "tanpura"]
+  mode: "raga Yaman"
+  rhythm: "teentaal (16 beats)"
+  structure: ["alap", "gat", "jhala"]
+difficulty: advanced
+focus:
+  - raga grammar
+  - unmetered to metered form
+  - non-Western instrument realism
+license: CC-BY-4.0
+author: mib-editors

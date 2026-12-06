@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../../../../packages/schemas/brief.json
+id: instrumentals-0010
+title: Horn funk
+prompt: >-
+  Can you make me a really tight funk instrumental? Something around 105 BPM with slap bass, choppy rhythm guitar and a punchy horn section answering each other. No singing, just the band having fun.
+prompt_style: conversational
+vocals: none
+genres: ["funk"]
+constraints:
+  tempo_bpm: 105
+  instruments: ["bass", "electric guitar", "horns", "drums"]
+difficulty: baseline
+focus:
+  - groove and pocket
+  - horn section realism
+  - call and response
+license: CC-BY-4.0
+author: mib-editors

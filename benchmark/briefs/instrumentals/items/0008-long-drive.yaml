@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../../../../packages/schemas/brief.json
+id: instrumentals-0008
+title: Long drive
+prompt: >-
+  An instrumental post-rock track that tells a road trip at night: it starts with a lone clean guitar and a ticking hi-hat on an empty highway, picks up bass and drums as the city lights appear, and swells into a wall of distorted guitars at sunrise before settling back down. No vocals.
+prompt_style: narrative
+vocals: none
+genres: ["post-rock"]
+constraints:
+  instruments: ["electric guitar", "bass", "drums"]
+  structure: "quiet start, gradual build, loud climax, quiet outro"
+difficulty: intermediate
+focus:
+  - long crescendo
+  - band realism
+  - dynamic range
+license: CC-BY-4.0
+author: mib-editors

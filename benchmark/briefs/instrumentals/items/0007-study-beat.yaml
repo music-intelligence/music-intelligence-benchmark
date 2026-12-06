@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../../../../packages/schemas/brief.json
+id: instrumentals-0007
+title: Study beat
+prompt: >-
+  lo-fi hip hop, 80 BPM, dusty drums, vinyl crackle, mellow Rhodes chords, warm bass, relaxed, loopable, instrumental
+prompt_style: tag-based
+vocals: none
+genres: ["lo-fi-hip-hop"]
+constraints:
+  tempo_bpm: 80
+  instruments: ["drums", "electric piano", "bass"]
+  loopable: true
+difficulty: baseline
+focus:
+  - steady groove at a set tempo
+  - texture without clutter
+  - clean loop point
+license: CC-BY-4.0
+author: mib-editors

@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../../../packages/schemas/brief.json
+id: instrumentals-0019
+title: Last tango
+prompt: >-
+  An instrumental tango nuevo for bandoneón, violin, piano and double bass: two old rivals meet again in an empty dance hall, circle each other in a tense staccato opening, share one tender slow passage, and part in a dramatic, accelerating finale.
+prompt_style: narrative
+vocals: none
+genres: ["tango"]
+constraints:
+  instruments: ["bandoneón", "violin", "piano", "double bass"]
+difficulty: advanced
+focus:
+  - tempo and character changes
+  - chamber ensemble realism
+  - dramatic arc
+license: CC-BY-4.0
+author: mib-editors

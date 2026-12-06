@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../../../../packages/schemas/brief.json
+id: instrumentals-0014
+title: Coffee jingle
+prompt: >-
+  Make a 30-second instrumental jingle for a local coffee shop advert: bright ukulele, hand claps and glockenspiel, cheerful and simple, with a clear ending on the last beat.
+prompt_style: instructional
+vocals: none
+genres: ["pop"]
+constraints:
+  duration_s: 30
+  instruments: ["ukulele", "glockenspiel", "hand claps"]
+difficulty: baseline
+focus:
+  - exact short length
+  - clear ending
+  - simple, functional writing
+license: CC-BY-4.0
+author: mib-editors

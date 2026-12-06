@@ -1,9 +1,13 @@
 # yaml-language-server: $schema=../../packages/schemas/experiment.json
-# Native instrumental pilot on the editors' vocal-free briefs (instrumentals@v1), for every
+# Native instrumental pilot on the editors' vocal-free briefs, for every
 # system with its own instrumental mode:
 # systems get the description only. Stable Audio 3 cannot choose a length, so it
 # is told the task's requested length (180 s); systems that choose their own
 # length are told nothing, and the leaderboard notes the difference.
+# It began on instrumentals@v1 (four pieces); the task moved to instrumentals@v2
+# while it was active, adding sixteen more across genres, prompt styles and
+# difficulty, some with a set tempo, length or metre. A brief that sets its own
+# length (a 30-second jingle) gives that length to systems that must be told one.
 id: 2026-12-f1-native-instrumental
 task: f1-native-instrumental
 status: active             # mixed into battles with the other F1 categories

@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../../../../packages/schemas/brief.json
+id: instrumentals-0020
+title: Odd machine
+prompt: >-
+  Instrumental progressive metal, no vocals. Main riff in 7/8 on low-tuned guitars; verse section in 7/8, chorus switches to 4/4 with an open, melodic lead; middle section is a clean, half-time interlude; then a guitar solo over the 7/8 riff and a final unison riff to end.
+prompt_style: structural
+vocals: none
+genres: ["progressive-metal"]
+constraints:
+  time_signature: ["7/8", "4/4"]
+  instruments: ["electric guitar", "bass", "drums"]
+  structure: ["riff", "verse", "chorus", "interlude", "solo", "outro riff"]
+difficulty: advanced
+focus:
+  - odd meter
+  - metre changes
+  - heavy mix clarity
+license: CC-BY-4.0
+author: mib-editors
