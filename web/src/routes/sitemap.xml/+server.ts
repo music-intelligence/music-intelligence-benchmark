@@ -16,6 +16,7 @@ export async function GET({ fetch, url }) {
 		{ path: '/catalog', priority: 0.8, changefreq: 'weekly' },
 		{ path: '/compare', priority: 0.6, changefreq: 'weekly' },
 		{ path: '/vendors', priority: 0.6, changefreq: 'weekly' },
+		{ path: '/data', priority: 0.6, changefreq: 'daily' },
 		{ path: '/judges', priority: 0.5, changefreq: 'daily' },
 		{ path: '/rules', priority: 0.4, changefreq: 'monthly' },
 		{ path: '/signup', priority: 0.5, changefreq: 'monthly' },

@@ -56,7 +56,7 @@
 	<p class="lede">
 		What each experiment still needs: every brief of its collection, for every system in it, the takes it asks for. A take is
 		<b>imported</b> (dealt in battles), <b>generated</b> (made, waiting for <span class="mono">mib remote import</span>),
-		<b>failed</b>, or still <b>to do</b>. Generated takes appear here once the deploy has copied the generation manifest.
+		<b>failed</b>, or still <b>to do</b>. Generated takes appear here once <span class="mono">mib remote import</span> has uploaded the generation manifest.
 	</p>
 
 	{#if !exp}

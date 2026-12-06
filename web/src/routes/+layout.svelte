@@ -180,6 +180,7 @@
 			<a href={PUBLIC_SPEC_URL + '/introduction'} rel="external">Specification<span class="arrow" aria-hidden="true">↗</span></a>
 			<a href="/rules">Rules</a>
 			<a href="/vendors">Vendors</a>
+			<a href="/data">Data</a>
 			<a href={PUBLIC_SPEC_URL + '/governance'}>Openness</a>
 			<a href={PUBLIC_SPEC_URL + '/governance#licences'} title="Data and specification CC BY 4.0, code MIT">Licence</a>
 			<a href="https://github.com/music-intelligence/music-intelligence-benchmark">Source</a>

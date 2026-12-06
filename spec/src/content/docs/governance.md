@@ -63,6 +63,10 @@ Providers (commercial companies, labs and open-weight projects) can work with MI
 
 Votes are the community's contribution, and they are published back to everyone, so anyone can check a ranking or build on it.
 
+**Aggregates, now.** The [Data page](https://musicintelligence.xyz/data) shows counted votes in aggregate (per experiment, per system, and per brief language and prompt style), with JSON and CSV downloads. People's and AI judges' votes are kept apart, guests' are left out, and a slice appears only with at least 20 votes from 3 or more people. Nothing there links a single song to its system, so open battles stay blind.
+
+**Vote releases.** Individual votes are released per experiment:
+
 - **What a release contains:** every counted vote, with its brief, the two systems and their outputs, the choice, the secondary answers and how long each song was listened to.
 - **Who voted:** a random judge number that changes with every release, so votes can be grouped by judge within one release but not followed across releases or linked to an account. Usernames, profile answers and guest votes are never included.
 - **Cohorts:** results by listener cohort (musicians, regular users of AI music…) are published only in aggregate, under the same [publication gates](/spec/evaluation#publication-gates) as any slice.

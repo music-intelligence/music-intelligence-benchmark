@@ -7,6 +7,15 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.63 · 6 December 2026
+
+**Open data**
+- A new public [Data page](https://musicintelligence.xyz/data), linked in every page's footer, shows the benchmark in numbers: counted votes and judges, songs, briefs and systems, votes per week, and for each experiment how far generation has come and how every system did in battles (won, lost, tied, both bad, win rate, how often it followed the request better, how often it was marked unlistenable, how long judges listened). People's and AI judges' votes are kept apart and guests' are left out. Votes by brief language and prompt style appear once a slice has at least 20 votes from 3 or more people. Nothing there links a single song to its system, so open battles stay blind.
+- Everything on it can be downloaded under CC BY 4.0, as JSON (`/api/data`) and CSV (`/api/data/systems.csv`, `/api/data/weeks.csv`). The [governance page](/spec/governance#open-data) now describes these aggregates next to the vote releases still to come.
+
+**Judges**
+- Every judge's profile now shows how long they have spent listening in battles they voted on, for example “2 h 3 min listening”, next to their number of votes.
+
 ## v0.62 · 6 December 2026
 
 **Editors**

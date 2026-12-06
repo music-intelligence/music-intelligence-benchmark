@@ -20,6 +20,11 @@
 	]);
 	const doneSteps = $derived(steps.filter((s) => has(s.code)).length);
 	const vis = $derived(u.tasteVisibility);
+	/** 3 h 25 min, or 42 min under an hour. */
+	const listened = (secs: number) => {
+		const m = Math.floor(secs / 60);
+		return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`;
+	};
 </script>
 
 <Seo
@@ -36,7 +41,7 @@
 			<p class="eyebrow">{u.kind === 'service' ? 'AI judge' : u.kind === 'guest' ? 'Guest judge' : 'Judge'}</p>
 			<h1>@{u.username}</h1>
 			<p class="mono muted">
-				Joined {new Date(u.createdAt).toLocaleDateString(undefined, { dateStyle: 'long' })} · {u.votes} vote{u.votes === 1 ? '' : 's'}
+				Joined {new Date(u.createdAt).toLocaleDateString(undefined, { dateStyle: 'long' })} · {u.votes} vote{u.votes === 1 ? '' : 's'}{#if u.listenedS >= 60}<span title="Time spent listening in the battles {mine ? 'you' : 'they'} voted on">{` · ${listened(u.listenedS)} listening`}</span>{/if}
 			</p>
 			<a class="level" href="/judges" title="How XP works">
 				<span class="lv mono">{xp.level}</span>

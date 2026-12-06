@@ -152,6 +152,8 @@ export interface Me {
 	avatarUrl: string | null;
 	createdAt: string;
 	votes: number;
+	/** Seconds spent listening in the battles they voted on, both songs together. */
+	listenedS: number;
 	/** person, service (an AI judge that votes through an agent with an API key), or guest
 	 * (trying battles without an account: votes kept in this browser, never rated). */
 	kind: 'person' | 'service' | 'guest';
@@ -625,6 +627,44 @@ export interface PublicBattle {
 	/** The request and both songs; present for voted battles, and for the judge's own. */
 	battle: Battle | null;
 	reveal: Reveal | null;
+}
+
+/** Open data (/data): aggregates of counted votes, people's and AI judges' apart, never guests'. CC BY 4.0. */
+export interface DataOutcomes {
+	votes: number;
+	won?: number;
+	lost?: number;
+	/** Slices: votes where one song was chosen. */
+	decisive?: number;
+	ties: number;
+	bothBad: number;
+	/** Systems: its song marked unlistenable; slices: votes with any song marked. */
+	unlistenable: number;
+	followsWon: number;
+	followsOf: number;
+	/** Mean seconds listened to one song. */
+	listenS: number;
+}
+export interface DataReport {
+	updated: string;
+	licence: string;
+	sliceMin: number;
+	sliceJudges: number;
+	totals: { votes: number; aiVotes: number; judges: number; aiJudges: number; takes: number; briefs: number; systems: number; experiments: number };
+	weeks: { week: string; votes: number; aiVotes: number }[];
+	experiments: {
+		id: string;
+		task: string;
+		family: string;
+		status: string;
+		briefs: string;
+		planned: number;
+		takes: number;
+		votes: number;
+		aiVotes: number;
+		systems: { id: string; name: string; takes: number; people: DataOutcomes; ai: DataOutcomes }[];
+		slices: { kind: 'language' | 'prompt_style'; value: string; shown: boolean; data?: DataOutcomes }[];
+	}[];
 }
 
 /** Admin → Planner: one experiment's brief × system × take grid and what is left to generate. */

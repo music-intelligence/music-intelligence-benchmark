@@ -25,9 +25,11 @@ type publicUser struct {
 	AvatarURL *string   `json:"avatarUrl"`
 	CreatedAt time.Time `json:"createdAt"`
 	Votes     int       `json:"votes"`
-	Kind      string    `json:"kind"` // person, service (an AI judge) or guest (votes never rated)
-	Note      string    `json:"note,omitempty"`
-	XP        xpInfo    `json:"xp"`
+	// Seconds spent listening in battles they voted on (both songs, as the player measured).
+	ListenedS float64 `json:"listenedS"`
+	Kind      string  `json:"kind"` // person, service (an AI judge) or guest (votes never rated)
+	Note      string  `json:"note,omitempty"`
+	XP        xpInfo  `json:"xp"`
 	// Web and social links, shown on the profile.
 	Links []string `json:"links"`
 	// Favourite models on the profile: full, aggregate (totals by kind of weights) or hidden.
@@ -56,7 +58,8 @@ func (s *Server) publicUser(r *http.Request, u *user) (publicUser, error) {
 	}
 	var xp int
 	err := s.db.QueryRow(r.Context(), `SELECT (SELECT count(*) FROM battles WHERE user_id = $1 AND voted_at IS NOT NULL),
-		xp, links, taste_visibility FROM users WHERE id = $1`, u.ID).Scan(&p.Votes, &xp, &p.Links, &p.TasteVisibility)
+		(SELECT coalesce(sum(coalesce(listen_a_s, 0) + coalesce(listen_b_s, 0)), 0) FROM battles WHERE user_id = $1 AND voted_at IS NOT NULL),
+		xp, links, taste_visibility FROM users WHERE id = $1`, u.ID).Scan(&p.Votes, &p.ListenedS, &xp, &p.Links, &p.TasteVisibility)
 	if err != nil {
 		return p, err
 	}

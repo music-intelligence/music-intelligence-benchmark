@@ -55,6 +55,7 @@ export async function GET({ fetch, url }) {
 		'## Data and API',
 		'',
 		`- [Rankings as JSON](${o}/api/leaderboards): every benchmark's current ranking`,
+		`- [Open data](${o}/data): counted votes in aggregate, per experiment, system and slice (CC BY 4.0); as JSON at ${o}/api/data, as CSV at ${o}/api/data/systems.csv and ${o}/api/data/weeks.csv`,
 		`- [Catalog as JSON](${o}/api/catalog): every catalogued model with its ratings, declared features, specs and ways to use it`,
 		`- [Capability registry as JSON](${o}/api/capabilities): the features and specs a model page can show, with definitions`,
 		`- One model as JSON: ${o}/api/models/{vendor}/{name}, with its ratings and its profile (features MIB verified, audio MIB measured, head-to-head record)`,
