@@ -7,6 +7,11 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.55 · 6 December 2026
+
+**Benchmarks**
+- Every live benchmark's leaderboard has a **Share** button. It makes an image of the current ranking to post on social networks: each system's rank, logo, name, open weights and its rating as a dot on its 95% interval, with the number of blind votes, the date and the benchmark's address. Choose wide (1200 × 675, for X, LinkedIn and Bluesky) or square (1080 × 1080, for Instagram and Threads), dark or light. Then download it, copy it, or on a phone hand it straight to the share sheet. The image is made in your browser; nothing is uploaded. Buttons open a post on X, Bluesky, LinkedIn or Reddit with the text and link filled in, and **Copy link** copies the leaderboard's address.
+
 ## v0.54 · 6 December 2026
 
 **Battles**

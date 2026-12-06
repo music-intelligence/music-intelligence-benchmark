@@ -6,6 +6,7 @@
 	import { AREA_LABEL, type LeaderboardRow } from '#lib/api.ts';
 	import ProgressChart from '#lib/components/ProgressChart.svelte';
 	import RatingTable from '#lib/components/RatingTable.svelte';
+	import ShareBoard from '#lib/components/ShareBoard.svelte';
 
 	let { data } = $props();
 	const f = $derived(data.family);
@@ -90,7 +91,15 @@
 							{experiments.length === 1 ? 'task' : 'tasks'} · updated <Ago at={board.computedAt} />{:else}No votes rated yet{/if}
 					</p>
 				</div>
-				{#if live}<a class="btn btn-signal" href="/battle">Listen & vote</a>{/if}
+				<div class="board-actions">
+					{#if board && board.rows.filter((r) => r.rating != null).length >= 2}
+						<ShareBoard
+							slug={f.slug}
+							input={{ code: f.code, title: f.title, url: page.url.origin + page.url.pathname, votesRated: board.votesRated, computedAt: board.computedAt, rows: board.rows, systems }}
+						/>
+					{/if}
+					{#if live}<a class="btn btn-signal" href="/battle">Listen & vote</a>{/if}
+				</div>
 			</div>
 			<p class="intro">
 				One ranking for the whole benchmark, pooled over the votes of {experiments.length === 1 ? 'its task' : 'all its tasks'}, each task
@@ -210,6 +219,11 @@
 	}
 	.board {
 		margin-top: 36px;
+	}
+	.board-actions {
+		display: flex;
+		gap: 8px;
+		flex-wrap: wrap;
 	}
 	.board-head {
 		display: flex;
