@@ -214,8 +214,9 @@ Everything lives in one folder on the server, `/corn/music-intelligence-benchmar
   `sudo bash repo/deploy/server-setup.sh` (PostgreSQL 18, the database, `mib.env`)
   and `bash repo/deploy/deploy.sh`.
 - **Deploy** the latest main: `./mib deploy`.
-- **Publish generated songs**: `./mib remote import <experiment>` imports into the
-  server's database through an SSH tunnel, then uploads the new audio. Any command
+- **Publish generated songs**: `./mib remote import <experiment>` (or `--all` for
+  every experiment) imports into the server's database through an SSH tunnel, then
+  uploads the new audio. Any command
   works the same way (`./mib remote ratings`, `./mib remote admin tree`).
 - **Sign in on a new domain**: passkeys belong to one domain, so
   `./mib remote login-link <username>` prints a one-time link (30 minutes) that

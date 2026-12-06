@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 // mib: the Music Intelligence Benchmark command line.
 import { parseArgs } from 'node:util';
-import { flacAll, importOutputs, plan } from './audio.ts';
+import { flacAll, generationDir, importOutputs, plan } from './audio.ts';
 import { release, sync, validate } from './catalog.ts';
 import { CliError, closeDb, db, fail, repoRoot } from './env.ts';
 import { callTool, experimentsFor, generate, listTools, login, logoutSystem, missingBriefs } from './generate.ts';
@@ -11,6 +11,7 @@ import { judgeMcp, judgePrompt } from './judge.ts';
 import { deploy, remote } from './remote.ts';
 import { randomBytes, createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
+import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const HELP = `mib — Music Intelligence Benchmark tools
@@ -38,7 +39,8 @@ Generation
   systems login <system>           open the sign-in flow for a system
   systems browser suno             set up a dedicated Chrome profile for Suno playback
   systems logout <system>          forget the stored sign-in
-  import <experiment>              import generated audio (a WAV becomes FLAC first)
+  import <experiment> | --all      import generated audio (a WAV becomes FLAC first); --all: every
+                                   experiment with a manifest under generation/
   flac [experiment]                every WAV under generation/ to FLAC: checked lossless (same
                                    decoded samples), tags copied, the WAV's full metadata kept in
                                    <stem>.source.json, then the WAV removed
@@ -63,7 +65,7 @@ Admin
 
 Server (settings in remote.env)
   remote <command…>                run a command against the server's database, then upload new
-                                   audio: mib remote import <experiment>, mib remote ratings
+                                   audio: mib remote import <experiment> (or --all), mib remote ratings
   deploy                           update the server to the latest main and restart it
   web [--login <username>]         this checkout's web app on :5174 against the server's API and
                                    data, to test front-end changes; --login prints a sign-in link
@@ -107,8 +109,21 @@ async function main(argv: string[]) {
 			return release(need(rest[0], '<pool>'));
 		case 'plan':
 			return void plan(need(rest[0], '<experiment>'));
-		case 'import':
-			return void (await importOutputs(need(rest[0], '<experiment>')));
+		case 'import': {
+			if (!o.all) return void (await importOutputs(need(rest[0], '<experiment>')));
+			if (rest.length) fail('mib import takes either <experiment> or --all');
+			// Every declared experiment that has a manifest under generation/.
+			const ids = readdirSync(join(repoRoot(), 'generation'), { withFileTypes: true })
+				.filter((d) => d.isDirectory() && existsSync(join(generationDir(d.name), 'manifest.yaml')) && existsSync(join(repoRoot(), 'benchmark', 'experiments', `${d.name}.yaml`)))
+				.map((d) => d.name)
+				.sort();
+			if (!ids.length) fail('no experiment under generation/ has a manifest');
+			for (const id of ids) {
+				console.log(`\n== ${id}`);
+				await importOutputs(id);
+			}
+			return;
+		}
 		case 'brief': {
 			if (rest[0] !== 'generate') return console.log(HELP);
 			const model = need(o.model, '--model <system>');
