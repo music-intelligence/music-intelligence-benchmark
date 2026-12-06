@@ -59,7 +59,6 @@
 			<div class="meta">
 				{#if page.data.me?.admin}<a class="btn btn-sm" href={adminBattleHref(pb.id)}>Editor view</a>{/if}
 				<a class="btn btn-sm" href="/benchmarks/{pb.familySlug}#{pb.experiment}">Leaderboard</a>
-				<a class="btn btn-sm btn-signal" href="/battle">Vote in a battle</a>
 			</div>
 		</div>
 
@@ -121,12 +120,6 @@
 					<dd>{pb.reasons.join(', ')}</dd>
 				{/if}
 			</dl>
-			{#if !pb.reveal}
-				<p class="hint">
-					Which systems made these songs stays hidden while the experiment is collecting votes, so this page never unblinds anyone's
-					next battle.
-				</p>
-			{/if}
 		{:else}
 			<p class="notice">This battle has no vote, so there is nothing to show.</p>
 		{/if}

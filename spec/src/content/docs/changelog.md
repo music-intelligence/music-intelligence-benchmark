@@ -7,6 +7,13 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.54 · 6 December 2026
+
+**Battles**
+- Only one song plays at a time, on every page with songs: starting one pauses the other. Before, a past battle's page could play both at once.
+- A past battle's page no longer has its own **Vote in a battle** button; Battle is in the header.
+- A voted battle's page now names the systems that made each song, for everyone, as its judge saw them after voting. Before, only the judge and editors saw them until the experiment closed.
+
 ## v0.53 · 5 December 2026
 
 **Battles**

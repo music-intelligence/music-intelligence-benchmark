@@ -26,8 +26,8 @@ export const AREA: Record<string, 'create' | 'manipulate' | 'understand' | 'inte
 };
 
 /** Current specification version. Bump the patch number and add a changelog entry with every change. */
-export const VERSION = 'v0.53';
-export const VERSION_DATE = '5 December 2026';
+export const VERSION = 'v0.54';
+export const VERSION_DATE = '6 December 2026';
 export const REPO = 'https://github.com/music-intelligence/music-intelligence-benchmark';
 /** The benchmark app: listening battles and leaderboards. */
 export const APP = 'https://musicintelligence.xyz';

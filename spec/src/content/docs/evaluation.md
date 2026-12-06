@@ -112,7 +112,7 @@ These rules hold in every arena task:
 - **One vote is one observation.** A battle tagged with three genres may appear in three genre views, but counts once in the overall ranking.
 - **Optional reason tags explain preferences**; they never add weight to a vote.
 - **Comments** are optional for people: a few words on why they chose as they did. Only editors read them; they never change a vote's weight.
-- **Every battle has its own page**, open to everyone, with the request, both songs and the verdict. Which systems made the songs stays hidden there until the experiment closes, so a battle page never unblinds anyone's next vote.
+- **Every battle has its own page**, open to everyone, with the request, both songs and the verdict. Once the battle is voted on, the page also names the systems that made the songs, as its judge saw them after voting. While a battle is still open, its page shows nothing of it.
 - **Ratings from different tasks are different scales.** A vocal rating and an instrumental rating are not comparable numbers.
 - **XP, reputation and professional status never change vote weight.**
 

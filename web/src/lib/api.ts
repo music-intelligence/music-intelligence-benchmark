@@ -578,8 +578,8 @@ export const battleHref = (id: string) => `/battle/${id.replaceAll('-', '')}`;
 /** A battle's editor page. */
 export const adminBattleHref = (id: string) => `/admin/battles/${id.replaceAll('-', '')}`;
 
-/** One battle as anyone may see it (GET /battles/{id}). Systems are named
- * (reveal) only to its judge and editors until the experiment closes. */
+/** One battle as anyone may see it (GET /battles/{id}). Once voted on, the
+ * systems that made the songs are named (reveal) for everyone. */
 export interface PublicBattle {
 	id: string;
 	experiment: string;

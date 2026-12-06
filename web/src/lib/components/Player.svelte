@@ -1,3 +1,8 @@
+<script module lang="ts">
+	/** The player sounding now: starting another pauses it, so two songs never play at once on any page. */
+	let sounding: HTMLAudioElement | null = null;
+</script>
+
 <script lang="ts">
 	// One side of a blind battle: a waveform you can click anywhere to play from
 	// there, and the pick button for this side. Measures how much of the track was
@@ -175,6 +180,8 @@
 		{src}
 		preload="metadata"
 		onplay={() => {
+			if (sounding && sounding !== audio) sounding.pause();
+			sounding = audio ?? null;
 			playing = true;
 			last = audio?.currentTime ?? null;
 			cancelAnimationFrame(frame);

@@ -652,10 +652,9 @@ func battleID(v string) (string, bool) {
 
 // publicBattle is one battle as anyone may see it at /battle/<id>. Its own
 // listener gets it in full (and can vote while it is open). Others see a voted
-// battle's request, both songs and the verdict; which systems made them is
-// shown only to its listener and editors until the experiment closes, so a
-// battle page never unblinds votes still being collected. Comments are for
-// editors only and never appear here.
+// battle's request, both songs, the verdict and which systems made them, as the
+// listener saw after voting. An open battle shows nothing of either. Comments
+// are for editors only and never appear here.
 type publicBattle struct {
 	ID               string                `json:"id"`
 	Experiment       string                `json:"experiment"`
@@ -729,8 +728,7 @@ func (s *Server) getBattle(w http.ResponseWriter, r *http.Request) {
 		}
 		b.Battle = full
 	}
-	editor := viewer != nil && viewer.Admin
-	if b.Status == "voted" && (b.Mine || editor || b.ExperimentStatus == "closed") {
+	if b.Status == "voted" {
 		if b.Reveal, err = s.reveal(r, id); err != nil {
 			s.internal(w, err)
 			return
