@@ -311,7 +311,6 @@ class Loader {
 					err(`${e._path}: unknown system ${sid}`);
 					continue;
 				}
-				if (e.status === 'active' && !s.verified) warn(`${e._path}: system ${sid} is not verified yet`);
 				// A system that cannot choose its length is told one; the task decides it, the same for all.
 				if (s.duration === 'requested' && task.output?.requested_duration_s == null && !task.inputs?.supplied?.includes('duration_s'))
 					err(`${e._path}: ${sid} must be told a length (duration: requested), but task ${task.id} sets no output.requested_duration_s`);
