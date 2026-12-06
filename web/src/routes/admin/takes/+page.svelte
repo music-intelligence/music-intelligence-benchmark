@@ -17,12 +17,13 @@
 
 	const winRate = (t: AdminTakeRow) => (t.votes ? t.wins / t.votes : -1);
 	const adherence = (t: AdminTakeRow) => (t.adherenceVotes ? t.adherenceWins / t.adherenceVotes : -1);
+	const avgListen = (t: AdminTakeRow) => (t.listens ? t.listenedS / t.listens : -1);
 
-	type Key = 'brief' | 'system' | 'durationS' | 'votes' | 'wins' | 'losses' | 'ties' | 'bothBad' | 'unlistenable' | 'rate' | 'adherence';
+	type Key = 'brief' | 'system' | 'durationS' | 'listenedS' | 'avgListen' | 'votes' | 'wins' | 'losses' | 'ties' | 'bothBad' | 'unlistenable' | 'rate' | 'adherence';
 	let sort = $state<Key | ''>('');
 	let desc = $state(true);
 	const value = (t: AdminTakeRow, k: Key): number | string =>
-		k === 'rate' ? winRate(t) : k === 'adherence' ? adherence(t) : k === 'brief' ? t.brief : k === 'system' ? t.systemName : t[k];
+		k === 'rate' ? winRate(t) : k === 'adherence' ? adherence(t) : k === 'avgListen' ? avgListen(t) : k === 'brief' ? t.brief : k === 'system' ? t.systemName : t[k];
 	function sortBy(k: Key) {
 		if (sort === k) desc = !desc;
 		else {
@@ -58,13 +59,24 @@
 	const total = $derived(shown.reduce((n, t) => n + t.votes, 0) / 2);
 	const unvoted = $derived(shown.filter((t) => t.votes === 0).length);
 	const broken = $derived(shown.filter((t) => t.unlistenable > 0).length);
+	const listened = $derived(shown.reduce((n, t) => n + t.listenedS, 0));
 
 	const pct = (x: number) => (x < 0 ? '–' : `${Math.round(x * 100)}%`);
-	const len = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+	const len = (s: number) => {
+		const r = Math.round(s);
+		return `${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')}`;
+	};
+	/** Long spans of listening: "3 h 12 min", "14 min", "40 s". */
+	const span = (s: number) => {
+		const m = Math.round(s / 60);
+		return s < 60 ? `${Math.round(s)} s` : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
+	};
 	const COLUMNS: { key: Key; label: string; num?: boolean; tip?: string }[] = [
 		{ key: 'brief', label: 'Brief' },
 		{ key: 'system', label: 'System' },
 		{ key: 'durationS', label: 'Length', num: true },
+		{ key: 'listenedS', label: 'Listened', num: true, tip: 'Time judges spent listening to this take, over all its voted battles' },
+		{ key: 'avgListen', label: 'Avg listen', num: true, tip: 'Listening time per voted battle, and how much of the take that is' },
 		{ key: 'votes', label: 'Battles', num: true, tip: 'Voted battles this take was in, guests included' },
 		{ key: 'wins', label: 'Won', num: true },
 		{ key: 'losses', label: 'Lost', num: true, tip: 'Includes battles where it was marked unlistenable' },
@@ -90,6 +102,7 @@
 		<div class="card stat"><span class="n">{total}</span><span class="mono muted">battles</span></div>
 		<div class="card stat"><span class="n">{unvoted}</span><span class="mono muted">never in a battle</span></div>
 		<div class="card stat"><span class="n">{broken}</span><span class="mono muted">marked unlistenable</span></div>
+		<div class="card stat"><span class="n">{span(listened)}</span><span class="mono muted">listened in total</span></div>
 	</div>
 
 	<div class="filters">
@@ -144,6 +157,10 @@
 							</td>
 							<td>{t.systemName} <span class="mono muted">t{t.take}</span></td>
 							<td class="num mono">{len(t.durationS)}</td>
+							<td class="num mono">{t.listenedS >= 1 ? span(t.listenedS) : '–'}</td>
+							<td class="num mono">
+								{#if t.listens}{len(avgListen(t))}{#if t.durationS > 0}<span class="muted share"> {Math.min(100, Math.round((100 * avgListen(t)) / t.durationS))}%</span>{/if}{:else}–{/if}
+							</td>
 							<td class="num">{t.votes || '–'}{#if t.guestVotes}<Tip text="{t.guestVotes} from guests"><span class="muted g"> ·{t.guestVotes}g</span></Tip>{/if}</td>
 							<td class="num" class:good={t.wins > 0}>{t.wins || '–'}</td>
 							<td class="num">{t.losses || '–'}</td>
@@ -233,6 +250,9 @@
 		margin-left: 6px;
 	}
 	.g {
+		font-size: 0.75rem;
+	}
+	.share {
 		font-size: 0.75rem;
 	}
 	.good {

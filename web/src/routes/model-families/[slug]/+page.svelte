@@ -229,7 +229,7 @@
 			'@context': 'https://schema.org',
 			'@type': 'BreadcrumbList',
 			itemListElement: [
-				{ '@type': 'ListItem', position: 1, name: 'Catalog', item: page.url.origin + '/catalog' },
+				{ '@type': 'ListItem', position: 1, name: 'Models', item: page.url.origin + '/models' },
 				{ '@type': 'ListItem', position: 2, name: `${name} family`, item: page.url.origin + page.url.pathname }
 			]
 		}
@@ -240,7 +240,7 @@
 
 <div class="wrap page">
 	<p class="eyebrow">
-		<a href="/catalog">Catalog</a> · Model family · {#each makers as v, i (v.id)}{i ? ' & ' : ''}<a href="/vendors/{v.id}">{v.name}</a>{/each}
+		<a href="/models">Models</a> · Model family · {#each makers as v, i (v.id)}{i ? ' & ' : ''}<a href="/vendors/{v.id}">{v.name}</a>{/each}
 	</p>
 	<div class="titled">
 		<MakerLogo logo={makers[0]?.logo} name={makers[0]?.name ?? name} size={52} />
@@ -254,7 +254,7 @@
 	<p class="lede">{summary}</p>
 	<div class="actions">
 		{#if compareIds.length >= 2}<a class="btn btn-sm" href="/compare?m={compareIds.join(',')}">{compareIds.length === 2 && members.length === 2 ? 'Compare both side by side' : `Compare ${compareIds.length === members.length ? 'all' : 'the top'} ${compareIds.length} side by side`}</a>{/if}
-		<a class="btn btn-sm btn-ghost" href="/catalog?series={encodeURIComponent(name)}">Show in the catalog</a>
+		<a class="btn btn-sm btn-ghost" href="/models?series={encodeURIComponent(name)}">Show in the model list</a>
 	</div>
 
 	<dl class="facts card">

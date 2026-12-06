@@ -43,7 +43,7 @@
 			<p class="mono muted">
 				Joined {new Date(u.createdAt).toLocaleDateString(undefined, { dateStyle: 'long' })} · {u.votes} vote{u.votes === 1 ? '' : 's'}{#if u.listenedS >= 60}<span title="Time spent listening in the battles {mine ? 'you' : 'they'} voted on">{` · ${listened(u.listenedS)} listening`}</span>{/if}
 			</p>
-			<a class="level" href="/judges" title="How XP works">
+			<a class="level" href="/community#xp" title="How XP works">
 				<span class="lv mono">{xp.level}</span>
 				<span class="lvl-text"><strong>{xp.title}</strong><span class="mono muted">{xp.total.toLocaleString('en')} XP</span></span>
 				<span class="bar" aria-hidden="true"><span style:width="{Math.round(share * 100)}%"></span></span>

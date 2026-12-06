@@ -16,7 +16,7 @@ Music generation is the entry point. The long-term scope is all [ten benchmark f
 
 | Pillar | What it is | Where it lives |
 | --- | --- | --- |
-| **Catalog** | Every model, app, plugin and library in music and audio AI: released, announced or research only, grouped into model families, with each one's capabilities, specs and openness, and a side-by-side compare | The site's *Catalog* and model profiles ([Catalog profiles](/spec/catalog)), the [registry](/spec/systems-and-access#the-registry) |
+| **Catalog** | Every model, app, plugin and library in music and audio AI: released, announced or research only, grouped into model families, with each one's capabilities, specs and openness, and a side-by-side compare | The site's *Models* page and model profiles ([Catalog profiles](/spec/catalog)), the [registry](/spec/systems-and-access#the-registry) |
 | **Benchmarks** | Controlled experiments and blind listening that produce rankings with honest uncertainty, and a record of progress over time | [Evaluation](/spec/evaluation), [leaderboards](/spec/leaderboards) |
 | **Community** | Judges with a musical identity: their genres, their experience and their own taste, built from blind votes | [Community](/spec/community), [genres](/spec/genres) |
 | **Lab** | Your own comparisons: your brief, the systems you pick, judged blind. Personal results, kept apart from the benchmark | [Lab & missions](/spec/lab) |

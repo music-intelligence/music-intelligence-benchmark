@@ -17,9 +17,9 @@ export async function GET({ fetch }) {
 	const page = (t: string, href: string, sub: string, terms = '') => items.push({ kind: 'page', title: t, href, sub, terms });
 	page('Battle', '/battle', 'Listen to two tracks and vote', 'vote listen arena play');
 	page('Benchmarks', '/benchmarks', 'All benchmarks and their leaderboards', 'leaderboards rankings');
-	page('Catalog', '/catalog', 'Every model, app, plugin and library', 'models tools list');
+	page('Models', '/models', 'Every model, app, plugin and library', 'catalog tools list apps plugins libraries');
 	page('Compare', '/compare', 'Models side by side', 'versus vs');
-	page('Judges', '/judges', 'The people who vote', 'leaderboard xp');
+	page('Community', '/community', 'Judges, the Discord and how to take part', 'judges leaderboard xp discord people join');
 	page('Makers', '/vendors', 'Companies and labs behind the models', 'vendors companies');
 	page('Rules', '/rules', 'How voting works and what counts', 'guidelines');
 	page('Settings', '/settings', 'Your account and preferences', 'account profile');

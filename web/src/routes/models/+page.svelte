@@ -150,13 +150,13 @@
 </script>
 
 <Seo
-	title={type ? `${type.title} · Catalog of music AI` : 'Catalog of music AI'}
+	title={type ? `${type.title} · Music AI models` : 'Music AI models'}
 	description="Every model, app, plugin and library in music AI, released or announced: {data.entries?.length ?? ''} entries grouped into families, with open-weight status and blind benchmark ratings."
-	path={type ? `/catalog?type=${type.slug}` : '/catalog'}
+	path={type ? `/models?type=${type.slug}` : '/models'}
 />
 
 <div class="wrap page">
-	<p class="eyebrow">Catalog</p>
+	<p class="eyebrow">Models</p>
 	<h1>What's out there</h1>
 	<p class="lede">Explore existing and upcoming models, tools and technologies across music and audio intelligence.</p>
 

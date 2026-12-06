@@ -9,7 +9,7 @@
 <div class="wrap page">
 	<p class="eyebrow">Vendors</p>
 	<h1>Who makes the models</h1>
-	<p class="lede">The companies, labs and communities behind the models and tools in the <a href="/catalog">catalog</a>, including those MIB rates. Each has a page with what it makes.</p>
+	<p class="lede">The companies, labs and communities behind the models and tools on the <a href="/models">Models</a> page, including those MIB rates. Each has a page with what it makes.</p>
 
 	<div class="vendors">
 		{#each data.vendors as v (v.id)}

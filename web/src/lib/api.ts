@@ -722,6 +722,10 @@ export interface AdminTakeRow {
 	unlistenable: number;
 	adherenceWins: number;
 	adherenceVotes: number;
+	/** Seconds judges spent listening to it, over its voted battles. */
+	listenedS: number;
+	/** Voted battles that recorded a listening time, for the average. */
+	listens: number;
 }
 
 /** Path of a take's editor page; the system id's slash becomes "__". */

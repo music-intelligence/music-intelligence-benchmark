@@ -7,6 +7,23 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.71 · 7 December 2026
+
+**Models**
+- The Catalog is now called [Models](https://musicintelligence.xyz/models), in the header and everywhere it is linked, because that is what people look for. It still lists apps, plugins and libraries next to the models. Its address moves to /models, next to the model pages under it, so the header link stays lit on every model page; old /catalog links, filters included, lead there.
+
+## v0.70 · 7 December 2026
+
+**Community**
+- The Judges page becomes [Community](https://musicintelligence.xyz/community), and the header link is renamed to match; old /judges links still lead there. It opens with what MIB’s community is and an invitation to the MIB Discord, saying what it is for: questions about battles and results, suggesting briefs, styles and languages, asking for models or reporting a broken song, and news. Joining is optional and changes nothing about how votes count. Three steps follow on how to take part (judge a battle, join so your votes count, answer the judge-profile questions), then the judges board and how XP works, as before.
+- The Discord button leaves the home page; Discord stays linked from the Community page and in every page’s footer.
+- How XP works now says the judge profile has five questions, not four.
+
+## v0.69 · 7 December 2026
+
+**Admin**
+- Admin → Takes shows how long judges listened to each take: in total over its voted battles, and on average per battle, with how much of the take that average covers (“0:31 · 21%”). Both columns sort, and a new card adds up the listening time of the takes shown.
+
 ## v0.68 · 6 December 2026
 
 **Battles**

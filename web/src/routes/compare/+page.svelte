@@ -182,7 +182,7 @@
 />
 
 <div class="wrap page" style:--n={Math.max(n, 1)}>
-	<p class="eyebrow"><a href="/catalog">Catalog</a> · Compare</p>
+	<p class="eyebrow"><a href="/models">Models</a> · Compare</p>
 	<h1>{n >= 2 ? 'Side by side' : 'Compare models'}</h1>
 	<p class="lede">
 		Up to {data.max} models: how they rank in blind listening tests, how they did against each other, and what each can do. Claims come from the makers unless

@@ -241,7 +241,7 @@
 			'@context': 'https://schema.org',
 			'@type': 'BreadcrumbList',
 			itemListElement: [
-				{ '@type': 'ListItem', position: 1, name: 'Catalog', item: page.url.origin + '/catalog' },
+				{ '@type': 'ListItem', position: 1, name: 'Models', item: page.url.origin + '/models' },
 				{ '@type': 'ListItem', position: 2, name: data.vendor.name, item: page.url.origin + `/vendors/${data.vendor.id}` },
 				{ '@type': 'ListItem', position: 3, name: m.name, item: page.url.origin + page.url.pathname }
 			]

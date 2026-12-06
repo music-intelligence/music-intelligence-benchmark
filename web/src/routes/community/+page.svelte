@@ -1,5 +1,6 @@
 <script lang="ts">
-	import Seo from '#lib/components/Seo.svelte';
+	import Seo, { DISCORD_URL } from '#lib/components/Seo.svelte';
+	import DiscordIcon from '~icons/iconoir/discord';
 	import Avatar from '#lib/components/Avatar.svelte';
 	import type { JudgeRow } from '#lib/api.ts';
 
@@ -13,10 +14,14 @@
 		{ id: 'all', label: 'All time' }
 	] as const;
 	const fmt = (n: number) => n.toLocaleString('en');
+	const member = $derived(!!me && me.kind !== 'guest');
 	const xpLabel = $derived(board.period === 'all' ? 'XP' : `XP ${board.period === 'week' ? 'this week' : 'this month'}`);
 </script>
 
-<Seo title="Judges" description="The people who judge music AI on MIB, ranked by contribution: XP and levels earned from careful blind listening, never by how their votes went." />
+<Seo
+	title="Community"
+	description="The listeners who judge music AI on MIB: how to take part, the MIB Discord, and the judges ranked by contribution, with XP earned from careful blind listening."
+/>
 
 {#snippet table(rows: JudgeRow[], ai: boolean)}
 	<ol class="card board">
@@ -39,10 +44,61 @@
 
 <div class="wrap page">
 	<p class="eyebrow">Community</p>
-	<h1>Judges</h1>
+	<h1>Community</h1>
 	<p class="lede">
-		Everyone who votes in battles is a judge. Judging earns XP: a record of how much you have contributed. It never changes how much
-		a vote counts, and agreeing with other judges earns nothing.
+		MIB is judged by listeners, not by the companies whose models it ranks. Everyone who votes in a blind battle is a judge, and the editors who
+		write the briefs and run the benchmark work in the open, next to you.
+	</p>
+
+	<section class="discord card" aria-labelledby="discord-title">
+		<div class="discord-text">
+			<h2 id="discord-title"><DiscordIcon aria-hidden="true" />Talk to us on Discord</h2>
+			<p>The place where judges and the editors meet. Come by to:</p>
+			<ul>
+				<li>ask about battles, the rules, or a result that surprised you;</li>
+				<li>suggest briefs, styles and languages the benchmark is still missing;</li>
+				<li>ask for a model to be added, or tell us about a broken or unlistenable song;</li>
+				<li>hear first about new benchmarks, releases and changes to the site.</li>
+			</ul>
+			<p class="muted small">
+				Joining is optional: you can judge without it. Nothing said there changes how a vote counts, and to keep battles blind, please don’t
+				share which system made a song you are judging.
+			</p>
+		</div>
+		<a class="btn btn-signal join" href={DISCORD_URL} rel="external noopener" target="_blank">Join the Discord ↗</a>
+	</section>
+
+	<section aria-labelledby="steps-title">
+		<h2 id="steps-title">How to take part</h2>
+		<ol class="steps">
+			<li class="card">
+				<span class="n mono">1</span>
+				<strong>Judge a battle</strong>
+				<span class="muted">Listen to two songs made from the same request, without knowing who made them, and pick the one you prefer. No account needed to try.</span>
+				<a href="/battle">Start a battle →</a>
+			</li>
+			<li class="card">
+				<span class="n mono">2</span>
+				<strong>{member ? 'You’re a member' : 'Make your votes count'}</strong>
+				<span class="muted">
+					{member
+						? 'Your votes count in the public rankings, and every battle earns you XP on the board below.'
+						: 'Guests’ votes stay in their browser. Join with an account so they count in the public rankings; your XP comes with you.'}
+				</span>
+				{#if member}<a href="/u/{me?.username}">Your profile →</a>{:else}<a href="/signup?next=%2Fcommunity">Join →</a>{/if}
+			</li>
+			<li class="card">
+				<span class="n mono">3</span>
+				<strong>Tell us how you listen</strong>
+				<span class="muted">Five short, optional questions: which genres you enjoy, which languages you understand, whether you make music, and how familiar AI music is to you. They help us read results fairly, and the first answer to each earns 25 XP.</span>
+				{#if member}<a href="/settings">Your judge profile →</a>{:else}<a href="/rules">Read the community rules →</a>{/if}
+			</li>
+		</ol>
+	</section>
+
+	<h2 class="board-title">Judges</h2>
+	<p class="muted board-lede">
+		Judging earns XP: a record of how much you have contributed. It never changes how much a vote counts, and agreeing with other judges earns nothing.
 	</p>
 
 	<nav class="tabs" aria-label="Period">
@@ -64,7 +120,7 @@
 			<p class="card empty">Nobody has judged {board.period === 'all' ? 'yet' : board.period === 'week' ? 'this week' : 'this month'}. <a href="/battle">Be the first →</a></p>
 		{/if}
 		{#if me?.kind === 'guest'}
-			<p class="muted small">Guests aren't listed. <a href="/signup?next=%2Fjudges">Register</a> to join the board: your XP comes with you.</p>
+			<p class="muted small">Guests aren't listed. <a href="/signup?next=%2Fcommunity">Register</a> to join the board: your XP comes with you.</p>
 		{/if}
 	</section>
 
@@ -78,7 +134,7 @@
 		</section>
 	{/if}
 
-	<section class="how card">
+	<section class="how card" id="xp">
 		<h2>How XP works</h2>
 		<ul>
 			<li><strong>10 XP</strong> for every battle you judge.</li>
@@ -88,8 +144,8 @@
 			</li>
 			<li>Skipped and put-back battles earn nothing. XP is the same whichever song you choose.</li>
 			<li>
-				<strong>Achievements</strong>: 25 XP for your first battle, then more at 10, 100 and 1,000 battles; 25 XP for each of the four
-				questions of your judge profile (answers stay private).
+				<strong>Achievements</strong>: 25 XP for your first battle, then more at 10, 100 and 1,000 battles; 25 XP for each of the five
+				questions of your judge profile (answers stay private unless you choose to show them).
 			</li>
 		</ul>
 		<h3>Levels</h3>
@@ -127,7 +183,78 @@
 	.tabs {
 		display: flex;
 		gap: 6px;
-		margin: 26px 0 8px;
+		margin: 16px 0 8px;
+	}
+	.discord {
+		display: flex;
+		gap: 24px;
+		align-items: center;
+		justify-content: space-between;
+		padding: 24px 26px;
+		margin-top: 28px;
+		border-color: color-mix(in srgb, #5865f2 45%, var(--line));
+		background: color-mix(in srgb, #5865f2 7%, var(--surface));
+	}
+	.discord h2 {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+	}
+	.discord h2 :global(svg) {
+		width: 24px;
+		height: 24px;
+		color: #5865f2;
+	}
+	.discord ul {
+		margin: 8px 0 12px;
+		padding-left: 18px;
+		color: var(--ink-2);
+	}
+	.discord li {
+		margin: 4px 0;
+	}
+	.discord p {
+		margin: 8px 0 0;
+	}
+	.join {
+		flex-shrink: 0;
+		white-space: nowrap;
+	}
+	.steps {
+		list-style: none;
+		padding: 0;
+		margin: 12px 0 0;
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 10px;
+	}
+	.steps li {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		padding: 18px 18px 16px;
+		font-size: 0.92rem;
+	}
+	.steps .muted {
+		flex: 1;
+	}
+	.steps .n {
+		display: grid;
+		place-items: center;
+		width: 26px;
+		height: 26px;
+		border-radius: 50%;
+		border: 2px solid var(--signal);
+		color: var(--signal);
+		font-size: 0.8rem;
+		margin-bottom: 4px;
+	}
+	.board-title {
+		margin-top: 44px;
+	}
+	.board-lede {
+		margin: 6px 0 0;
+		max-width: 640px;
 	}
 	.tabs a {
 		padding: 7px 14px;
@@ -260,6 +387,15 @@
 	.levels li.reached .lv {
 		border-color: var(--signal);
 		color: var(--signal);
+	}
+	@media (max-width: 760px) {
+		.discord {
+			flex-direction: column;
+			align-items: flex-start;
+		}
+		.steps {
+			grid-template-columns: 1fr;
+		}
 	}
 	@media (max-width: 640px) {
 		.board li {

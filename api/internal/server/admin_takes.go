@@ -10,6 +10,7 @@ import (
 // loses when they chose the other (marking a take unlistenable makes the other
 // win, so it also counts as a loss), and otherwise ties or is "both bad".
 // Adherence is the second question, which follows the request more closely.
+// Listening time is what judges played of this take before voting.
 // Every judge's votes count here, guests' included, unlike in leaderboards.
 
 type adminTakeRow struct {
@@ -31,6 +32,10 @@ type adminTakeRow struct {
 	Unlistenable int       `json:"unlistenable"`
 	AdherenceWin int       `json:"adherenceWins"`
 	AdherenceOf  int       `json:"adherenceVotes"`
+	// Seconds judges spent listening to this take, over its voted battles.
+	ListenedS float64 `json:"listenedS"`
+	// Battles that recorded a listening time, for the average.
+	Listens int `json:"listens"`
 }
 
 func (s *Server) adminTakes(w http.ResponseWriter, r *http.Request) {
@@ -44,14 +49,17 @@ func (s *Server) adminTakes(w http.ResponseWriter, r *http.Request) {
 			count(*) FILTER (WHERE v.choice = 'both_bad'),
 			count(*) FILTER (WHERE v.unlistenable IN (v.side, 'both')),
 			count(*) FILTER (WHERE v.adherence = v.side),
-			count(v.adherence)
+			count(v.adherence),
+			coalesce(sum(v.listen), 0)::float8,
+			count(v.listen)
 		FROM outputs o
 		JOIN experiments e ON e.id = o.experiment_id
 		JOIN tasks t ON t.id = e.task_id
 		JOIN briefs b ON b.id = o.brief_id
 		LEFT JOIN systems sy ON sy.id = o.system_id
 		LEFT JOIN LATERAL (
-			SELECT CASE WHEN bt.output_a = o.id THEN 'a' ELSE 'b' END AS side, bt.choice, bt.unlistenable, bt.adherence, u.kind
+			SELECT CASE WHEN bt.output_a = o.id THEN 'a' ELSE 'b' END AS side, bt.choice, bt.unlistenable, bt.adherence, u.kind,
+				CASE WHEN bt.output_a = o.id THEN bt.listen_a_s ELSE bt.listen_b_s END AS listen
 			FROM battles bt JOIN users u ON u.id = bt.user_id
 			WHERE bt.voted_at IS NOT NULL AND (bt.output_a = o.id OR bt.output_b = o.id)
 		) v ON true
@@ -66,7 +74,7 @@ func (s *Server) adminTakes(w http.ResponseWriter, r *http.Request) {
 	for rows.Next() {
 		var t adminTakeRow
 		if err := rows.Scan(&t.Experiment, &t.Task, &t.Brief, &t.BriefTitle, &t.System, &t.SystemName, &t.Take, &t.DurationS, &t.ImportedAt,
-			&t.Votes, &t.GuestVotes, &t.Wins, &t.Losses, &t.Ties, &t.BothBad, &t.Unlistenable, &t.AdherenceWin, &t.AdherenceOf); err != nil {
+			&t.Votes, &t.GuestVotes, &t.Wins, &t.Losses, &t.Ties, &t.BothBad, &t.Unlistenable, &t.AdherenceWin, &t.AdherenceOf, &t.ListenedS, &t.Listens); err != nil {
 			s.internal(w, err)
 			return
 		}

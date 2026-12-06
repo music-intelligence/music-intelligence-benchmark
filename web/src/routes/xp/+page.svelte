@@ -44,7 +44,7 @@
 	<div class="tiles">
 		<div class="tile card"><span class="n mono">{fmt(m.votes)}</span><span class="l">battles judged</span></div>
 		<div class="tile card"><span class="n mono">+{fmt(m.week)}</span><span class="l">XP in the last 7 days</span></div>
-		<a class="tile card" href="/judges?period=all">
+		<a class="tile card" href="/community?period=all">
 			<span class="n mono">{m.rank ? `#${fmt(m.rank)}` : '–'}</span><span class="l">{m.rank ? 'on the Judges board, all time' : 'guests are not ranked'}</span>
 		</a>
 		<div class="tile card"><span class="n mono">{earned.length}/{m.achievements.length}</span><span class="l">achievements</span></div>
@@ -108,7 +108,7 @@
 				{/each}
 			</ol>
 			<p class="muted small">
-				10 XP per battle, up to 10 more for listening, and achievements. XP never changes how much a vote counts. <a href="/judges">The Judges board →</a>
+				10 XP per battle, up to 10 more for listening, and achievements. XP never changes how much a vote counts. <a href="/community">The Judges board →</a>
 			</p>
 		</section>
 	</div>

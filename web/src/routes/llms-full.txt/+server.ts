@@ -27,7 +27,7 @@ export async function GET({ fetch, url }) {
 			if (!b.board?.rows.length) return head;
 			return [...head, `${boardNote(b.board)}.`, '', rankingTable(b.board), ''];
 		}),
-		'## Catalog',
+		'## Models',
 		'',
 		'| Name | Maker | Kind | Status | Weights | Does | Rating | Page |',
 		'| --- | --- | --- | --- | --- | --- | --- | --- |',
