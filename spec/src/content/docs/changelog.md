@@ -7,6 +7,11 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.68 · 6 December 2026
+
+**Battles**
+- Every music term explained on battle pages is rewritten again, this time for people who have never played an instrument. Musicians’ words such as chord, riff, groove, pitch, off-beat, lute or reed are either gone or explained right where they appear (“the snare, the sharp, cracking drum in a drum kit”), and every “Listen for” line describes what you actually hear rather than how it is played. Keys, tempos and time signatures are explained the same way: a key is the note the music keeps coming home to, a tempo is how many times a minute you would tap your foot.
+
 ## v0.67 · 6 December 2026
 
 **Battles**
