@@ -152,6 +152,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/admin/battles", s.requireAdmin(s.adminBattles))
 	mux.HandleFunc("GET /api/admin/take", s.requireAdmin(s.adminTake))
 	mux.HandleFunc("GET /api/admin/takes", s.requireAdmin(s.adminTakes))
+	mux.HandleFunc("GET /api/admin/planner", s.requireAdmin(s.adminPlanner))
 	mux.HandleFunc("GET /api/admin/battles/{id}", s.requireAdmin(s.adminBattle))
 	mux.HandleFunc("GET /api/admin/users", s.requireAdmin(s.adminUsers))
 	mux.HandleFunc("POST /api/admin/users", s.requireAdmin(s.adminCreateService))

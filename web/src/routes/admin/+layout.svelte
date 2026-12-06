@@ -6,6 +6,7 @@
 		{ href: '/admin', label: 'Battle log' },
 		{ href: '/admin/briefs', label: 'Briefs' },
 		{ href: '/admin/takes', label: 'Takes' },
+		{ href: '/admin/planner', label: 'Planner' },
 		{ href: '/admin/users', label: 'Users' }
 	];
 	const on = (href: string) =>

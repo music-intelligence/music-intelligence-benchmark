@@ -627,6 +627,41 @@ export interface PublicBattle {
 	reveal: Reveal | null;
 }
 
+/** Admin → Planner: one experiment's brief × system × take grid and what is left to generate. */
+export type PlanStatus = 'imported' | 'generated' | 'failed' | 'todo';
+export interface PlanTake {
+	take: number;
+	status: PlanStatus;
+	note?: string;
+}
+export interface PlanSystem {
+	id: string;
+	name: string;
+	/** Takes per brief. */
+	takes: number;
+	verified: boolean;
+	imported: number;
+	generated: number;
+	failed: number;
+	todo: number;
+}
+export interface PlanExperiment {
+	id: string;
+	task: string;
+	taskId: string;
+	status: string;
+	pool: string;
+	release: string;
+	released: boolean;
+	outputsPerBrief: number;
+	systems: PlanSystem[];
+	briefs: { id: string; title: string }[];
+	/** brief → system → takes */
+	grid: Record<string, Record<string, PlanTake[]>>;
+	/** Systems outside the experiment; route: 'task' (generator set up for this task), 'default' (a generator, not for this task) or 'none'. */
+	candidates: { id: string; name: string; route: 'task' | 'default' | 'none'; verified: boolean }[];
+}
+
 /** A row of Admin → Takes: one imported take and how it fared in voted battles (guests' votes included). */
 export interface AdminTakeRow {
 	experiment: string;

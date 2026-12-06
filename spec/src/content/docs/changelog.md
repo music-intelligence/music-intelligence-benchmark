@@ -7,6 +7,11 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.62 · 6 December 2026
+
+**Editors**
+- A new **Planner** page in the admin shows what each experiment still needs: every brief of its collection, for every system in it, each take as imported, generated (waiting to be imported), failed or still to do. Per system it totals the takes and gives the command to run next (generate what's missing, or import what's made); a grid of briefs × systems shows every take, and the systems not in the experiment yet are listed, marked when their generator is already set up for the task.
+
 ## v0.61 · 6 December 2026
 
 **Editors**
