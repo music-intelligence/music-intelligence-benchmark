@@ -464,6 +464,50 @@ account and credits). It uses that account's Flow credits.
 ./mib brief generate --all --model google/lyria-3.5 --experiment 2026-12-f1-lyrics-to-song --import
 ```
 
+### On a rented GPU (MiniMax Music 3 BF16, YuE2-RS-FTW-4.6B v1)
+
+Some `kind: command` systems run on a GPU machine reached over SSH instead of
+this one: `cli/adapters/ssh_worker.py` sends the adapter scripts, runs the
+command there and copies the song back. mib rents nothing: start the machine
+yourself, set `MIB_WORKER`, generate, and destroy it when done (a stopped Vast
+instance still bills for its disk).
+
+- **Machine.** A Vast.ai instance from a private template with the image
+  `ghcr.io/0xshug0/audio.cpp:full-cuda12-<date>` (a dated tag, so every rental
+  runs the same audio.cpp), SSH launch mode, 50 GB of disk, one GPU with 24 GB
+  (an RTX PRO 4000 Blackwell was used: MiniMax peaks at 18.9 GB, FTW at 9.7 GB),
+  on-demand. Add this machine's SSH key under Keys. Ghostty users log in by hand
+  with `TERM=xterm-256color ssh …`; mib sets that itself.
+- **Worker.** `MIB_WORKER=ssh://root@sshN.vast.ai:PORT` (the host and port Vast
+  shows under Connect). One SSH connection is shared across a take's steps.
+- **First take.** `cli/remote/hf_fetch.py` downloads the weights at the commit
+  pinned in the system YAML (files over 512 MB in eight ranges at once; MiniMax
+  29 GB in about 3 minutes, FTW 10 GB in about 1) and writes a manifest with
+  each file's sha256. FTW also needs yue2.cpp built for the GPU
+  (`cli/remote/build_yue2cpp.sh`, about 12 minutes on 64 cores; the downloads run
+  alongside). The built engine (25 MB) is kept in `~/.cache/mib/worker-cache/`
+  and uploaded to the next worker, which skips the build when the GPU
+  architecture matches. Later takes only check all of this.
+- **Records.** The adapter's line (`MIB_AUDIOCPP`, `MIB_YUE2CPP`) becomes the
+  record's `adapter` field: GPU, machine and Vast instance, peak GPU memory,
+  stage timings, engine build, weights manifest, and for YuE2 the ABC score.
+- **Two takes per run (FTW).** yue2.cpp makes several songs from one prompt in
+  one pass (`lm_batch_size`), so FTW's YAML asks for as many songs as the brief
+  has takes open (`--batch {{takes}}`, at most `per_call: 2`): one run fills both
+  takes, or the last one; the music seeds are s and s+1, the sound seed s. The
+  adapter renames the engine's numbered files and writes a receipt
+  (`output: json`); `ssh_worker.py --receipt` copies the receipt and its songs
+  back. Two songs need about 13–14 GB of GPU memory for 5-minute songs.
+- **Speed and cost.** MiniMax BF16 runs at about 0.3× realtime on the RTX PRO
+  4000 (a 2:12 song in 6 min 49 s); FTW at 1.8× realtime for one song (2:36 in
+  89 s); a batch of two is expected to take little longer than one (not yet
+  measured: check the first run's `generate_s`).
+
+```bash
+MIB_WORKER=ssh://root@sshN.vast.ai:PORT ./mib brief generate --all --model minimax/music3-bf16 --experiment 2026-12-f1-lyrics-to-song
+MIB_WORKER=ssh://root@sshN.vast.ai:PORT ./mib brief generate --all --model ruach-studio/yue2-rs-ftw-4.6b-v1-bf16 --experiment 2026-12-f1-lyrics-to-song
+```
+
 ### By hand
 
 For every other system and each brief, generate `outputs_per_brief` takes **with the

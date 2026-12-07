@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../../packages/schemas/model.json
 id: ruach-studio/yue2-rs-ftw-4.6b
 vendor: ruach-studio
-name: YuE2-RS-FTW-4.6B
+name: YuE2-RS-FTW-4.6B v1 (early preview)
 series: YuE2
 weights: open
 status: preview
@@ -10,8 +10,10 @@ released: "2026-12-02" # ftw.ruachstudio.art: "open weights · 2 December 2026";
 url: https://huggingface.co/goldhub/YuE2-RS-FTW-4.6B
 licence: CC BY-NC-SA 4.0
 description: A local YuE2 derivative from Ruach Studio. Block expansion adds ten layers in each
-  tower, growing the model from about 3.6B to 4.6B parameters. The maker distributes an
-  early-preview checkpoint in safetensors and multiple GGUF formats.
+  tower, growing the model from about 3.6B to 4.6B parameters. This entry is v1, the early
+  preview the maker published on 2 December 2026 in safetensors and several GGUF formats; the
+  maker says the weights will be updated in v2, which will be its own entry (succeeding this
+  one), so results for v1 stay apart. Systems pin v1 by its Hugging Face commit (32da3a2b).
 links:
   - { label: Model on Hugging Face, url: https://huggingface.co/goldhub/YuE2-RS-FTW-4.6B }
   - { label: Paper, url: https://ruachstudio.art/paper/FTW-4.6B-PAPER.html }
@@ -45,3 +47,5 @@ specs:
     source: https://huggingface.co/goldhub/YuE2-RS-FTW-4.6B
 relations:
   - { type: based-on, model: m-a-p/yue2, note: grown from YuE2-3B }
+events:
+  - { date: "2026-12-02", title: "Published as v1, an early preview; v2 announced with updated weights", url: https://huggingface.co/goldhub/YuE2-RS-FTW-4.6B }

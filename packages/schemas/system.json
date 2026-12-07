@@ -222,7 +222,7 @@
               "items": {
                 "type": "string"
               },
-              "description": "Program and arguments. {{prompt}} and the task's other supplied fields, {{seed}}, {{max_duration_s}} (the task's limit, for models that end their own songs but need a cap), {{duration_s}} (duration: requested) and {{out}}, the absolute path the song must be written to."
+              "description": "Program and arguments. {{prompt}} and the task's other supplied fields, {{seed}}, {{max_duration_s}} (the task's limit, for models that end their own songs but need a cap), {{duration_s}} (duration: requested), {{takes}} (how many takes this call fills: the open takes from this one on, at most output_policy.per_call; for an engine that batches) and {{out}}, the absolute path the song must be written to."
             },
             "output": {
               "enum": [
@@ -485,7 +485,7 @@
                     "items": {
                       "type": "string"
                     },
-                    "description": "Program and arguments. {{prompt}} and the task's other supplied fields, {{seed}}, {{max_duration_s}} (the task's limit, for models that end their own songs but need a cap), {{duration_s}} (duration: requested) and {{out}}, the absolute path the song must be written to."
+                    "description": "Program and arguments. {{prompt}} and the task's other supplied fields, {{seed}}, {{max_duration_s}} (the task's limit, for models that end their own songs but need a cap), {{duration_s}} (duration: requested), {{takes}} (how many takes this call fills: the open takes from this one on, at most output_policy.per_call; for an engine that batches) and {{out}}, the absolute path the song must be written to."
                   },
                   "output": {
                     "enum": [

@@ -7,6 +7,16 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.72 · 7 December 2026
+
+**Generation**
+- Models too big for a local machine can now generate on a rented GPU (for example a Vast.ai instance) reached over SSH: set `MIB_WORKER=ssh://user@host:port` and run `mib brief generate` as usual. Nothing is rented by mib; the machine is any one you can log in to with a key. On the first take the worker downloads the weights at a pinned Hugging Face commit (large files in parallel ranges) and, where needed, builds the engine for that GPU; a built engine is kept on the local machine and uploaded to the next worker with the same GPU architecture, so it is built only once.
+- Two new systems run this way in lyrics-to-song: **MiniMax Music 3 at full precision** (BF16, audio.cpp's GGUF conversion, run by audio.cpp; also in native instrumental), and **YuE2-RS-FTW-4.6B v1** (BF16, run by yue2.cpp, the engine it was made for, with the maker's decoder and recommended settings). FTW makes both takes of a brief in one batched run of the engine, on consecutive seeds, which should be much faster than two runs on the same GPU; each take keeps its own seeds. Both are separate entries from any quantized or hosted version of the same model.
+- Every take from a local or remote engine records what made it: the GPU (name, memory, driver, CUDA), the machine (CPU, RAM, and the Vast instance), peak GPU memory, timings for each stage, the engine build (its commit or the hash of the binary), and the exact weights (Hugging Face commit and a sha256 for every file). YuE2 takes also keep the ABC score the model wrote before singing.
+
+**Models**
+- YuE2-RS-FTW-4.6B is marked as **v1, an early preview**: its maker has said the weights will be updated in v2. Its system pins v1 by commit, so a new upload cannot change it; v2 will get its own entry, and results for the two will stay apart.
+
 ## v0.71 · 7 December 2026
 
 **Models**

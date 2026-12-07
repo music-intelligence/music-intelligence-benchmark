@@ -1,0 +1,78 @@
+# yaml-language-server: $schema=../../../packages/schemas/system.json
+id: minimax/music3-bf16
+name: MiniMax Music 3 (BF16)
+model: minimax/music3
+variant: BF16
+provider: MiniMax
+weights: open
+url: https://huggingface.co/MiniMaxAI/MiniMax-Music3
+access: remote GPU (rented)
+licence: MiniMax-Music3 Community License
+description: >-
+  MiniMax's open-weight Music 3 at full precision (BF16), run by audio.cpp on a
+  rented NVIDIA GPU, with audio.cpp's own GGUF conversion
+  (audio-cpp/MiniMax-Music3-GGUF, a community conversion, not an official MiniMax
+  release). audio.cpp is a reimplementation of MiniMax's inference code, so this
+  is a separate entry from the 4-bit MLX build on a Mac and from MiniMax's API.
+  It always needs lyrics and does not write them, so it takes part in
+  lyrics-to-song and, with its instrumental switch (lyrics "[instrumental]"), in
+  native instrumental. It decides its own length and ending; it is given the
+  task's maximum (300 s) as its frame budget.
+duration: own              # ends its songs itself, within the task's max_duration_s
+pipeline:
+  - name: MiniMax-Music3 language model
+    role: autoregressive model that plans the song as audio tokens from the caption and lyrics
+    precision: BF16 GGUF (audio.cpp conversion)
+  - name: MiniMax-Music3 RVQ depth decoder
+    role: fills in the residual audio codes for each planned frame
+    precision: BF16 GGUF
+  - name: MiniMax-Music3 flow transformer, condition encoder and vocoder
+    role: renders the frames to 44.1 kHz stereo audio (Euler flow matching, 30 steps)
+    precision: BF16 GGUF (flow transformer); condition encoder and vocoder as packaged
+configurations:
+  - id: default
+    description: >-
+      audio.cpp's MiniMax Music 3 defaults (30 flow steps, flow guidance 1.7, AR
+      guidance 1.5, top-k 50) with all three large components at BF16; frame
+      budget at the task's max_duration_s; a random seed per take (recorded).
+output_policy:
+  policy: all
+  per_call: 1              # one song per run
+# Runs on a GPU machine reached over SSH: set MIB_WORKER=ssh://user@host:port
+# (a Vast.ai instance from the "audio.cpp CUDA (MIB)" template, image
+# ghcr.io/0xshug0/audio.cpp:full-cuda12-<date>). ssh_worker.py sends the two
+# scripts, hf_fetch.py downloads the weights at the pinned commit on the first
+# take (~29 GB, a few minutes; afterwards it only checks them), audiocpp.py runs
+# the model and records the GPU, peak GPU memory, timings, the audio.cpp build
+# and the weights' sha256s, and the song is copied back. Needs about 20 GB of GPU
+# memory (17.8 GB measured on an RTX PRO 4000 Blackwell, 24 GB).
+generate:
+  kind: command
+  run:
+    command: [python3, "{{repo}}/cli/adapters/ssh_worker.py", --send, "{{repo}}/cli/adapters/audiocpp.py", --send, "{{repo}}/cli/adapters/runinfo.py", --send, "{{repo}}/cli/remote/hf_fetch.py", --fetch, "{{out}}", --,
+      sh, -c, 'python3 hf_fetch.py audio-cpp/MiniMax-Music3-GGUF 46fe77f8bb395ccdbe797d784225f7b84866e7ce /models/MiniMax-Music3-GGUF config.json config/condition_encoder.json config/language_model.json config/rvq_depth_decoder.json config/transformer.json config/vocoder.json tokenizer/tokenizer.json tokenizer/tokenizer_config.json condition_encoder.gguf vocoder.gguf language_model_bf16.gguf rvq_depth_decoder_bf16.gguf transformer_bf16.gguf && exec python3 "$@"', sh,
+      "{{repo}}/cli/adapters/audiocpp.py", --family, minimax_music3, --model, /models/MiniMax-Music3-GGUF, --backend, cuda, --cli, /app/audiocpp_cli,
+      --prompt, "{{prompt}}", --lyrics, "{{lyrics}}", --max-duration, "{{max_duration_s}}", --seed, "{{seed}}", --output, "{{out}}", --,
+      --session-option, minimax_music3.language_model_gguf=language_model_bf16.gguf,
+      --session-option, minimax_music3.rvq_depth_decoder_gguf=rvq_depth_decoder_bf16.gguf,
+      --session-option, minimax_music3.flow_transformer_gguf=transformer_bf16.gguf]
+    output: wav
+    info:
+      - [python3, "{{repo}}/cli/adapters/ssh_worker.py", --, sh, -c, "/app/audiocpp_cli --version; sha256sum /app/audiocpp_cli; nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader; cat /models/MiniMax-Music3-GGUF/.mib-manifest.json 2>/dev/null || echo 'weights not fetched yet'"]
+    timeout_s: 3600
+  by_task:
+    f1-native-instrumental:   # its own instrumental switch
+      run:
+        command: [python3, "{{repo}}/cli/adapters/ssh_worker.py", --send, "{{repo}}/cli/adapters/audiocpp.py", --send, "{{repo}}/cli/adapters/runinfo.py", --send, "{{repo}}/cli/remote/hf_fetch.py", --fetch, "{{out}}", --,
+          sh, -c, 'python3 hf_fetch.py audio-cpp/MiniMax-Music3-GGUF 46fe77f8bb395ccdbe797d784225f7b84866e7ce /models/MiniMax-Music3-GGUF config.json config/condition_encoder.json config/language_model.json config/rvq_depth_decoder.json config/transformer.json config/vocoder.json tokenizer/tokenizer.json tokenizer/tokenizer_config.json condition_encoder.gguf vocoder.gguf language_model_bf16.gguf rvq_depth_decoder_bf16.gguf transformer_bf16.gguf && exec python3 "$@"', sh,
+          "{{repo}}/cli/adapters/audiocpp.py", --family, minimax_music3, --model, /models/MiniMax-Music3-GGUF, --backend, cuda, --cli, /app/audiocpp_cli,
+          --prompt, "{{prompt}}", --lyrics, "[instrumental]", --max-duration, "{{max_duration_s}}", --seed, "{{seed}}", --output, "{{out}}", --,
+          --session-option, minimax_music3.language_model_gguf=language_model_bf16.gguf,
+          --session-option, minimax_music3.rvq_depth_decoder_gguf=rvq_depth_decoder_bf16.gguf,
+          --session-option, minimax_music3.flow_transformer_gguf=transformer_bf16.gguf]
+        output: wav
+        info:
+          - [python3, "{{repo}}/cli/adapters/ssh_worker.py", --, sh, -c, "/app/audiocpp_cli --version; sha256sum /app/audiocpp_cli; nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader; cat /models/MiniMax-Music3-GGUF/.mib-manifest.json 2>/dev/null || echo 'weights not fetched yet'"]
+        timeout_s: 3600
+  model_version: MiniMax Music 3 (audio-cpp/MiniMax-Music3-GGUF @46fe77f8, BF16, audio.cpp CUDA)
+verified: false            # set true once version, terms and output rights are checked

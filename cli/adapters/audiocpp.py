@@ -15,7 +15,12 @@ example --temperature 1.0 or --request-option key=value), so a system YAML can
 pin settings without a new adapter.
 
 Needs only the standard library: run it with any python3. Prints one line
-starting with "MIB_AUDIOCPP " holding JSON about the run, for mib's record.
+starting with "MIB_AUDIOCPP " holding JSON about the run, for mib's record:
+the exact command, the audio.cpp build (version and sha256 of the binary), the
+GPU (name, memory, driver, CUDA), peak GPU memory during the run, audio.cpp's
+metrics and stage timings, the output's length and format, the machine (CPU,
+RAM, Vast instance id when there is one) and the weights' manifest
+(.mib-manifest.json from hf_fetch.py: repo, commit, sha256 per file).
 """
 from __future__ import annotations
 
@@ -28,6 +33,9 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from runinfo import VramPeak, audio_info, gpu_info, machine_info, sh, sha256  # noqa: E402
 
 
 def heartmula_lyrics(text: str) -> tuple[str, list[dict]]:
@@ -69,7 +77,8 @@ FAMILIES: dict[str, dict] = {
         "fixed": ["--task-route", "text2music"],
     },
     "stable-audio": {"prompt": "--text", "lyrics": None, "duration": "--duration-seconds"},
-    "minimax-music3": {"prompt": "--text", "lyrics": "@lyrics", "duration": None},
+    # duration_sec is MiniMax's frame budget, not a fixed length: the song may end sooner.
+    "minimax_music3": {"prompt": "--text", "lyrics": "@lyrics", "duration": "@duration_sec", "needs_lyrics": True},
 }
 
 
@@ -128,17 +137,40 @@ def main() -> None:
     if cap is not None:
         cmd += opt(fam["duration"], f"{cap:g}")
     out = Path(a.output).resolve()
-    cmd += ["--seed", str(a.seed), "--out", str(out), "--out-format", "pcm24", "--metrics", *extra]
+    cmd += ["--seed", str(a.seed), "--out", str(out), "--out-format", "pcm24", "--metrics", "--log", *extra]
 
-    info = {"cli": cli, "family": a.family, "model": str(model), "backend": a.backend, "seed": a.seed,
+    manifest = (model if model.is_dir() else model.parent) / ".mib-manifest.json"
+    info = {"cli": cli, "cli_sha256": sha256(cli), "version": sh([cli, "--version"]),
+            "family": a.family, "model": str(model), "backend": a.backend, "seed": a.seed,
             "cap_s": cap, "family_max_s": fam.get("max_s"), "lyrics": lyrics if lyrics != a.lyrics else None,
-            "section_mapping": mapping, "extra": extra, "command": cmd}
+            "section_mapping": mapping, "extra": extra, "command": cmd,
+            "weights": json.loads(manifest.read_text()) if manifest.is_file() else None,
+            "gpu": gpu_info(), "machine": machine_info()}
     t0 = time.time()
-    r = subprocess.run(cmd)
-    info.update(exit_code=r.returncode, generate_s=round(time.time() - t0, 1))
+    vram = VramPeak()
+    # --log prints a [TIMING] line per stage and chunk: those are summed into
+    # info["timings_ms"] instead of filling mib's record; everything else
+    # streams through. --metrics prints key=value lines (wall time, RTF, …).
+    metrics: dict[str, str] = {}
+    timings: dict[str, float] = {}
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
+    for line in proc.stdout:
+        t = re.match(r"\[TIMING [^\]]*\]\s+(\S+_ms)\s+([\d.]+)\s*$", line)
+        if t:
+            timings[t.group(1)] = round(timings.get(t.group(1), 0) + float(t.group(2)), 1)
+            continue
+        m = re.match(r"^(metrics\.[\w.]+)=(.*)$", line.strip())
+        if m:
+            metrics[m.group(1)[8:]] = m.group(2)
+        sys.stdout.write(line)
+        sys.stdout.flush()
+    code = proc.wait()
+    info.update(exit_code=code, generate_s=round(time.time() - t0, 1), peak_vram_mib=vram.stop(),
+                metrics=metrics, timings_ms={k: v for k, v in timings.items() if k.endswith("total_ms") or k == "session.wall_ms"},
+                audio=audio_info(out) if out.exists() else None)
     print("MIB_AUDIOCPP " + json.dumps(info, ensure_ascii=False), flush=True)
-    if r.returncode != 0:
-        sys.exit(f"audiocpp_cli failed with exit code {r.returncode}")
+    if code != 0:
+        sys.exit(f"audiocpp_cli failed with exit code {code}")
     if not out.exists():
         sys.exit(f"audiocpp_cli finished but wrote nothing at {out}")
 

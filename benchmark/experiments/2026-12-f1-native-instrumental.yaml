@@ -15,6 +15,7 @@ systems:
   - stability/stable-audio-3-medium     # local, official MLX port: told 180 s
   - ace-step/1.5-turbo-lm0.6b           # local, official ACE-Step API: prompt + its instrumental switch, own length
   - minimax/music3-mlx-4bit             # local, mlx-audio 4-bit: prompt + its instrumental switch, own length
+  - minimax/music3-bf16        # remote GPU, audio.cpp BF16 GGUF: prompt, lyrics "[instrumental]"
   - elevenlabs/eleven-music-v2.5        # official hosted MCP: its instrumental switch, own length
   - google/lyria-3.5                    # Flow Music (flowmusic-cli --direct): prompt verbatim + its instrumental switch, own length
   - ace-music/v1                       # official MCP: style only, no lyrics (its instrumental), own length

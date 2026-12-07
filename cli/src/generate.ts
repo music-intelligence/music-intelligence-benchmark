@@ -226,7 +226,7 @@ function placeholders(template: unknown): string[] {
 		else if (v && typeof v === 'object') Object.values(v).forEach(walk);
 	};
 	walk(template);
-	return [...out].filter((k) => !['result', 'item', 'first', 'steps', 'seed', 'take', 'experiment', 'out', 'repo'].includes(k));
+	return [...out].filter((k) => !['result', 'item', 'first', 'steps', 'seed', 'take', 'takes', 'experiment', 'out', 'repo'].includes(k));
 }
 
 /** The settings for one task: the system's block with that task's overrides. */
@@ -507,7 +507,8 @@ export async function generate(briefIds: string[], model: string, opts: Generate
 			const vars = { ...jobVars(j), seed: '<seed>', take: j.entry.take, experiment: j.experiment };
 			if (j.cfg.kind === 'command') {
 				console.log(`${j.experiment} · ${system} · ${j.brief.id} t${j.entry.take} → ${j.cfg.run!.cwd ? `(in ${expandEnv(j.cfg.run!.cwd, system)}) ` : ''}`);
-				console.log(JSON.stringify(fill(j.cfg.run!.command, { ...vars, out: '<out>', repo: repoRoot() }), null, 2));
+				const takes = Math.max(1, Math.min(Number((s.output_policy as { per_call?: number } | undefined)?.per_call ?? 1), openTakes(system, j.experiment, j.brief.id, j.entry.take).length));
+				console.log(JSON.stringify(fill(j.cfg.run!.command, { ...vars, takes, out: '<out>', repo: repoRoot() }), null, 2));
 				continue;
 			}
 			console.log(`${j.experiment} · ${system} · ${j.brief.id} t${j.entry.take} → ${j.cfg.kind === 'http' ? `${j.cfg.submit!.method ?? 'POST'} ${j.cfg.submit!.path}` : j.cfg.tool}`);
@@ -627,13 +628,18 @@ const usedFor = (record: Record<string, any>, index: number) => (record.used as 
  * Keep every song one call produced, in the server's order: they fill this take
  * and the brief's next open takes, the rest are kept as extras. Nothing is picked.
  */
+/** The takes a call starting at `take` fills: that one and later ones not yet taken, in order. */
+function openTakes(system: string, experiment: string, brief: string, take: number, m = readManifest(experiment)) {
+	return m.outputs
+		.filter((x) => x.system === system && x.brief === brief && (x.take === take || (x.take > take && !taken(x))))
+		.sort((x, y) => x.take - y.take);
+}
+
 function keepSongs(songs: Song[], record: Record<string, any>, save: () => void, cfg: GenerateConfig, system: string, job: Target & { brief: Brief }) {
 	const { experiment, entry, brief } = job;
 	const dir = join(generationDir(experiment), slug(system));
 	const m = readManifest(experiment);
-	const open = m.outputs
-		.filter((x) => x.system === system && x.brief === brief.id && (x.take === entry.take || (x.take > entry.take && !taken(x))))
-		.sort((x, y) => x.take - y.take);
+	const open = openTakes(system, experiment, brief.id, entry.take, m);
 	const finished = new Date();
 	const files: Record<string, unknown>[] = [];
 	songs.forEach((song, i) => {
@@ -1126,9 +1132,10 @@ function commandInfo(run: Run, system: string): CommandInfo {
 /** The info commands' answers (versions, weight files). */
 function runInfo(run: Run, cwd: string) {
 	const info: Record<string, string> = {};
-	for (const cmd of run.info ?? []) {
+	for (const raw of run.info ?? []) {
+		const cmd = (fill(raw, { repo: repoRoot() }) as unknown[]).map((a) => String(a ?? ''));
 		const r = Bun.spawnSync(cmd, { cwd, stdout: 'pipe', stderr: 'pipe' });
-		info[cmd.join(' ')] = clean(r.stdout.toString() + r.stderr.toString()).trim();
+		info[raw.join(' ')] = clean(r.stdout.toString() + r.stderr.toString()).trim();
 	}
 	return info;
 }
@@ -1147,7 +1154,12 @@ async function generateCommand(info: CommandInfo, s: Data, job: Job) {
 	const stem = join(dir, `${brief.id}-t${entry.take}`);
 	const out = `${stem}.partial.${run.output}`;
 	const seed = newSeed();
-	const command = (fill(run.command, { ...jobVars(job), seed, take: entry.take, experiment, out, repo: repoRoot() }) as unknown[]).map((a) => String(a ?? ''));
+	// {{takes}}: how many songs this call should make: the open takes it will fill
+	// (this one and later ones not yet taken), at most per_call. A batching engine
+	// asks for exactly that many, so a brief with one take left gets one song.
+	const perCall = Number((s.output_policy as { per_call?: number } | undefined)?.per_call ?? 1);
+	const takes = Math.max(1, Math.min(perCall, openTakes(system, experiment, brief.id, entry.take).length));
+	const command = (fill(run.command, { ...jobVars(job), seed, take: entry.take, takes, experiment, out, repo: repoRoot() }) as unknown[]).map((a) => String(a ?? ''));
 	const started = new Date();
 	const record: Record<string, any> = {
 		schema: 'mib.generation/1',
@@ -1180,8 +1192,19 @@ async function generateCommand(info: CommandInfo, s: Data, job: Job) {
 		clearTimeout(timer);
 		clearInterval(tick);
 		// The last lines are enough to trace a run; a long progress log would only fill the record.
-		const tail = (t: string) => clean(t).split('\n').filter((l) => l.trim()).slice(-80).join('\n');
-		Object.assign(record, { exit_code: code, signal: proc.signalCode ?? null, stdout: tail(stdout), stderr: tail(stderr) });
+		// An adapter's own report (one "MIB_<NAME> {json}" line: GPU, timings, weights…)
+		// is kept as structured data rather than a line of text in stdout.
+		const report = /^MIB_[A-Z0-9_]+ \{/;
+		const tail = (t: string) => clean(t).split('\n').filter((l) => l.trim() && !report.test(l)).slice(-80).join('\n');
+		const line = clean(stdout).split('\n').findLast((l) => report.test(l));
+		let adapter: unknown;
+		try {
+			adapter = line ? JSON.parse(line.slice(line.indexOf(' ') + 1)) : undefined;
+		} catch {
+			adapter = undefined;
+		}
+		Object.assign(record, { exit_code: code, signal: proc.signalCode ?? null, stdout: line && adapter === undefined ? clean(stdout).split('\n').filter((l) => l.trim()).slice(-80).join('\n') : tail(stdout), stderr: tail(stderr) });
+		if (adapter !== undefined) record.adapter = adapter;
 		save();
 		if (code !== 0) {
 			const reason = clean(stderr.trim() ? stderr : stdout).split('\n').filter((l) => l.trim()).pop() ?? '';
