@@ -7,6 +7,17 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.83 · 7 December 2026
+
+**Inference**
+- "Runs on" names the machine and its memory in one line: *Mac mini M4 · 16 GB* for the Mac, and the GPU with its own memory for a rented one (*RTX PRO 4000 Blackwell · 24 GB*). Hovering it shows the rest: the full GPU name, how the machine is used and timed, the engine and the precision. MiniMax Music 3 (BF16), whose first takes did not report their GPU, now shows it too, read from the check run before each take.
+
+**Generation**
+- A take made on this machine records which machine it was (model, chip and memory), so the Inference page can name it. Takes on a rented GPU already record the GPU.
+
+**Specification**
+- [Systems & access](/spec/systems-and-access): the Inference page names the machine and its memory.
+
 ## v0.82 · 7 December 2026
 
 **Website**

@@ -19,7 +19,7 @@ import { AUDIO_EXT, findFile, generationDir, importOutputs, type ManifestEntry, 
 import { type Benchmark, type Brief, type Data, load, releaseBriefs, sha256 } from './declarations.ts';
 import { fail, rel, repoRoot } from './env.ts';
 import { FileOAuthProvider, logout, waitForCode } from './oauth.ts';
-import { provenance } from './provenance.ts';
+import { localMachine, provenance } from './provenance.ts';
 import { bar, elapsed, progressOf, track } from './live.ts';
 
 interface Server {
@@ -1227,6 +1227,8 @@ async function generateCommand(info: CommandInfo, s: Data, job: Job) {
 		seed,
 		...(job.duration_s != null ? { duration_s: job.duration_s } : {}),
 		started_at: started.toISOString(),
+		// The machine, for a command run here (a rented GPU's worker reports its own GPU).
+		...(command.some((c) => c.includes('ssh_worker.py')) ? {} : { machine: await localMachine() }),
 		...(await provenance())
 	};
 	const save = () => writeFileSync(stem + '.json', JSON.stringify(record, null, 2) + '\n');

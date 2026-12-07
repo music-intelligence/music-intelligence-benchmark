@@ -5,6 +5,10 @@ export type SpeedRow = System & {
 	where: 'hosted' | 'local' | 'remote-gpu';
 	access?: string;
 	gpu?: string;
+	/** The GPU's own memory (VRAM), in MiB. */
+	gpuMemoryMib?: number;
+	/** The machine a local run used ("Mac mini M4 · 16 GB"), from the take records that name it. */
+	machine?: string;
 	engine?: string;
 	weightsBytes?: number;
 	takes: number;

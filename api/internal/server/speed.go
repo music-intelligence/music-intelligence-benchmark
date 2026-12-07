@@ -2,9 +2,14 @@ package server
 
 import (
 	"net/http"
+	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 )
+
+// nvidiaSMI finds a GPU line of nvidia-smi --query-gpu=name,memory.total in a runner's info output.
+var nvidiaSMI = regexp.MustCompile(`(NVIDIA [^,\n"\\]+), (\d+) MiB`)
 
 // systemSpeed is how fast a system made its songs, from the generation records
 // imported with them (outputs.meta.generation).
@@ -13,6 +18,10 @@ type systemSpeed struct {
 	Where  string `json:"where"` // hosted | local | remote-gpu
 	Access string `json:"access,omitempty"`
 	GPU    string `json:"gpu,omitempty"`
+	// The GPU's own memory (VRAM), in MiB, as nvidia-smi reports it.
+	GPUMemoryMiB float64 `json:"gpuMemoryMib,omitempty"`
+	// The machine a local run used ("Mac mini (Apple M4, 16 GB)"), when its records say.
+	Machine string `json:"machine,omitempty"`
 	Engine string `json:"engine,omitempty"`
 	// Size of the weights the engine loaded, from their download manifest.
 	WeightsBytes float64 `json:"weightsBytes,omitempty"`
@@ -50,6 +59,9 @@ func (s *Server) speed(w http.ResponseWriter, r *http.Request) {
 			coalesce((g->>'songs')::int, 1),
 			(g->'worker'->>'run_s')::float8,
 			coalesce(g->'adapter'->'gpu'->'gpus'->0->>'name', ''),
+			coalesce((g->'adapter'->'gpu'->'gpus'->0->>'memory_mib')::float8, 0),
+			coalesce((g->'runner'->'info')::text, ''),
+			coalesce(g->'machine'->>'name', ''),
 			(g->'adapter'->>'peak_vram_mib')::float8,
 			coalesce(g->>'method', ''),
 			coalesce(s.meta->>'access', ''),
@@ -66,7 +78,8 @@ func (s *Server) speed(w http.ResponseWriter, r *http.Request) {
 	type acc struct {
 		perSong, perRun, song, realtime []float64
 		songs                           map[int]int
-		gpus                            map[string]int
+		gpus, machines                  map[string]int
+		gpuMem                          map[string]float64
 		engine                          string
 		peak, weights                   float64
 		gpuTimed                        int
@@ -76,17 +89,18 @@ func (s *Server) speed(w http.ResponseWriter, r *http.Request) {
 	for rows.Next() {
 		var (
 			id, gpu, method, access, engine string
-			dur, wall, weights              float64
+			info, machine                   string
+			dur, wall, weights, gpuMem      float64
 			songs                           int
 			run, peak                       *float64
 		)
-		if err := rows.Scan(&id, &dur, &wall, &songs, &run, &gpu, &peak, &method, &access, &engine, &weights); err != nil {
+		if err := rows.Scan(&id, &dur, &wall, &songs, &run, &gpu, &gpuMem, &info, &machine, &peak, &method, &access, &engine, &weights); err != nil {
 			s.internal(w, err)
 			return
 		}
 		a := by[id]
 		if a == nil {
-			a = &acc{songs: map[int]int{}, gpus: map[string]int{}, method: method, access: access}
+			a = &acc{songs: map[int]int{}, gpus: map[string]int{}, machines: map[string]int{}, gpuMem: map[string]float64{}, method: method, access: access}
 			by[id] = a
 		}
 		t := wall
@@ -106,8 +120,22 @@ func (s *Server) speed(w http.ResponseWriter, r *http.Request) {
 		a.song = append(a.song, dur)
 		a.realtime = append(a.realtime, dur/per)
 		a.songs[songs]++
+		// Early takes on a worker have no GPU report from the adapter, but the
+		// runner's info check ran nvidia-smi: "NVIDIA RTX PRO 4000 Blackwell, 24467 MiB, …".
+		if gpu == "" {
+			if m := nvidiaSMI.FindStringSubmatch(info); m != nil {
+				gpu = m[1]
+				gpuMem, _ = strconv.ParseFloat(m[2], 64)
+			}
+		}
 		if gpu != "" {
 			a.gpus[gpu]++
+			if gpuMem > 0 {
+				a.gpuMem[gpu] = gpuMem
+			}
+		}
+		if machine != "" {
+			a.machines[machine]++
 		}
 		if engine != "" {
 			a.engine = engine
@@ -145,7 +173,12 @@ func (s *Server) speed(w http.ResponseWriter, r *http.Request) {
 		case a.method == "mcp" || strings.Contains(strings.ToLower(a.access), "api") || x.Weights != "open":
 			where = "hosted"
 		}
-		mostSongs, mostGPU := 1, ""
+		mostSongs, mostGPU, mostMachine := 1, "", ""
+		for m, c := range a.machines {
+			if c > a.machines[mostMachine] {
+				mostMachine = m
+			}
+		}
 		for n, c := range a.songs {
 			if c > a.songs[mostSongs] {
 				mostSongs = n
@@ -156,7 +189,7 @@ func (s *Server) speed(w http.ResponseWriter, r *http.Request) {
 				mostGPU = g
 			}
 		}
-		out = append(out, systemSpeed{system: x, Where: where, Access: a.access, GPU: mostGPU, Engine: a.engine, WeightsBytes: a.weights, Takes: len(a.perSong),
+		out = append(out, systemSpeed{system: x, Where: where, Access: a.access, GPU: mostGPU, GPUMemoryMiB: a.gpuMem[mostGPU], Machine: mostMachine, Engine: a.engine, WeightsBytes: a.weights, Takes: len(a.perSong),
 			SecondsPerSong: median(a.perSong), SecondsPerRun: median(a.perRun), SongsPerRun: mostSongs,
 			SongSeconds: median(a.song), Realtime: median(a.realtime), PeakGPUMiB: a.peak, GPUTimed: a.gpuTimed})
 	}

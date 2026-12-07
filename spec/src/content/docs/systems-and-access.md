@@ -73,7 +73,7 @@ Per family:
 
 Local models are measured across NVIDIA, AMD, Apple Silicon and CPU configurations where supported. Commercial systems are compared through **observed** latency and pricing; internal compute is never estimated.
 
-The website's [Inference](https://musicintelligence.xyz/inference) page publishes these measurements for the open-weight models MIB runs, from every take generated for the benchmark: time per song against the song's own length, machine and engine, precision, peak GPU memory and weight size. On a rented GPU only time on the GPU counts, not waiting for it. Hosted services are listed for reference with what can be measured from outside: how long a request took.
+The website's [Inference](https://musicintelligence.xyz/inference) page publishes these measurements for the open-weight models MIB runs, from every take generated for the benchmark: time per song against the song's own length, the machine and its memory (MIB's Mac mini M4 with 16 GB, or a rented GPU and its own memory), the engine, precision, peak GPU memory and weight size. On a rented GPU only time on the GPU counts, not waiting for it. Hosted services are listed for reference with what can be measured from outside: how long a request took.
 
 ### Practical accessibility
 

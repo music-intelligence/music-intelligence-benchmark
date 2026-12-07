@@ -24,7 +24,14 @@
 	const fmtX = (x: number) => (x >= 10 ? `${Math.round(x)}×` : `${x.toFixed(x >= 1 ? 1 : 2)}×`);
 	const fmtGB = (b?: number) => (b ? `${(b / 1e9).toFixed(1)} GB` : '–');
 	const fmtMem = (m?: number) => (m ? `${(m / 1024).toFixed(1)} GB` : '–');
-	const machine = (r: SpeedRow) => (r.where === 'remote-gpu' ? (r.gpu?.replace(/^NVIDIA /, '') ?? 'rented GPU') : 'Mac (Apple silicon)');
+	/** Takes made before records named the machine were all made on this Mac. */
+	const LOCAL_MAC = 'Mac mini M4 · 16 GB';
+	const gpuName = (r: SpeedRow) => r.gpu?.replace(/^NVIDIA /, '') ?? 'rented GPU';
+	const gb = (mib: number) => `${Math.round(mib / 1024)} GB`;
+	/** Short, for the table and the sentences: the machine and its memory. */
+	const machine = (r: SpeedRow) =>
+		r.where === 'remote-gpu' ? `${gpuName(r)}${r.gpuMemoryMib ? ` · ${gb(r.gpuMemoryMib)}` : ''}` : (r.machine ?? LOCAL_MAC);
+	const macs = $derived([...new Set(open.filter((r) => r.where === 'local').map(machine))]);
 	const sentence = (r: SpeedRow) =>
 		`${systemLabel(r, r.id)}: ${fmtX(r.realtime)} realtime — a typical ${fmtSong(r.songSeconds)} song in ${fmtTime(r.secondsPerSong)} on ${machine(r)}` +
 		`${r.songsPerRun > 1 ? `, ${r.songsPerRun} songs per run` : ''}; median of ${r.takes} take${r.takes === 1 ? '' : 's'}`;
@@ -49,7 +56,7 @@
 			<div class="card stat"><span class="n">{open.length}</span><span class="mono muted">open-weights systems measured</span></div>
 			<div class="card stat"><span class="n">{takes.toLocaleString('en')}</span><span class="mono muted">takes timed</span></div>
 			{#if fastest}<div class="card stat"><span class="n">{fmtX(fastest.realtime)}</span><span class="mono muted">fastest: {systemLabel(fastest, fastest.id)}</span></div>{/if}
-			<div class="card stat"><span class="n">{gpus.length + (open.some((r) => r.where === 'local') ? 1 : 0)}</span><span class="mono muted">machines: a Mac{gpus.length ? `, ${gpus.map((g) => g?.replace(/^NVIDIA /, '')).join(', ')}` : ''}</span></div>
+			<div class="card stat"><span class="n">{gpus.length + macs.length}</span><span class="mono muted">machines: {[...macs.map((m) => m.split(' · ')[0]), ...gpus.map((g) => g?.replace(/^NVIDIA /, ''))].join(', ')}</span></div>
 		</div>
 
 		<section class="card chart" aria-labelledby="speed-h">
@@ -77,7 +84,7 @@
 			</div>
 			<p class="legend small muted">
 				{#if open.some((r) => r.where === 'remote-gpu')}<span class="key gpu"></span>rented NVIDIA GPU{/if}
-				{#if open.some((r) => r.where === 'local')}<span class="key mac"></span>Mac (Apple silicon){/if}
+				{#if macs.length}<span class="key mac"></span>{macs.join(', ')}{/if}
 			</p>
 		</section>
 
@@ -101,7 +108,24 @@
 								<span class="who"><MakerLogo logo={r.logo} name={r.provider} size={16} /><a href={systemHref(r, r.id)}>{r.modelName ?? r.name}</a></span>
 								<WeightsBadge weights={r.weights} variant={r.variant} />
 							</td>
-							<td class="small">{machine(r)}{#if r.engine}<span class="muted"> · {r.engine}</span>{/if}</td>
+							<td class="small runs">
+								<Tip>
+									{#snippet content()}
+										{#if r.where === 'remote-gpu'}
+											<strong>{r.gpu ?? 'A rented NVIDIA GPU'}</strong>{#if r.gpuMemoryMib}, {gb(r.gpuMemoryMib)} of GPU memory{/if}.<br />
+											Rented by the hour, one take on it at a time.<br />
+											Timed on the GPU alone{r.gpuTimed < r.takes ? ` (${r.gpuTimed} of ${r.takes} takes; the rest whole runs)` : ''}.
+										{:else}
+											<strong>{machine(r).split(' · ')[0]}</strong>, {machine(r).split(' · ')[1] ?? ''} of memory shared by CPU and GPU.<br />
+											MIB's own machine, one song at a time.<br />
+											Timed as the whole run, loading the model included.
+										{/if}
+										{#if r.engine}<br />Engine: {r.engine}{/if}
+										{#if r.variant}<br />Precision: {r.variant}{/if}
+									{/snippet}
+									{machine(r)}
+								</Tip>
+							</td>
 							<td class="num mono">
 								{fmtTime(r.secondsPerSong)}
 								{#if r.songsPerRun > 1}<Tip text={`One run makes ${r.songsPerRun} songs at once in ${fmtTime(r.secondsPerRun)}`}><span class="muted small"> ({r.songsPerRun}/run)</span></Tip>{/if}
@@ -150,7 +174,7 @@
 		<li><strong>Per song</strong> is the median over a system's takes of the run's time divided by the songs it made. Some engines make two songs in one run (YuE2-RS-FTW): each counts half the run.</li>
 		<li><strong>Speed</strong> is the song's length divided by that time, again the median. Songs differ in length, and longer ones take longer, so speed compares systems better than time does.</li>
 		<li><strong>On a rented GPU</strong> the time is the GPU's alone: waiting for another take to finish, downloading weights and copying songs back are left out. One take uses the GPU at a time, so takes never slow each other down.</li>
-		<li><strong>On the Mac</strong> it is the whole run, loading the model included, one song at a time.</li>
+		<li><strong>On the Mac</strong> (a Mac mini with an M4 and 16 GB of memory shared by CPU and GPU) it is the whole run, loading the model included, one song at a time.</li>
 		<li>Behind every number is the take's full record, kept with the song: engine build, GPU and driver, the weights with a checksum for every file, and the time of each stage.</li>
 	</ul>
 </div>
@@ -219,6 +243,14 @@
 	}
 	.bars .who {
 		font-size: 0.88rem;
+	}
+	/* Runs on: one line, dotted like other terms with more behind them. */
+	.runs {
+		white-space: nowrap;
+	}
+	.runs :global(.tip-trigger) {
+		text-decoration: underline dotted var(--muted);
+		text-underline-offset: 4px;
 	}
 	.bar-row > :global(.tip-trigger) {
 		display: block;

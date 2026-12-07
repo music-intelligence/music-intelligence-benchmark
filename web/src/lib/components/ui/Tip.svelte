@@ -6,7 +6,8 @@
 	import { Portal } from '@ark-ui/svelte/portal';
 	import { Tooltip } from '@ark-ui/svelte/tooltip';
 
-	let { text, children }: { text: string; children: Snippet } = $props();
+	/** text: a plain tip; content: a richer one (lines, emphasis), used instead of text. */
+	let { text = '', content, children }: { text?: string; content?: Snippet; children: Snippet } = $props();
 </script>
 
-{#if text}<Tooltip.Root openDelay={250} closeDelay={80} positioning={{ placement: 'top' }}><Tooltip.Trigger>{#snippet asChild(props)}<button type="button" {...props()} class="tip-trigger">{@render children()}</button>{/snippet}</Tooltip.Trigger><Portal><Tooltip.Positioner><Tooltip.Content>{text}</Tooltip.Content></Tooltip.Positioner></Portal></Tooltip.Root>{:else}{@render children()}{/if}
+{#if text || content}<Tooltip.Root openDelay={250} closeDelay={80} positioning={{ placement: 'top' }}><Tooltip.Trigger>{#snippet asChild(props)}<button type="button" {...props()} class="tip-trigger">{@render children()}</button>{/snippet}</Tooltip.Trigger><Portal><Tooltip.Positioner><Tooltip.Content>{#if content}{@render content()}{:else}{text}{/if}</Tooltip.Content></Tooltip.Positioner></Portal></Tooltip.Root>{:else}{@render children()}{/if}
