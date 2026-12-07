@@ -9,6 +9,14 @@ export async function GET({ fetch, url }) {
 	const d = await siteData(fetch);
 	const updated = new Map(d.boards.filter((b) => b.board).map((b) => [b.family.slug, b.board!.computedAt.slice(0, 10)]));
 	const latest = [...updated.values()].sort().at(-1);
+	// Catalog pages change when their declaration does (its last commit, from mib sync);
+	// a maker's page when any of its models does.
+	const day = (iso?: string) => iso?.slice(0, 10);
+	const makerUpdated = new Map<string, string>();
+	for (const e of d.catalog) {
+		const u = day(e.meta.updated);
+		if (u && u > (makerUpdated.get(e.vendor) ?? '')) makerUpdated.set(e.vendor, u);
+	}
 	const pages: { path: string; lastmod?: string; priority: number; changefreq: string }[] = [
 		{ path: '/', priority: 1, changefreq: 'daily', lastmod: latest },
 		{ path: '/benchmarks', priority: 0.9, changefreq: 'daily', lastmod: latest },
@@ -28,8 +36,8 @@ export async function GET({ fetch, url }) {
 			lastmod: updated.get(f.slug)
 		})),
 		...[...new Set(d.catalog.map((e) => e.meta.series).filter((x): x is string => !!x))].map((s) => ({ path: seriesHref(s), priority: 0.6, changefreq: 'weekly' })),
-		...d.catalog.map((e) => ({ path: `/models/${e.id}`, priority: e.benchmarked.length ? 0.7 : 0.5, changefreq: 'weekly' })),
-		...d.vendors.map((v) => ({ path: `/vendors/${v.id}`, priority: 0.5, changefreq: 'weekly' })),
+		...d.catalog.map((e) => ({ path: `/models/${e.id}`, priority: e.benchmarked.length ? 0.7 : 0.5, changefreq: 'weekly', lastmod: day(e.meta.updated) })),
+		...d.vendors.map((v) => ({ path: `/vendors/${v.id}`, priority: 0.5, changefreq: 'weekly', lastmod: makerUpdated.get(v.id) })),
 		...d.judges.filter((j) => j.battles > 0).map((j) => ({ path: `/u/${j.username}`, priority: 0.3, changefreq: 'weekly' }))
 	];
 	const xml = [

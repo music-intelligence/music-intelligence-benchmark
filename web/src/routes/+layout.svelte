@@ -460,6 +460,28 @@
 			padding: 6px 11px 6px 9px;
 		}
 	}
+	/* Phones: the links get a row of their own under the logo, search and account, so
+	   all of them show instead of one cut off. Two pinned rows would take too much of a
+	   small screen, so here the header scrolls away with the page. */
+	@media (max-width: 520px) {
+		.site-header {
+			position: static;
+		}
+		.bar {
+			flex-wrap: wrap;
+			height: auto;
+			padding-block: 8px 6px;
+			row-gap: 6px;
+		}
+		.right {
+			margin-left: auto;
+		}
+		nav {
+			order: 3;
+			flex-basis: 100%;
+			margin-inline: -9px;
+		}
+	}
 	@media (max-width: 420px) {
 		/* Join stays; signing in is one tap away from it. */
 		.right :global(.btn-ghost) {

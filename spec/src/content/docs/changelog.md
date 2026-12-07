@@ -7,6 +7,23 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.92 · 7 December 2026
+
+**Catalog**
+- The Models page lists the latest additions at the top, with a link to the whole catalog newest first. The dates come from each entry's history in the repository.
+- Compare shows how long each model took per song in MIB's runs, and how that compares with realtime, next to the audio MIB measured.
+- Search finds new models sooner: an open tab refreshes its index after five minutes, and the site keeps it for a minute instead of ten.
+- Model and maker pages tell search engines when they last changed, and give their logo.
+- Links to a model or maker now show their own preview image on social networks and in chats: its name and logo, what it is and its best blind-battle result, instead of the site's general image.
+
+**Battles on phones**
+- The battle starts on the first screen: the guest notice is one line, and the menu links have their own row, so none is cut off.
+- Submit stays at the bottom of the screen, with what is still needed before you can send the vote.
+- Keyboard shortcuts are no longer listed on touch screens, and the *Unlistenable* buttons are bigger.
+
+**Specification**
+- [Catalog](/spec/catalog): when entries were added, and speed on compare.
+
 ## v0.91 · 7 December 2026
 
 **Catalog**

@@ -22,17 +22,22 @@
 	let inputEl = $state<HTMLInputElement | null>(null);
 	let mac = $state(true);
 
-	/** The index loads once, on first use (or on hovering the button, to be ready). */
+	/** The index loads on first use (or on hovering the button, to be ready), and again
+	 * when the palette opens after five minutes, so a tab left open finds new models. */
+	const STALE_MS = 5 * 60_000;
 	let loading: Promise<void> | null = null;
+	let loadedAt = 0;
 	function load() {
+		if (loading && loadedAt && Date.now() - loadedAt > STALE_MS) loading = null; // the old index stays usable meanwhile
 		loading ??= fetch('/search.json')
 			.then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
 			.then((d: SearchItem[]) => {
 				index = d;
 				failed = false;
+				loadedAt = Date.now();
 			})
 			.catch(() => {
-				failed = true;
+				failed = !index; // a failed refresh keeps the index it had
 				loading = null;
 			});
 		return loading;

@@ -2,7 +2,26 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { type Benchmark, type Data, load, strip } from './declarations.ts';
-import { db, fail, rel } from './env.ts';
+import { spawnSync } from 'node:child_process';
+import { db, fail, rel, repoRoot } from './env.ts';
+
+/** When each declaration under a folder was first and last committed (ISO 8601 time), from git.
+ * The catalog shows what is new without a date field in every file; without git, nothing. */
+function gitDates(dir: string): Map<string, { added: string; updated: string }> {
+	const out = new Map<string, { added: string; updated: string }>();
+	const r = spawnSync('git', ['log', '--name-only', '--format=%x00%cI', '--', dir], { cwd: repoRoot(), encoding: 'utf8', maxBuffer: 64 << 20 });
+	if (r.status !== 0) return out;
+	// Newest first: the first date seen is the last change, the last one seen is when it was added.
+	for (const block of r.stdout.split('\0').slice(1)) {
+		const [date, ...files] = block.trim().split('\n');
+		for (const f of files.map((x) => x.trim()).filter(Boolean)) {
+			const d = out.get(f);
+			if (d) d.added = date;
+			else out.set(f, { added: date, updated: date });
+		}
+	}
+	return out;
+}
 
 export function validate(quiet = false): Benchmark {
 	const b = load();
@@ -38,8 +57,11 @@ export async function sync() {
 			await tx`INSERT INTO vendors (id, name, meta) VALUES (${id}, ${name}, ${tx.json(meta)})
 				ON CONFLICT (id) DO UPDATE SET name=EXCLUDED.name, meta=EXCLUDED.meta`;
 		}
+		const dates = gitDates('benchmark/models');
 		for (const m of b.models.values()) {
 			const { id, vendor, name, weights, ...meta } = strip(m);
+			const d = dates.get(rel(m._path));
+			if (d) Object.assign(meta, { added: d.added, updated: d.updated });
 			await tx`INSERT INTO models (id, vendor_id, name, weights, meta)
 				VALUES (${id}, ${vendor}, ${name}, ${weights}, ${tx.json(meta)})
 				ON CONFLICT (id) DO UPDATE SET vendor_id=EXCLUDED.vendor_id, name=EXCLUDED.name,

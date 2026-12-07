@@ -98,7 +98,7 @@ Any two to four entries can be compared side by side. The comparison shows:
 - ratings with intervals on shared benchmarks, marking where intervals overlap and the order is not settled;
 - head-to-head records among the selected entries;
 - the capability matrix, with an *only differences* view;
-- declared and measured specs;
+- declared and measured specs, including how long each took per song in MIB's runs, as the [Inference](/spec/systems-and-access) page measures it;
 - ways to use each entry, licences and lifecycle;
 - community counts.
 
@@ -107,3 +107,5 @@ The selection is part of the address, so a comparison can be shared.
 ## Corrections
 
 Every fact on a profile comes from the entry's declaration in the repository (`benchmark/models/{maker}/{name}.yaml`). Each profile links to that file, to edit it on GitHub, and to a pre-filled issue for suggesting a correction. Changes are reviewed like any other change to the benchmark, and claims about rights and pricing must give a source and an *as of* date, because both change often.
+
+The date an entry was **added** and last **changed** is its declaration's first and last commit. The catalog lists the latest additions at the top and can be sorted newest first. Search engines get the same last-changed dates in the sitemap. A link to a profile or a maker's page previews with an image of its own, made from the same facts: name and logo, what it is, open or closed, and its best rating.

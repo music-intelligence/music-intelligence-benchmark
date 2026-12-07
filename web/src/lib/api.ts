@@ -237,6 +237,9 @@ export interface CatalogEntry {
 		access?: Access[];
 		rights?: Rights;
 		pricing?: Pricing;
+		/** When its declaration was first and last committed (ISO 8601), set by mib sync from git. */
+		added?: string;
+		updated?: string;
 	};
 	/** Families where MIB has benchmarked one of its variants. */
 	benchmarked: string[];

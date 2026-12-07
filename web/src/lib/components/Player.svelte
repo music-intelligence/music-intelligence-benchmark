@@ -354,6 +354,12 @@
 			border-color 0.15s,
 			background 0.15s;
 	}
+	/* A finger needs a bigger target than a pointer. */
+	@media (pointer: coarse) {
+		.side :global(.flag) {
+			padding: 8px 12px;
+		}
+	}
 	.side :global(.flag:hover:not([data-disabled])) {
 		color: var(--bad);
 		border-color: color-mix(in srgb, var(--bad) 50%, transparent);

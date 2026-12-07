@@ -831,6 +831,33 @@
 		color: var(--muted);
 		margin-top: 10px;
 	}
+	/* Touch screens have no keyboard to use the shortcuts with. */
+	@media (hover: none) and (pointer: coarse) {
+		.keys {
+			display: none;
+		}
+	}
+	/* Phones: the submit bar stays at the bottom of the screen, so the vote can be sent
+	   (and its state read) without scrolling down past the reasons and the comment. */
+	@media (max-width: 640px) {
+		.bar {
+			position: sticky;
+			bottom: 0;
+			z-index: 5;
+			margin-inline: -24px; /* the page's gutter, so the bar spans the screen */
+			padding: 10px 24px calc(10px + env(safe-area-inset-bottom));
+			background: color-mix(in srgb, var(--bg) 92%, transparent);
+			backdrop-filter: blur(10px);
+			flex-wrap: nowrap;
+		}
+		.state {
+			font-size: 0.85rem;
+			line-height: 1.3;
+		}
+		.actions {
+			flex-shrink: 0;
+		}
+	}
 	kbd {
 		font: inherit;
 		padding: 1px 5px;

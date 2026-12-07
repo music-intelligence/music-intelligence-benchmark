@@ -1,5 +1,5 @@
 // The command palette's index: every page worth jumping to, as one small list.
-// Built from the API (cached for ten minutes), so new models and judges appear
+// Built from the API (cached for a minute), so new models and judges appear
 // without a deploy; specification pages come from the build.
 import { PUBLIC_SPEC_URL } from '$app/env/public';
 import { AREA_LABEL, seriesHref } from '#lib/api.ts';
@@ -98,6 +98,6 @@ export async function GET({ fetch }) {
 	}
 
 	return new Response(JSON.stringify(items), {
-		headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=600' }
+		headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=60, stale-while-revalidate=600' }
 	});
 }

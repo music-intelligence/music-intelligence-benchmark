@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { SegmentGroup } from '@ark-ui/svelte/segment-group';
 	import Seo from '#lib/components/Seo.svelte';
 	import MakerLogo from '#lib/components/MakerLogo.svelte';
@@ -113,7 +114,17 @@
 <Seo
 	title="{v.name}: music AI models"
 	description={meta.description ?? `${v.name}'s music AI models and tools, with their blind benchmark results.`}
-	jsonld={{ '@context': 'https://schema.org', '@type': 'Organization', name: v.name, ...(meta.description ? { description: meta.description } : {}), ...(meta.url ? { sameAs: meta.url } : {}) }}
+	image="/og/vendors/{v.id}.png"
+	imageAlt="{v.name}, a music AI maker, on the Music Intelligence Benchmark"
+	jsonld={{
+		'@context': 'https://schema.org',
+		'@type': 'Organization',
+		name: v.name,
+		url: page.url.origin + page.url.pathname,
+		...(meta.description ? { description: meta.description } : {}),
+		...(meta.url ? { sameAs: meta.url } : {}),
+		...(meta.logo ? { logo: `${page.url.origin}/logos/${meta.logo}` } : {})
+	}}
 />
 
 <div class="wrap page">

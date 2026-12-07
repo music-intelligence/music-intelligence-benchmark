@@ -9,8 +9,8 @@
 {#if me?.kind === 'guest'}
 	<aside class="guest" aria-label="Guest mode">
 		<div class="text">
-			<p class="title">You're voting as a guest: your votes don't count</p>
-			<p>
+			<p class="title">You're voting as a guest<span class="long">: your votes don't count</span><span class="short">. Votes don't count yet.</span></p>
+			<p class="why">
 				They're kept only in this browser and never enter the leaderboards{me.votes
 					? ` (${me.votes} so far)`
 					: ''}. Register to keep your history and make every vote count, past ones included.
@@ -45,11 +45,32 @@
 	.btn {
 		flex-shrink: 0;
 	}
+	.short {
+		display: none;
+	}
+	/* Phones: one line and the button, so the battle starts on the first screen. */
 	@media (max-width: 640px) {
 		.guest {
-			flex-direction: column;
-			align-items: flex-start;
 			gap: 12px;
+			margin-bottom: 14px;
+			padding: 10px 12px 10px 14px;
+		}
+		.title {
+			margin: 0;
+			font-size: 0.92rem;
+			font-weight: 600;
+		}
+		.long,
+		.why {
+			display: none;
+		}
+		.short {
+			display: inline;
+			font-weight: 400;
+			color: var(--ink-2);
+		}
+		.btn {
+			padding-inline: 14px;
 		}
 	}
 </style>

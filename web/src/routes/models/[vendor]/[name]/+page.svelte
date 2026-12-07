@@ -232,6 +232,8 @@
 			...(meta.url ? { sameAs: meta.url } : {}),
 			...(meta.released ? { datePublished: meta.released } : {}),
 			...(meta.licence ? { license: meta.licence } : {}),
+			...((meta.logo ?? data.vendor.meta.logo) ? { image: `${page.url.origin}/logos/${meta.logo ?? data.vendor.meta.logo}` } : {}),
+			...(meta.updated ? { dateModified: String(meta.updated).slice(0, 10) } : {}),
 			...(capGroups.length
 				? { featureList: capGroups.flatMap((g) => g.rows.filter((r) => r.status === 'yes').map((r) => r.label)).join(', ') }
 				: {}),
@@ -253,6 +255,8 @@
 	title="{m.name} by {data.vendor.name}"
 	description={meta.description ??
 		`${m.name}, a music AI ${(KIND[meta.kind ?? 'model'] ?? 'model').toLowerCase()} by ${data.vendor.name}: what it can do, its versions and its blind benchmark ratings.`}
+	image="/og/models/{m.id}.png"
+	imageAlt="{m.name} by {data.vendor.name} on the Music Intelligence Benchmark"
 	jsonld={ld}
 />
 

@@ -88,10 +88,11 @@
 		return /^\d+$/.test(p) ? `${MONTHS[+p - 1]} ${y}` : `${p} ${y}`;
 	};
 	// Sorting by a column header; without one, upcoming entries come first.
-	type SortKey = 'name' | 'kind' | 'weights' | 'date' | 'rating';
-	const SORTS: SortKey[] = ['name', 'kind', 'weights', 'date', 'rating'];
+	// "added" has no column: it is the order of the "Recently added" link.
+	type SortKey = 'name' | 'kind' | 'weights' | 'date' | 'rating' | 'added';
+	const SORTS: SortKey[] = ['name', 'kind', 'weights', 'date', 'rating', 'added'];
 	/** Which way a column sorts when first clicked: names A–Z, newest and best first. */
-	const FIRST: Record<SortKey, 'asc' | 'desc'> = { name: 'asc', kind: 'asc', weights: 'asc', date: 'desc', rating: 'desc' };
+	const FIRST: Record<SortKey, 'asc' | 'desc'> = { name: 'asc', kind: 'asc', weights: 'asc', date: 'desc', rating: 'desc', added: 'desc' };
 	const sortKey = $derived(SORTS.find((k) => k === q.get('sort')) ?? null);
 	const sortDir = $derived<'asc' | 'desc'>(q.get('dir') === 'asc' || q.get('dir') === 'desc' ? (q.get('dir') as 'asc' | 'desc') : sortKey ? FIRST[sortKey] : 'asc');
 	function sortBy(k: SortKey) {
@@ -129,7 +130,7 @@
 		return e.meta.released ?? null;
 	};
 	const sortValue = (e: CatalogEntry, k: SortKey): string | number | null =>
-		k === 'name' ? e.name.toLowerCase() : k === 'kind' ? (KINDS[e.kind] ?? e.kind) : k === 'weights' ? (WEIGHT_ORDER[e.weights] ?? 9) : k === 'date' ? when(e) : (ratingOf(e)?.rating ?? null);
+		k === 'name' ? e.name.toLowerCase() : k === 'kind' ? (KINDS[e.kind] ?? e.kind) : k === 'weights' ? (WEIGHT_ORDER[e.weights] ?? 9) : k === 'date' ? when(e) : k === 'added' ? (e.meta.added ?? null) : (ratingOf(e)?.rating ?? null);
 	const sorted = $derived.by(() => {
 		if (!sortKey) return shown;
 		const k = sortKey;
@@ -149,6 +150,15 @@
 					{ label: upcoming.length ? 'Out now' : '', rows: rest }
 				]
 	);
+	/** The latest additions, shown above the table while nothing is filtered or sorted. */
+	const recent = $derived(
+		[...data.entries]
+			.filter((e) => e.meta.added)
+			.sort((a, b) => b.meta.added!.localeCompare(a.meta.added!) || a.name.localeCompare(b.name))
+			.slice(0, 6)
+	);
+	const unfiltered = $derived(![...q.keys()].length);
+	const day = (d: string) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 	const year = (d?: string) => (d ? new Date(d + 'T00:00:00Z').toLocaleDateString('en', { month: 'short', year: 'numeric', timeZone: 'UTC' }) : null);
 </script>
 
@@ -170,6 +180,26 @@
 			><b>{ratedCount}</b> rated in blind battles</span
 		>
 	</p>
+
+	{#if unfiltered && recent.length}
+		<section class="recent" aria-labelledby="recent-head">
+			<div class="recent-head">
+				<h2 id="recent-head">Recently added</h2>
+				<a href="/models?sort=added">All, newest first →</a>
+			</div>
+			<ul>
+				{#each recent as e (e.id)}
+					<li>
+						<MakerLogo logo={e.logo} name={e.vendorName} size={28} />
+						<span class="r-text">
+							<a class="r-name" href="/models/{e.id}">{e.name}</a>
+							<span class="r-sub">{e.vendorName} · <time datetime={e.meta.added}>{day(e.meta.added!)}</time></span>
+						</span>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
 
 	<nav class="types" aria-label="What it does">
 		<ToggleGroup.Root
@@ -348,6 +378,58 @@
 </div>
 
 <style>
+	.recent {
+		margin: 22px 0 6px;
+	}
+	.recent-head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 12px;
+	}
+	.recent-head h2 {
+		font-size: 1rem;
+		margin: 0;
+	}
+	.recent-head a {
+		font-size: 0.88rem;
+	}
+	.recent ul {
+		list-style: none;
+		padding: 0;
+		margin: 10px 0 0;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+		gap: 8px;
+	}
+	.recent li {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		min-width: 0;
+		padding: 8px 10px;
+		border: 1px solid var(--line);
+		border-radius: 10px;
+		background: var(--surface);
+	}
+	.r-text {
+		display: grid;
+		min-width: 0;
+	}
+	.r-name {
+		font-weight: 600;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		text-decoration: none;
+	}
+	.r-sub {
+		font-size: 0.8rem;
+		color: var(--muted);
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
 	.pick {
 		width: 30px;
 		padding-right: 0 !important;

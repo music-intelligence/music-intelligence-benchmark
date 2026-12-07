@@ -165,6 +165,17 @@
 		})
 	);
 
+	/** How fast each ran: its variant with the most takes, from the same records as the Inference page. */
+	const speedOf = $derived(
+		picked.map((p) =>
+			data.speed.filter((r) => r.model === p.model.id).sort((a, b) => b.takes - a.takes)[0] ?? null
+		)
+	);
+	const fmtTime = (s: number) => (s >= 90 ? `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, '0')} s` : `${Math.round(s)} s`);
+	const fmtX = (x: number) => (x >= 10 ? `${Math.round(x)}×` : `${x.toFixed(x >= 1 ? 1 : 2)}×`);
+	const ranOn = (r: NonNullable<(typeof speedOf)[number]>) =>
+		r.where === 'hosted' ? 'its service, with queueing' : r.where === 'remote-gpu' ? (r.gpu?.replace(/^NVIDIA /, '') ?? 'a rented GPU') : (r.machine ?? 'a Mac mini M4');
+
 	const statusOf = (i: number): CatalogStatus =>
 		(metaOf(i).status as CatalogStatus | undefined) ?? (picked[i].model.weights === 'announced' ? 'announced' : 'available');
 	const accessOf = (i: number) => ((metaOf(i).access ?? []) as Access[]).map((a) => ACCESS_LABEL[a] ?? a);
@@ -356,7 +367,7 @@
 								{#each s.cells as c, i (ids[i])}<td class:small={s.type === 'text'}>{c ?? '–'}</td>{/each}
 							</tr>
 						{/each}
-						{#if measured.some((x) => x)}
+						{#if measured.some((x) => x) || speedOf.some((x) => x)}
 							<tr class="sub"><th colspan={n + 1} scope="colgroup">Measured by MIB <span class="muted">in the audio it received</span></th></tr>
 							<tr>
 								<th scope="row">Format</th>
@@ -380,6 +391,18 @@
 								<th scope="row">Loudness as delivered</th>
 								{#each measured as x, i (ids[i])}<td class="mono">{x?.lufs != null ? `${x.lufs.toFixed(1)} LUFS` : '–'}</td>{/each}
 							</tr>
+							{#if speedOf.some((x) => x)}
+								<tr>
+									<th scope="row">Time per song <a class="muted small" href="/inference">how measured</a></th>
+									{#each speedOf as r, i (ids[i])}
+										<td
+											>{#if r}<span class="mono">{fmtTime(r.secondsPerSong)}</span><span class="muted small block"
+													>{fmtX(r.realtime)} realtime on {ranOn(r)}, {r.takes} take{r.takes === 1 ? '' : 's'}</span
+												>{:else}–{/if}</td
+										>
+									{/each}
+								</tr>
+							{/if}
 						{/if}
 					</tbody>
 				{/if}
