@@ -7,6 +7,11 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.77 · 7 December 2026
+
+**Generation**
+- Fixed: on a rented GPU, the live line froze for minutes after each take, and the take's recorded time grew by the same amount. After a take, mib asks the worker for its engine version, GPU and weights again; that question waited for the GPU behind the next take, and mib stood still meanwhile. It no longer waits for the GPU, and mib keeps drawing while it asks.
+
 ## v0.76 · 7 December 2026
 
 **Generation**

@@ -16,6 +16,8 @@ a Vast.ai instance, a box under your desk. Nothing here rents or stops one.
 --receipt FILE  like --fetch for a JSON receipt (mib's generate.output: json): after
               the run the receipt is copied back, then every file it names
               (songs[].file, beside it) is copied back next to it.
+--no-lock     run without the worker's GPU lock: for quick checks (versions,
+              nvidia-smi) that must not wait behind a take that is generating.
 --cache DIR   a folder on the worker that COMMAND builds once (an engine compiled
               for that GPU, with a build.json describing it). After a good run
               it is copied home once, to ~/.cache/mib/worker-cache/; on a fresh
@@ -136,8 +138,12 @@ def main() -> None:
     fetch: str | None = None
     receipt = False
     caches: list[str] = []
+    lock = True
     while opts:
         flag = opts.pop(0)
+        if flag == "--no-lock":
+            lock = False
+            continue
         if flag not in ("--send", "--fetch", "--receipt", "--cache") or not opts:
             sys.exit(f"unknown or incomplete option {flag}\n\n{__doc__}")
         if flag == "--send":
@@ -178,7 +184,7 @@ def main() -> None:
     cmd = [remote.get(a, a) for a in command]
     # The worker's clock marks when the run asked for the GPU (.t0), got it (.t1)
     # and gave it back (.t2); the lock goes when the brace group's shell exits.
-    wait = ("if command -v flock >/dev/null 2>&1; then flock -n 9 || { echo 'ssh_worker: waiting for the GPU "
+    wait = "" if not lock else ("if command -v flock >/dev/null 2>&1; then flock -n 9 || { echo 'ssh_worker: waiting for the GPU "
             "(another take is running on it)' >&2; flock 9; }; fi;")
     script = (f"cd {shlex.quote(work)} && date +%s.%N > .t0 && {{ {wait} date +%s.%N > .t1; "
               f"{shlex.join(cmd)}; rc=$?; date +%s.%N > .t2; exit $rc; }} 9>/tmp/mib-worker.lock")

@@ -58,7 +58,7 @@ generate:
       --session-option, minimax_music3.flow_transformer_gguf=transformer_bf16.gguf]
     output: wav
     info:
-      - [python3, "{{repo}}/cli/adapters/ssh_worker.py", --, sh, -c, "/app/audiocpp_cli --version; sha256sum /app/audiocpp_cli; nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader; cat /models/MiniMax-Music3-GGUF/.mib-manifest.json 2>/dev/null || echo 'weights not fetched yet'"]
+      - [python3, "{{repo}}/cli/adapters/ssh_worker.py", --no-lock, --, sh, -c, "/app/audiocpp_cli --version; sha256sum /app/audiocpp_cli; nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader; cat /models/MiniMax-Music3-GGUF/.mib-manifest.json 2>/dev/null || echo 'weights not fetched yet'"]
     timeout_s: 3600
     concurrency: 2           # the next brief queues on the worker while this one's song copies home
   by_task:
@@ -73,7 +73,7 @@ generate:
           --session-option, minimax_music3.flow_transformer_gguf=transformer_bf16.gguf]
         output: wav
         info:
-          - [python3, "{{repo}}/cli/adapters/ssh_worker.py", --, sh, -c, "/app/audiocpp_cli --version; sha256sum /app/audiocpp_cli; nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader; cat /models/MiniMax-Music3-GGUF/.mib-manifest.json 2>/dev/null || echo 'weights not fetched yet'"]
+          - [python3, "{{repo}}/cli/adapters/ssh_worker.py", --no-lock, --, sh, -c, "/app/audiocpp_cli --version; sha256sum /app/audiocpp_cli; nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader; cat /models/MiniMax-Music3-GGUF/.mib-manifest.json 2>/dev/null || echo 'weights not fetched yet'"]
         timeout_s: 3600
   model_version: MiniMax Music 3 (audio-cpp/MiniMax-Music3-GGUF @46fe77f8, BF16, audio.cpp CUDA)
 verified: false            # set true once version, terms and output rights are checked

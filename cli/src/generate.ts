@@ -544,7 +544,7 @@ export async function generate(briefIds: string[], model: string, opts: Generate
 	};
 	const toGenerate = suno ? jobs.filter(job => job.entry.status !== 'generated') : jobs;
 	if (base.kind === 'command') {
-		const info = commandInfo(base.run!, system);
+		const info = await commandInfo(base.run!, system);
 		// concurrency 2: while one take's songs copy home from a GPU worker, the next
 		// is already queued there (ssh_worker.py lets one run at a time use the GPU).
 		const lanes = Math.max(1, Math.floor(base.run!.concurrency ?? 1));
@@ -1147,20 +1147,23 @@ async function drain(stream: ReadableStream<Uint8Array>, onLine: (line: string) 
 }
 
 /** Resolve the folder and run the info commands once, before any take. */
-function commandInfo(run: Run, system: string): CommandInfo {
+async function commandInfo(run: Run, system: string): Promise<CommandInfo> {
 	const cwd = run.cwd ? expandEnv(run.cwd, system) : process.cwd();
 	if (!existsSync(cwd)) fail(`${system}: ${cwd} does not exist (generate.run.cwd)`);
 	console.log(`${system}: ${cwd}`);
-	return { cwd, record: { cwd, declared_cwd: run.cwd ?? null, info: runInfo(run, cwd) } };
+	return { cwd, record: { cwd, declared_cwd: run.cwd ?? null, info: await runInfo(run, cwd) } };
 }
 
 /** The info commands' answers (versions, weight files). */
-function runInfo(run: Run, cwd: string) {
+/** The info commands' answers (versions, weight files). Never blocks: live lines keep drawing meanwhile. */
+async function runInfo(run: Run, cwd: string) {
 	const info: Record<string, string> = {};
 	for (const raw of run.info ?? []) {
 		const cmd = (fill(raw, { repo: repoRoot() }) as unknown[]).map((a) => String(a ?? ''));
-		const r = Bun.spawnSync(cmd, { cwd, stdout: 'pipe', stderr: 'pipe' });
-		info[raw.join(' ')] = clean(r.stdout.toString() + r.stderr.toString()).trim();
+		const p = Bun.spawn(cmd, { cwd, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
+		const [out, err] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]);
+		// A GPU worker's own timing line changes every call: not part of the answer.
+		info[raw.join(' ')] = clean(out + err).split('\n').filter((l) => !l.startsWith('MIB_WORKER ')).join('\n').trim();
 	}
 	return info;
 }
@@ -1264,7 +1267,7 @@ async function generateCommand(info: CommandInfo, s: Data, job: Job) {
 		}
 		if (!existsSync(out)) throw new Error(`the command finished but wrote nothing at {{out}}`);
 		// Again after the run: the first run downloads the weights, and those are what made the song.
-		const after = runInfo(run, info.cwd);
+		const after = await runInfo(run, info.cwd);
 		const changed = Object.fromEntries(Object.entries(after).filter(([k, v]) => (info.record.info as Record<string, string>)[k] !== v));
 		if (Object.keys(changed).length) record.info_after = changed;
 		if (run.output === 'json') {
