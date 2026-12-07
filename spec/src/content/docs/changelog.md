@@ -7,6 +7,11 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.79 · 7 December 2026
+
+**Generation**
+- On a rented GPU, a take now downloads its weights (and builds its engine, where it needs one) while it waits in line, not after it gets the GPU, so the GPU no longer sits idle during a first download. Two takes that need the same files take turns, and each record keeps how long preparing took.
+
 ## v0.78 · 7 December 2026
 
 **Generation**

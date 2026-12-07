@@ -499,7 +499,11 @@ instance still bills for its disk).
   still coming back, and `ssh_worker.py` holds a lock on the worker
   (`/tmp/mib-worker.lock`) around each run, so only one uses the GPU at a time
   and its timings stay clean. The queued run waits on the worker
-  (`worker.gpu_wait_s`); the GPU stays busy between briefs.
+  (`worker.gpu_wait_s`); the GPU stays busy between briefs. Downloading weights
+  and building an engine happen before that lock (`ssh_worker.py --prepare`), so a
+  queued take gets its weights while another one generates; takes with the same
+  preparation take turns, so the same files are never downloaded twice at once
+  (`worker.prepare_s`).
 - **Live status.** While a take runs, mib keeps one line per take at the bottom
   of the terminal: elapsed time, a bar when the log shows a step count or a
   percentage, and the newest log line (downloads report GB and MB/s every few

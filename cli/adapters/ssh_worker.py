@@ -16,6 +16,11 @@ a Vast.ai instance, a box under your desk. Nothing here rents or stops one.
 --receipt FILE  like --fetch for a JSON receipt (mib's generate.output: json): after
               the run the receipt is copied back, then every file it names
               (songs[].file, beside it) is copied back next to it.
+--prepare SH  a shell snippet run in the run's folder before COMMAND, outside the
+              GPU lock: downloading weights, building an engine. A queued take
+              prepares while another one generates, so the GPU never waits for
+              it. Runs with the same snippet take turns (their own lock), so two
+              takes never download the same files at once.
 --no-lock     run without the worker's GPU lock: for quick checks (versions,
               nvidia-smi) that must not wait behind a take that is generating.
 --cache DIR   a folder on the worker that COMMAND builds once (an engine compiled
@@ -36,8 +41,8 @@ That lets mib start the next take while the last one is still coming home
 
 Last line on stderr (stdout is the remote program's, whose own MIB_* report
 mib keeps as `adapter`): MIB_WORKER {json}, the run's own timings (seconds spent
-waiting for the GPU lock, running, copying back; bytes copied back), which mib
-keeps in the record as `worker`.
+preparing, waiting for the GPU lock, running, copying back; bytes copied back),
+which mib keeps in the record as `worker`.
 
 Settings (environment):
   MIB_WORKER          ssh://user@host[:port]  (required)
@@ -47,6 +52,7 @@ Needs only the standard library and the system's ssh and scp.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import shlex
@@ -139,17 +145,20 @@ def main() -> None:
     receipt = False
     caches: list[str] = []
     lock = True
+    prepare = ""
     while opts:
         flag = opts.pop(0)
         if flag == "--no-lock":
             lock = False
             continue
-        if flag not in ("--send", "--fetch", "--receipt", "--cache") or not opts:
+        if flag not in ("--send", "--fetch", "--receipt", "--cache", "--prepare") or not opts:
             sys.exit(f"unknown or incomplete option {flag}\n\n{__doc__}")
         if flag == "--send":
             sends.append(opts.pop(0))
         elif flag == "--cache":
             caches.append(opts.pop(0))
+        elif flag == "--prepare":
+            prepare = opts.pop(0)
         else:
             fetch = opts.pop(0)
             receipt = flag == "--receipt"
@@ -186,17 +195,25 @@ def main() -> None:
     # and gave it back (.t2); the lock goes when the brace group's shell exits.
     wait = "" if not lock else ("if command -v flock >/dev/null 2>&1; then flock -n 9 || { echo 'ssh_worker: waiting for the GPU "
             "(another take is running on it)' >&2; flock 9; echo 'ssh_worker: got the GPU' >&2; }; fi;")
-    script = (f"cd {shlex.quote(work)} && date +%s.%N > .t0 && {{ {wait} date +%s.%N > .t1; "
+    # Preparing (downloads, builds) happens before the GPU lock, under a lock of
+    # its own per snippet; .tp marks when it was done.
+    prep = ""
+    if prepare:
+        key = hashlib.sha256(prepare.encode()).hexdigest()[:12]
+        prep = (f"{{ if command -v flock >/dev/null 2>&1; then flock -n 8 || {{ echo 'ssh_worker: waiting for another take "
+                f"to finish preparing' >&2; flock 8; }}; fi; {prepare}\n}} 8>/tmp/mib-prepare-{key}.lock && ")
+    script = (f"cd {shlex.quote(work)} && date +%s.%N > .t0 && {prep}date +%s.%N > .tp && {{ {wait} date +%s.%N > .t1; "
               f"{shlex.join(cmd)}; rc=$?; date +%s.%N > .t2; exit $rc; }} 9>/tmp/mib-worker.lock")
     t_run = time.monotonic()
     code = subprocess.run([*ssh, script], env=TERM_ENV).returncode
     t_ran = time.monotonic()
     report: dict = {"setup_s": round(t_run - t_start, 1), "ssh_run_s": round(t_ran - t_run, 1)}
-    marks = subprocess.run([*ssh, f"cat {shlex.quote(work)}/.t0 {shlex.quote(work)}/.t1 {shlex.quote(work)}/.t2"],
+    q = shlex.quote(work)
+    marks = subprocess.run([*ssh, f"cat {q}/.t0 {q}/.tp {q}/.t1 {q}/.t2"],
                            capture_output=True, text=True, env=TERM_ENV).stdout.split()
     try:
-        t0, t1, t2 = (float(x) for x in marks)
-        report.update(gpu_wait_s=round(t1 - t0, 1), run_s=round(t2 - t1, 1))
+        t0, tp, t1, t2 = (float(x) for x in marks)
+        report.update(prepare_s=round(tp - t0, 1), gpu_wait_s=round(t1 - tp, 1), run_s=round(t2 - t1, 1))
     except ValueError:
         pass
     back: list[Path] = []

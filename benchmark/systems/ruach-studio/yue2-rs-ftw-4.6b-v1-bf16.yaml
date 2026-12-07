@@ -60,9 +60,8 @@ generate:
   run:
     command: [python3, "{{repo}}/cli/adapters/ssh_worker.py",
       --send, "{{repo}}/cli/adapters/yue2cpp.py", --send, "{{repo}}/cli/adapters/runinfo.py",
-      --send, "{{repo}}/cli/remote/hf_fetch.py", --send, "{{repo}}/cli/remote/build_yue2cpp.sh", --cache, /opt/yue2cpp, --receipt, "{{out}}", --,
-      sh, -c, 'python3 hf_fetch.py goldhub/YuE2-RS-FTW-4.6B 32da3a2bec7c6316cdbc43b62129171420be7c43 /models/YuE2-RS-FTW-4.6B YuE2-RS-FTW-4.6B-BF16.gguf & m=$!; python3 hf_fetch.py goldhub/YuE2-VAE-RS-x3 34fffc5d08d7f0595a0ec6b9405b4e1aded70803 /models/YuE2-VAE-RS-x3 VAE-RS/YuE2-VAE-RS-x3_v1-F32.gguf & v=$!; bash build_yue2cpp.sh 1ff7c3afb53d966a07d60efc9d35991749346e0d /opt/yue2cpp; b=$?; wait $m; fm=$?; wait $v; fv=$?; [ $b -eq 0 ] && [ $fm -eq 0 ] && [ $fv -eq 0 ] && exec python3 "$@"', sh,
-      "{{repo}}/cli/adapters/yue2cpp.py", --synth, /opt/yue2cpp/yue-synth,
+      --send, "{{repo}}/cli/remote/hf_fetch.py", --send, "{{repo}}/cli/remote/build_yue2cpp.sh", --cache, /opt/yue2cpp, --receipt, "{{out}}", --prepare, 'python3 hf_fetch.py goldhub/YuE2-RS-FTW-4.6B 32da3a2bec7c6316cdbc43b62129171420be7c43 /models/YuE2-RS-FTW-4.6B YuE2-RS-FTW-4.6B-BF16.gguf & m=$!; python3 hf_fetch.py goldhub/YuE2-VAE-RS-x3 34fffc5d08d7f0595a0ec6b9405b4e1aded70803 /models/YuE2-VAE-RS-x3 VAE-RS/YuE2-VAE-RS-x3_v1-F32.gguf & v=$!; bash build_yue2cpp.sh 1ff7c3afb53d966a07d60efc9d35991749346e0d /opt/yue2cpp; b=$?; wait $m; fm=$?; wait $v; fv=$?; [ $b -eq 0 ] && [ $fm -eq 0 ] && [ $fv -eq 0 ]', --,
+      python3, "{{repo}}/cli/adapters/yue2cpp.py", --synth, /opt/yue2cpp/yue-synth,
       --model, /models/YuE2-RS-FTW-4.6B/YuE2-RS-FTW-4.6B-BF16.gguf, --vae, /models/YuE2-VAE-RS-x3/VAE-RS/YuE2-VAE-RS-x3_v1-F32.gguf,
       --prompt, "{{prompt}}", --lyrics, "{{lyrics}}", --max-duration, "{{max_duration_s}}", --seed, "{{seed}}", --batch, "{{takes}}", --output, "{{out}}"]
     output: json             # a receipt naming the batch's two songs

@@ -691,8 +691,9 @@ function keepSongs(songs: Song[], record: Record<string, any>, save: () => void,
 	for (const f of files)
 		console.log(`  ✓ ${rel(join(dir, f.name as string))} (${((f.bytes as number) / 1e6).toFixed(1)} MB)${f.extra ? ' · extra, not used in battles' : ''}`);
 	// On a GPU worker, the time on the GPU, apart from waiting for it and copying back.
-	const w = record.worker as { run_s?: number; gpu_wait_s?: number; copy_back_s?: number } | undefined;
-	const parts = w?.run_s != null ? [`${Math.round(w.run_s)}s on the GPU`, w.gpu_wait_s ? `${Math.round(w.gpu_wait_s)}s waiting for it` : '', w.copy_back_s ? `${Math.round(w.copy_back_s)}s copying back` : ''].filter(Boolean) : [];
+	const w = record.worker as { run_s?: number; prepare_s?: number; gpu_wait_s?: number; copy_back_s?: number } | undefined;
+	const sec = (v?: number) => (v && v >= 1 ? `${Math.round(v)}s` : '');
+	const parts = w?.run_s != null ? [`${Math.round(w.run_s)}s on the GPU`, sec(w.prepare_s) && `${sec(w.prepare_s)} preparing`, sec(w.gpu_wait_s) && `${sec(w.gpu_wait_s)} waiting for it`, sec(w.copy_back_s) && `${sec(w.copy_back_s)} copying back`].filter(Boolean) : [];
 	console.log(`    ${songs.length} song${songs.length > 1 ? 's' : ''} in ${parts.length ? parts.join(', ') : `${Math.round(record.duration_ms / 1000)}s`}`);
 	return files.filter((f) => f.take !== null).map((f) => f.take as number);
 }

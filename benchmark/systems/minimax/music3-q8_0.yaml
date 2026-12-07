@@ -51,9 +51,8 @@ output_policy:
 generate:
   kind: command
   run:
-    command: [python3, "{{repo}}/cli/adapters/ssh_worker.py", --send, "{{repo}}/cli/adapters/audiocpp.py", --send, "{{repo}}/cli/adapters/runinfo.py", --send, "{{repo}}/cli/remote/hf_fetch.py", --fetch, "{{out}}", --,
-      sh, -c, 'python3 hf_fetch.py audio-cpp/MiniMax-Music3-GGUF 46fe77f8bb395ccdbe797d784225f7b84866e7ce /models/MiniMax-Music3-GGUF-Q8_0 config.json config/condition_encoder.json config/language_model.json config/rvq_depth_decoder.json config/transformer.json config/vocoder.json tokenizer/tokenizer.json tokenizer/tokenizer_config.json condition_encoder.gguf vocoder.gguf language_model_q8_0.gguf rvq_depth_decoder_q8_0.gguf transformer_q8_0.gguf && exec python3 "$@"', sh,
-      "{{repo}}/cli/adapters/audiocpp.py", --family, minimax_music3, --model, /models/MiniMax-Music3-GGUF-Q8_0, --backend, cuda, --cli, /app/audiocpp_cli,
+    command: [python3, "{{repo}}/cli/adapters/ssh_worker.py", --send, "{{repo}}/cli/adapters/audiocpp.py", --send, "{{repo}}/cli/adapters/runinfo.py", --send, "{{repo}}/cli/remote/hf_fetch.py", --fetch, "{{out}}", --prepare, 'python3 hf_fetch.py audio-cpp/MiniMax-Music3-GGUF 46fe77f8bb395ccdbe797d784225f7b84866e7ce /models/MiniMax-Music3-GGUF-Q8_0 config.json config/condition_encoder.json config/language_model.json config/rvq_depth_decoder.json config/transformer.json config/vocoder.json tokenizer/tokenizer.json tokenizer/tokenizer_config.json condition_encoder.gguf vocoder.gguf language_model_q8_0.gguf rvq_depth_decoder_q8_0.gguf transformer_q8_0.gguf', --,
+      python3, "{{repo}}/cli/adapters/audiocpp.py", --family, minimax_music3, --model, /models/MiniMax-Music3-GGUF-Q8_0, --backend, cuda, --cli, /app/audiocpp_cli,
       --prompt, "{{prompt}}", --lyrics, "{{lyrics}}", --max-duration, "{{max_duration_s}}", --seed, "{{seed}}", --output, "{{out}}", --,
       --session-option, minimax_music3.language_model_gguf=language_model_q8_0.gguf,
       --session-option, minimax_music3.rvq_depth_decoder_gguf=rvq_depth_decoder_q8_0.gguf,
@@ -66,9 +65,8 @@ generate:
   by_task:
     f1-native-instrumental:   # its own instrumental switch
       run:
-        command: [python3, "{{repo}}/cli/adapters/ssh_worker.py", --send, "{{repo}}/cli/adapters/audiocpp.py", --send, "{{repo}}/cli/adapters/runinfo.py", --send, "{{repo}}/cli/remote/hf_fetch.py", --fetch, "{{out}}", --,
-          sh, -c, 'python3 hf_fetch.py audio-cpp/MiniMax-Music3-GGUF 46fe77f8bb395ccdbe797d784225f7b84866e7ce /models/MiniMax-Music3-GGUF-Q8_0 config.json config/condition_encoder.json config/language_model.json config/rvq_depth_decoder.json config/transformer.json config/vocoder.json tokenizer/tokenizer.json tokenizer/tokenizer_config.json condition_encoder.gguf vocoder.gguf language_model_q8_0.gguf rvq_depth_decoder_q8_0.gguf transformer_q8_0.gguf && exec python3 "$@"', sh,
-          "{{repo}}/cli/adapters/audiocpp.py", --family, minimax_music3, --model, /models/MiniMax-Music3-GGUF-Q8_0, --backend, cuda, --cli, /app/audiocpp_cli,
+        command: [python3, "{{repo}}/cli/adapters/ssh_worker.py", --send, "{{repo}}/cli/adapters/audiocpp.py", --send, "{{repo}}/cli/adapters/runinfo.py", --send, "{{repo}}/cli/remote/hf_fetch.py", --fetch, "{{out}}", --prepare, 'python3 hf_fetch.py audio-cpp/MiniMax-Music3-GGUF 46fe77f8bb395ccdbe797d784225f7b84866e7ce /models/MiniMax-Music3-GGUF-Q8_0 config.json config/condition_encoder.json config/language_model.json config/rvq_depth_decoder.json config/transformer.json config/vocoder.json tokenizer/tokenizer.json tokenizer/tokenizer_config.json condition_encoder.gguf vocoder.gguf language_model_q8_0.gguf rvq_depth_decoder_q8_0.gguf transformer_q8_0.gguf', --,
+          python3, "{{repo}}/cli/adapters/audiocpp.py", --family, minimax_music3, --model, /models/MiniMax-Music3-GGUF-Q8_0, --backend, cuda, --cli, /app/audiocpp_cli,
           --prompt, "{{prompt}}", --lyrics, "[instrumental]", --max-duration, "{{max_duration_s}}", --seed, "{{seed}}", --output, "{{out}}", --,
           --session-option, minimax_music3.language_model_gguf=language_model_q8_0.gguf,
           --session-option, minimax_music3.rvq_depth_decoder_gguf=rvq_depth_decoder_q8_0.gguf,
