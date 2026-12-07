@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../../../packages/schemas/brief.json
+id: mixes-0007
+title: 夜明けのドライブ (Dawn Drive)
+prompt: A city pop song with a sung lead vocal in Japanese.
+vocals: required
+language: ja
+genres:
+  - city-pop
+mix:
+  output:
+    experiment: 2026-12-f1-lyrics-to-song
+    system: ace-music/v1.1-preview
+    brief: lyrics-0007
+    take: 1
+  sha256: 60949203fb6bdc898c5921303456048c375a9ea4e3f1dcf07ef09bcebc9b554c
+license: "ACE Music terms: made on a paid plan, so MIB may publish the song and its stems"
+author: mib-editors

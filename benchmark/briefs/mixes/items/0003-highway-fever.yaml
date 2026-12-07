@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../../../packages/schemas/brief.json
+id: mixes-0003
+title: Highway Fever
+prompt: A pop rock song with a sung lead vocal in English.
+vocals: required
+language: en
+genres:
+  - pop-rock
+mix:
+  output:
+    experiment: 2026-12-f1-lyrics-to-song
+    system: ace-music/v1.1-preview
+    brief: lyrics-0003
+    take: 1
+  sha256: e25035198cbd3d2b3028e6bcb7c8afb94ca8c11513a1d38eae0b150dcd7243d9
+license: "ACE Music terms: made on a paid plan, so MIB may publish the song and its stems"
+author: mib-editors

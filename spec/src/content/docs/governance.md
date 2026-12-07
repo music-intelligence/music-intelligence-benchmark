@@ -15,7 +15,7 @@ In practice this means:
 
 - MIB runs open-weight models itself and publishes the checkpoint hash, settings, seeds and hardware, so anyone can rerun an entry.
 - A new open-weight release can enter the queue as soon as its weights are downloadable.
-- Leaderboards can be filtered to open-weight systems, and the [gap between open and proprietary frontiers](/spec/leaderboards#historical-progress) is tracked over time.
+- Open-weight systems are marked wherever a system is named (a download icon beside its name, after its variant such as BF16 or Q8_0). Leaderboards can be filtered to them, judges can ask for battles between open-weight systems only, and the [gap between open and proprietary frontiers](/spec/leaderboards#historical-progress) is tracked over time.
 - Each row shows the weight licence. "Open weights" with a non-commercial licence is labelled as such.
 
 The registry records the level of openness:

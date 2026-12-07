@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../../packages/schemas/model.json
+id: sigsep/open-unmix
+vendor: sigsep
+name: Open-Unmix
+weights: open
+capabilities: [ F5 ]
+kind: model
+url: https://github.com/sigsep/open-unmix-pytorch
+licence: MIT (code)
+description: The reference baseline for music separation, a recurrent network on spectrograms that
+  splits a mix into vocals, drums, bass and other. MIB uses it as the floor that stronger
+  separators should clearly beat.
+access: [ weights, source ]
+features:
+  local-inference:
+    status: yes
+    source: https://github.com/sigsep/open-unmix-pytorch
+  source-separation:
+    status: yes
+    source: https://github.com/sigsep/open-unmix-pytorch
+links:
+  - label: Repository and pretrained models
+    url: https://github.com/sigsep/open-unmix-pytorch
+    type: repo
+  - label: Paper (JOSS 2019)
+    url: https://joss.theoj.org/papers/10.21105/joss.01667
+    type: paper

@@ -64,7 +64,12 @@
 
 		{#if bt}
 			<div class="brief card">
-				<p class="eyebrow">The request · exactly what both systems were given</p>
+				<p class="eyebrow">{bt.brief.mix ? 'The song · both systems took the vocal out of it' : 'The request · exactly what both systems were given'}</p>
+				{#if bt.brief.mix}
+					<div class="mix">
+						<Player plain label="Song" src={bt.brief.mix.url} duration={bt.brief.mix.durationS} peaks={bt.brief.mix.peaks ?? []} />
+					</div>
+				{/if}
 				{#if bt.brief.prompt}<p class="prompt"><MusicText text={bt.brief.prompt} /></p>{/if}
 				<div class="chips">
 					{#if bt.brief.vocals}<span class="badge">Vocals: {bt.brief.vocals}</span>{/if}
@@ -242,5 +247,8 @@
 		.duel {
 			grid-template-columns: 1fr;
 		}
+	}
+	.mix {
+		margin: 10px 0 4px;
 	}
 </style>

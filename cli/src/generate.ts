@@ -185,6 +185,21 @@ function fill(template: unknown, vars: Record<string, unknown>): unknown {
 	return template;
 }
 
+/**
+ * A brief's song (tasks that work on finished audio, such as separation): the lossless
+ * file of the output it names, after checking it is the exact file the brief pinned.
+ */
+function mixFile(brief: Brief): string {
+	const m = brief.data.mix;
+	if (!m) fail(`${brief.id} has no mix`);
+	const o = m.output;
+	const path = findFile(generationDir(o.experiment), `${slug(o.system)}/${o.brief}-t${o.take}.flac`);
+	if (!path) fail(`${brief.id}: the song ${o.system} ${o.brief} t${o.take} is not in generation/${o.experiment}`);
+	const sha = sha256(readFileSync(path));
+	if (sha !== m.sha256) fail(`${brief.id}: ${path} is not the pinned song (SHA-256 ${sha.slice(0, 12)}…, expected ${m.sha256.slice(0, 12)}…)`);
+	return path;
+}
+
 /** Template variables a brief provides. */
 /**
  * What a model may receive from a brief: only the fields the task supplies
@@ -201,6 +216,7 @@ function briefVars(brief: Brief, supplied: string[]) {
 		genres: (d.genres ?? []).join(', '),
 		duration_s: d.constraints?.duration_s
 	};
+	if (supplied.includes('mix')) all.mix = mixFile(brief);
 	const vars: Record<string, unknown> = { id: brief.id };
 	for (const k of supplied) vars[k] = all[k];
 	if (supplied.includes('vocals')) vars.instrumental = d.vocals === 'none';

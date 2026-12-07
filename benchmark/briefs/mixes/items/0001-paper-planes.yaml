@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../../../packages/schemas/brief.json
+id: mixes-0001
+title: Paper Planes
+prompt: A pop song with a sung lead vocal in English.
+vocals: required
+language: en
+genres:
+  - pop
+mix:
+  output:
+    experiment: 2026-12-f1-lyrics-to-song
+    system: ace-music/v1.1-preview
+    brief: lyrics-0001
+    take: 2
+  sha256: f44ec15ab9ab18447abbf3bdac244b3eabaf3045145e1f87c2e2532c7e2f6c4e
+license: "ACE Music terms: made on a paid plan, so MIB may publish the song and its stems"
+author: mib-editors

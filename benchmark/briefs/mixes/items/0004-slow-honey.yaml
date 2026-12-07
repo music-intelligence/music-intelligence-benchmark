@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../../../packages/schemas/brief.json
+id: mixes-0004
+title: Slow Honey
+prompt: A neo soul song with a sung lead vocal in English.
+vocals: required
+language: en
+genres:
+  - neo-soul
+mix:
+  output:
+    experiment: 2026-12-f1-lyrics-to-song
+    system: ace-music/v1.1-preview
+    brief: lyrics-0004
+    take: 1
+  sha256: 69f5a5ccab8486ba4125f62175d8d18a0e083705504dde9d2a9e7de52fbdf4d1
+license: "ACE Music terms: made on a paid plan, so MIB may publish the song and its stems"
+author: mib-editors

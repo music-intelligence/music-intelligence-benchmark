@@ -1,122 +1,572 @@
 <script lang="ts">
+	// Battle preferences: a read-only summary above the battle; clicking it opens a
+	// dialog to change them, with how many battles each choice still holds for this
+	// judge. Nothing changes until Save, which deals a new battle that follows them.
 	import SettingsIcon from '~icons/iconoir/settings';
+	import XIcon from '~icons/iconoir/xmark';
+	import { Dialog } from '@ark-ui/svelte/dialog';
+	import { Portal } from '@ark-ui/svelte/portal';
+	import { RadioGroup } from '@ark-ui/svelte/radio-group';
+	import { Checkbox } from '@ark-ui/svelte/checkbox';
+	import { Combobox, createListCollection } from '@ark-ui/svelte/combobox';
+	import { Collapsible } from '@ark-ui/svelte/collapsible';
 	import { SegmentGroup } from '@ark-ui/svelte/segment-group';
-	import { DEFAULT_PREFS, PREF_GROUPS, isDefault, liveTasks, type BattlePrefs, type Category } from '#lib/battlePrefs.ts';
+	import MakerLogo from '#lib/components/MakerLogo.svelte';
+	import WeightsBadge from '#lib/components/WeightsBadge.svelte';
+	import { api } from '#lib/api.ts';
+	import { withVariant } from '#lib/api.ts';
+	import {
+		DEFAULT_PREFS,
+		WEIGHTS_LABEL,
+		liveSystems,
+		liveTasks,
+		samePrefs,
+		type BattleOptions,
+		type BattlePrefs,
+		type Category
+	} from '#lib/battlePrefs.ts';
 
 	let {
 		prefs,
 		categories = [],
 		disabled = false,
-		onchange
-	}: { prefs: BattlePrefs; categories?: Category[]; disabled?: boolean; onchange: (next: BattlePrefs) => void } = $props();
+		onsave
+	}: { prefs: BattlePrefs; categories?: Category[]; disabled?: boolean; onsave: (next: BattlePrefs) => void } = $props();
 
-	/** "all", or the one category the judge picked. */
-	const picked = $derived(liveTasks(prefs, categories)[0] ?? 'all');
-	/** Short enough for one row: "Native instrumental" → "Instrumental". */
-	const short = (title: string) => title.replace(/^Native /, '').replace(/^./, (c) => c.toUpperCase());
-	const catOptions = $derived([{ id: 'all', title: 'All', tip: 'Every category, mixed together' }, ...categories.map((c) => ({ ...c, tip: c.title }))]);
+	// The summary: only what is in effect (a category no longer live counts as All).
+	const task = $derived(liveTasks(prefs, categories)[0]);
+	const taskTitle = $derived(categories.find((c) => c.id === task)?.title);
+	const testing = $derived(liveSystems(prefs, categories));
 
-	function set(key: keyof BattlePrefs, value: unknown) {
-		if (prefs[key] !== value) onchange({ ...prefs, [key]: value } as BattlePrefs);
+	let open = $state(false);
+	let draft = $state<BattlePrefs>({ ...DEFAULT_PREFS });
+	let options = $state<BattleOptions | null>(null);
+	let loadError = $state(false);
+	let seq = 0;
+
+	function openDialog() {
+		// Start from what is in effect, so a stale saved choice doesn't linger in the form.
+		draft = { weights: prefs.weights, tasks: task ? [task] : [], systems: [...testing] };
+		options = null;
+		open = true;
+	}
+
+	// Counts for the draft, refreshed as it changes.
+	const body = $derived({
+		...(draft.weights === 'open' ? { weights: 'open' } : {}),
+		...(draft.tasks.length ? { tasks: draft.tasks } : {}),
+		...(draft.systems.length ? { systems: draft.systems.map((s) => s.id) } : {})
+	});
+	$effect(() => {
+		if (!open) return;
+		const json = body;
+		const n = ++seq;
+		const t = setTimeout(() => {
+			api<BattleOptions>('/battles/options', { method: 'POST', json })
+				.then((o) => {
+					if (n !== seq) return;
+					options = o;
+					loadError = false;
+					// Systems hidden by the weights filter can't be tested.
+					const ids = new Set(o.systems.map((s) => s.id));
+					if (draft.systems.some((s) => !ids.has(s.id))) draft.systems = draft.systems.filter((s) => ids.has(s.id));
+				})
+				.catch(() => n === seq && (loadError = true));
+		}, 120);
+		return () => clearTimeout(t);
+	});
+
+	/** Categories by benchmark: "F1 Music generation", "F5 Source separation". */
+	const families = $derived.by(() => {
+		const by = new Map<string, { code: string; title: string; cats: BattleOptions['categories'] }>();
+		for (const c of options?.categories ?? []) {
+			const f = by.get(c.family) ?? { code: c.family, title: c.familyTitle, cats: [] };
+			f.cats.push(c);
+			by.set(c.family, f);
+		}
+		return [...by.values()];
+	});
+	const allPairs = $derived((options?.categories ?? []).filter((c) => c.open).reduce((n, c) => n + c.pairs, 0));
+	const draftTask = $derived(draft.tasks[0] ?? 'all');
+	const changed = $derived(!samePrefs(draft, { weights: prefs.weights, tasks: task ? [task] : [], systems: testing }));
+
+	const fmt = (n: number) => n.toLocaleString('en');
+	const battles = (n: number) => `${fmt(n)} ${n === 1 ? 'battle' : 'battles'}`;
+
+	function pickTask(id: string) {
+		const tasks = id === 'all' ? [] : [id];
+		if (tasks.join() !== draft.tasks.join()) {
+			draft = { ...draft, tasks, systems: [] };
+			query = '';
+		}
+	}
+	function toggleSystem(s: BattleOptions['systems'][number], on: boolean) {
+		const rest = draft.systems.filter((x) => x.id !== s.id);
+		draft = { ...draft, systems: on ? [...rest, { id: s.id, name: s.name, variant: s.variant }] : rest };
+	}
+	// Find a system to test: a search over the category's systems not yet picked.
+	type Sys = BattleOptions['systems'][number];
+	let query = $state('');
+	const fold = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+	const matches = $derived.by(() => {
+		const q = fold(query.trim());
+		return (options?.systems ?? []).filter((s) => !draft.systems.some((x) => x.id === s.id) && (!q || fold(withVariant(s.name, s.variant)).includes(q)));
+	});
+	const collection = $derived(createListCollection<Sys>({ items: matches, itemToValue: (s) => s.id, itemToString: (s) => withVariant(s.name, s.variant) }));
+	const sysById = $derived(new Map((options?.systems ?? []).map((s) => [s.id, s])));
+	let listOpen = $state(false);
+
+	function save() {
+		open = false;
+		onsave({ ...draft, systems: [...draft.systems] });
 	}
 </script>
 
-<section class="prefs" aria-label="Battle preferences">
-	<span class="head" title="Battle preferences"><SettingsIcon aria-hidden="true" /><span class="sr-only">Battle preferences</span></span>
-	<div class="groups">
-		{#if categories.length > 1}
-			<div class="group">
-				<span class="label" id="pref-tasks">Category</span>
-				<SegmentGroup.Root
-					class="seg cats"
-					orientation="horizontal"
-					value={picked}
-					{disabled}
-					aria-labelledby="pref-tasks"
-					onValueChange={(d) => d.value && d.value !== picked && onchange({ ...prefs, tasks: d.value === 'all' ? [] : [d.value] })}
-				>
-					{#each catOptions as c (c.id)}
-						<SegmentGroup.Item value={c.id} title={c.tip}>
-							<SegmentGroup.ItemText>{short(c.title)}</SegmentGroup.ItemText>
-							<SegmentGroup.ItemHiddenInput />
-						</SegmentGroup.Item>
-					{/each}
-				</SegmentGroup.Root>
-			</div>
+<Dialog.Root {open} onOpenChange={(d) => (d.open ? openDialog() : (open = false))} lazyMount unmountOnExit>
+	<Dialog.Trigger class="prefs-bar" {disabled} aria-label="Battle preferences: change which battles you get">
+		<SettingsIcon class="gear" aria-hidden="true" />
+		<span class="item"><span class="k">Category</span><span class="v">{taskTitle ?? 'All, mixed'}</span></span>
+		<span class="item"><span class="k">Systems</span><span class="v">{WEIGHTS_LABEL[prefs.weights]}</span></span>
+		{#if testing.length}
+			<span class="item testing">
+				<span class="k">Testing</span>
+				<span class="v">{testing.map((s) => withVariant(s.name, s.variant)).join(', ')}</span>
+			</span>
 		{/if}
-		{#each PREF_GROUPS as g (g.key)}
-			<div class="group">
-				<span class="label" id="pref-{g.key}">{g.label}</span>
-				<SegmentGroup.Root
-					class="seg"
-					orientation="horizontal"
-					value={String(prefs[g.key])}
-					{disabled}
-					aria-labelledby="pref-{g.key}"
-					onValueChange={(d) => {
-						const o = g.options.find((x) => String(x.value) === d.value);
-						if (o) set(g.key, o.value);
-					}}
-				>
-					{#each g.options as o (o.value)}
-						<SegmentGroup.Item value={String(o.value)} title={o.title}>
-							<SegmentGroup.ItemText>{o.label}</SegmentGroup.ItemText>
-							<SegmentGroup.ItemHiddenInput />
-						</SegmentGroup.Item>
-					{/each}
-				</SegmentGroup.Root>
-			</div>
-		{/each}
-		{#if !isDefault(prefs, categories)}
-			<button class="reset" {disabled} onclick={() => onchange({ ...DEFAULT_PREFS })}>Reset</button>
-		{/if}
-	</div>
-</section>
+		<span class="edit">Change</span>
+	</Dialog.Trigger>
+	<Portal>
+		<Dialog.Backdrop class="bp-backdrop" />
+		<Dialog.Positioner>
+			<Dialog.Content class="bp-dialog">
+				<div class="bp-head">
+					<Dialog.Title class="bp-title">Battle preferences</Dialog.Title>
+					<Dialog.CloseTrigger class="bp-close" aria-label="Close"><XIcon aria-hidden="true" /></Dialog.CloseTrigger>
+				</div>
+				<Dialog.Description class="bp-desc">Choose which battles you get. Counts are the battles still waiting for you. Kept in this browser.</Dialog.Description>
+
+				<div class="bp-body">
+					<section>
+						<h3 id="bp-cat">Category</h3>
+						<RadioGroup.Root class="bp-cats" value={draftTask} aria-labelledby="bp-cat" onValueChange={(d) => d.value && pickTask(d.value)}>
+							<RadioGroup.Item class="bp-row" value="all">
+								<RadioGroup.ItemControl />
+								<RadioGroup.ItemText class="bp-name">All categories, mixed</RadioGroup.ItemText>
+								<span class="bp-count">{options ? battles(allPairs) : '…'}</span>
+								<RadioGroup.ItemHiddenInput />
+							</RadioGroup.Item>
+							{#each families as f (f.code)}
+								<p class="bp-family"><span class="code">{f.code}</span>{f.title}</p>
+								{#each f.cats as c (c.id)}
+									<RadioGroup.Item class="bp-row" value={c.id} disabled={!c.open}>
+										<RadioGroup.ItemControl />
+										<RadioGroup.ItemText class="bp-name">{c.title}</RadioGroup.ItemText>
+										<span class="bp-count">{c.open ? battles(c.pairs) : 'Not open yet'}</span>
+										<RadioGroup.ItemHiddenInput />
+									</RadioGroup.Item>
+								{/each}
+							{/each}
+						</RadioGroup.Root>
+					</section>
+
+					<section>
+						<h3 id="bp-weights">Systems</h3>
+						<SegmentGroup.Root
+							class="bp-seg"
+							orientation="horizontal"
+							value={draft.weights}
+							aria-labelledby="bp-weights"
+							onValueChange={(d) => (d.value === 'all' || d.value === 'open') && (draft = { ...draft, weights: d.value })}
+						>
+							<SegmentGroup.Item value="all" title="Battles between any systems in the benchmark">
+								<SegmentGroup.ItemText>All</SegmentGroup.ItemText><SegmentGroup.ItemHiddenInput />
+							</SegmentGroup.Item>
+							<SegmentGroup.Item value="open" title="Only battles where both systems have open weights">
+								<SegmentGroup.ItemText>Open weights only</SegmentGroup.ItemText><SegmentGroup.ItemHiddenInput />
+							</SegmentGroup.Item>
+						</SegmentGroup.Root>
+					</section>
+
+					<section>
+						<h3>Test specific systems</h3>
+						{#if !draft.tasks.length}
+							<p class="bp-hint">Pick one category to test specific systems in it.</p>
+						{:else}
+							<p class="bp-hint">Each battle puts one of the systems you pick against any other in the pool. Pick none for no focus.</p>
+							{#if draft.systems.length}
+								<ul class="bp-picked" aria-label="Systems under test">
+									{#each draft.systems as p (p.id)}
+										{@const s = sysById.get(p.id)}
+										<li>
+											<button type="button" class="bp-chip" onclick={() => s && toggleSystem(s, false)} aria-label="Stop testing {withVariant(p.name, p.variant)}" title="Remove">
+												{#if s}<MakerLogo logo={s.logo} name={s.name} size={16} />{/if}
+												{withVariant(p.name, p.variant)}
+												{#if s}<span class="bp-count">{fmt(s.pairs)}</span>{/if}
+												<XIcon aria-hidden="true" />
+											</button>
+										</li>
+									{/each}
+								</ul>
+							{/if}
+							<Combobox.Root
+								{collection}
+								bind:inputValue={query}
+								value={[]}
+								openOnClick
+								inputBehavior="autohighlight"
+								selectionBehavior="clear"
+								positioning={{ sameWidth: true }}
+								onValueChange={(d) => {
+									const s = d.value[0] && sysById.get(d.value[0]);
+									if (s) toggleSystem(s, true);
+								}}
+							>
+								<Combobox.Label class="visually-hidden">Find a system to test</Combobox.Label>
+								<Combobox.Control>
+									<Combobox.Input class="bp-find" placeholder={draft.systems.length ? 'Add another system…' : 'Find a system to test…'} />
+								</Combobox.Control>
+								<Portal>
+									<Combobox.Positioner>
+										<Combobox.Content class="bp-options">
+											{#each matches as s (s.id)}
+												<Combobox.Item item={s}>
+													<MakerLogo logo={s.logo} name={s.name} size={18} />
+													<Combobox.ItemText class="bp-opt-name">{s.name}</Combobox.ItemText>
+													<WeightsBadge weights={s.weights === 'open' ? 'open' : 'closed'} variant={s.variant} />
+													<span class="bp-count">{battles(s.pairs)}</span>
+												</Combobox.Item>
+											{:else}
+												<Combobox.Empty>{options ? (query ? `Nothing matches “${query}”.` : 'Every system is picked.') : 'Loading…'}</Combobox.Empty>
+											{/each}
+										</Combobox.Content>
+									</Combobox.Positioner>
+								</Portal>
+							</Combobox.Root>
+
+							<!-- The whole list, to browse instead of search: closed unless asked for. -->
+							<Collapsible.Root open={listOpen} onOpenChange={(d) => (listOpen = d.open)}>
+								<Collapsible.Trigger class="bp-more">{listOpen ? 'Hide the list' : `Browse all ${options?.systems.length ?? ''} systems`}</Collapsible.Trigger>
+								<Collapsible.Content>
+									<ul class="bp-systems">
+										{#each options?.systems ?? [] as s (s.id)}
+											<li>
+												<Checkbox.Root class="bp-row" checked={draft.systems.some((x) => x.id === s.id)} onCheckedChange={(d) => toggleSystem(s, d.checked === true)}>
+													<Checkbox.Control>
+														<Checkbox.Indicator>
+															<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+														</Checkbox.Indicator>
+													</Checkbox.Control>
+													<Checkbox.Label class="bp-name bp-sys"><MakerLogo logo={s.logo} name={s.name} size={18} />{s.name}<WeightsBadge weights={s.weights === 'open' ? 'open' : 'closed'} variant={s.variant} /></Checkbox.Label>
+													<span class="bp-count">{battles(s.pairs)}</span>
+													<Checkbox.HiddenInput />
+												</Checkbox.Root>
+											</li>
+										{/each}
+									</ul>
+								</Collapsible.Content>
+							</Collapsible.Root>
+						{/if}
+					</section>
+				</div>
+
+				<div class="bp-foot">
+					<span class="bp-total" aria-live="polite">
+						{#if loadError}Couldn't count the battles.{:else if options}{battles(options.pairs)} match{:else}Counting…{/if}
+					</span>
+					{#if draft.weights !== 'all' || draft.tasks.length}
+						<button class="bp-reset" onclick={() => (draft = { ...DEFAULT_PREFS })}>Reset</button>
+					{/if}
+					<Dialog.CloseTrigger class="btn">Cancel</Dialog.CloseTrigger>
+					<button class="btn btn-signal" disabled={!changed || options?.pairs === 0} onclick={save}>Save and start a battle</button>
+				</div>
+			</Dialog.Content>
+		</Dialog.Positioner>
+	</Portal>
+</Dialog.Root>
 
 <style>
-	.prefs {
+	/* The read-only summary: one row, the whole of it opens the dialog. */
+	:global(.prefs-bar) {
 		display: flex;
 		align-items: center;
-		gap: 6px 14px;
+		gap: 6px 18px;
 		flex-wrap: wrap;
-		padding: 5px 8px 5px 12px;
-		margin: 0 0 22px;
+		width: 100%;
+		padding: 8px 10px 8px 14px;
+		margin: 0 0 40px;
 		border: 1px solid var(--line);
 		border-radius: 999px;
 		background: var(--surface);
-		font-size: 0.8rem;
+		color: var(--ink);
+		font: inherit;
+		font-size: 0.82rem;
+		text-align: left;
+		cursor: pointer;
 	}
-	.head {
-		display: flex;
-		color: var(--muted);
+	:global(.prefs-bar:hover:not(:disabled)) {
+		border-color: var(--line-strong);
 	}
-	.head :global(svg) {
+	:global(.prefs-bar:hover:not(:disabled) .edit) {
+		background: var(--surface-2);
+		color: var(--ink);
+	}
+	:global(.prefs-bar:focus-visible) {
+		outline: 2px solid var(--signal);
+		outline-offset: 2px;
+	}
+	:global(.prefs-bar:disabled) {
+		cursor: default;
+		opacity: 0.7;
+	}
+	:global(.prefs-bar .gear) {
 		width: 16px;
 		height: 16px;
+		color: var(--muted);
+		flex: none;
 	}
-	.sr-only {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
+	.item {
+		display: inline-flex;
+		gap: 6px;
+		min-width: 0;
 	}
-	.groups {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 6px 16px;
-		flex: 1;
-	}
-	.group {
-		display: flex;
-		align-items: center;
-		gap: 7px;
-	}
-	.label {
+	.k {
 		color: var(--muted);
 	}
-	.group :global(.seg) {
+	.v {
+		font-weight: 500;
+	}
+	.testing .v {
+		color: var(--signal);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.edit {
+		margin-left: auto;
+		padding: 3px 12px;
+		border: 1px solid var(--line);
+		border-radius: 999px;
+		color: var(--ink-2);
+	}
+	@media (max-width: 560px) {
+		:global(.prefs-bar) {
+			border-radius: 14px;
+			gap: 4px 12px;
+			margin-bottom: 28px;
+		}
+		.k {
+			display: none;
+		}
+	}
+
+	:global(.bp-backdrop) {
+		position: fixed;
+		inset: 0;
+		z-index: 50;
+		background: color-mix(in srgb, var(--bg) 60%, transparent);
+		backdrop-filter: blur(3px);
+	}
+	:global(.bp-dialog) {
+		position: fixed;
+		z-index: 51;
+		left: 50%;
+		top: 50%;
+		translate: -50% -50%;
+		width: min(560px, calc(100vw - 24px));
+		max-height: calc(100dvh - 24px);
+		display: flex;
+		flex-direction: column;
+		padding: 20px 22px 16px;
+		border: 1px solid var(--line-strong);
+		border-radius: 18px;
+		background: var(--surface);
+		box-shadow: 0 24px 64px -16px rgba(0, 0, 0, 0.5);
+		outline: none;
+	}
+	:global(.bp-dialog .bp-head) {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+	}
+	:global(.bp-dialog .bp-title) {
+		margin: 0;
+		font-size: 1.15rem;
+	}
+	:global(.bp-dialog .bp-close) {
+		display: inline-grid;
+		place-items: center;
+		width: 32px;
+		height: 32px;
+		border: 0;
+		border-radius: 999px;
+		background: transparent;
+		color: var(--muted);
+		cursor: pointer;
+	}
+	:global(.bp-dialog .bp-close:hover) {
+		background: var(--surface-2);
+		color: var(--ink);
+	}
+	:global(.bp-dialog .bp-desc) {
+		margin: 4px 0 10px;
+		color: var(--muted);
+		font-size: 0.86rem;
+	}
+	.bp-body {
+		overflow: auto;
+		margin: 0 -22px;
+		padding: 0 22px;
+	}
+	section {
+		padding: 12px 0;
+		border-top: 1px solid var(--line);
+	}
+	h3 {
+		margin: 0 0 8px;
+		font-size: 0.78rem;
+		font-family: var(--mono);
+		font-weight: 500;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--muted);
+	}
+	.bp-family {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		margin: 10px 0 2px;
+		font-size: 0.8rem;
+		color: var(--ink-2);
+	}
+	/* One row per choice: control, name, count on the right. */
+	:global(.bp-dialog .bp-row) {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		width: 100%;
+		padding: 6px 8px;
+		margin-inline: -8px;
+		border-radius: 8px;
+		cursor: pointer;
+		font-size: 0.9rem;
+	}
+	:global(.bp-dialog .bp-row[data-hover]:not([data-disabled])) {
+		background: var(--surface-2);
+	}
+	:global(.bp-dialog .bp-row[data-disabled]) {
+		cursor: default;
+		opacity: 0.5;
+	}
+	:global(.bp-dialog .bp-name) {
+		flex: 1;
+		min-width: 0;
+	}
+	:global(.bp-dialog .bp-sys) {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		flex-wrap: wrap;
+	}
+	.bp-count {
+		font-family: var(--mono);
+		font-size: 0.75rem;
+		color: var(--muted);
+		white-space: nowrap;
+	}
+	/* Radio dots, in the site's checkbox style. */
+	:global(.bp-dialog [data-scope='radio-group'][data-part='item-control']) {
+		flex: none;
+		width: 16px;
+		height: 16px;
+		border: 1.5px solid var(--line-strong);
+		border-radius: 999px;
+	}
+	:global(.bp-dialog [data-scope='radio-group'][data-part='item-control'][data-state='checked']) {
+		border: 5px solid var(--signal);
+	}
+	:global(.bp-dialog [data-scope='radio-group'][data-part='item'][data-focus-visible] [data-part='item-control']) {
+		outline: 2px solid var(--signal);
+		outline-offset: 2px;
+	}
+	.bp-systems {
+		list-style: none;
+		margin: 6px 0 0;
+		padding: 0;
+	}
+	.bp-picked {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+		list-style: none;
+		margin: 10px 0 0;
+		padding: 0;
+	}
+	.bp-chip {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		padding: 4px 8px 4px 6px;
+		border: 1px solid var(--signal);
+		border-radius: 999px;
+		background: color-mix(in srgb, var(--signal) 14%, var(--surface));
+		color: var(--ink);
+		font: inherit;
+		font-size: 0.84rem;
+		cursor: pointer;
+	}
+	.bp-chip :global(svg) {
+		width: 14px;
+		height: 14px;
+		color: var(--muted);
+	}
+	.bp-chip:hover :global(svg) {
+		color: var(--ink);
+	}
+	:global(.bp-dialog [data-scope='combobox'][data-part='root']) {
+		margin-top: 10px;
+	}
+	:global(.bp-dialog .bp-find) {
+		padding: 8px 12px;
+		font-size: 0.9rem;
+	}
+	/* Above the dialog (51): the list is portalled to the page. */
+	:global(.bp-options) {
+		z-index: 60 !important;
+		max-height: 300px;
+	}
+	:global(.bp-options [data-part='item']) {
+		font-size: 0.88rem;
+	}
+	:global(.bp-options .bp-opt-name) {
+		flex: 0 1 auto;
+	}
+	:global(.bp-options .bp-count) {
+		margin-left: auto;
+		font-family: var(--mono);
+		font-size: 0.75rem;
+		color: var(--muted);
+		white-space: nowrap;
+	}
+	:global(.bp-dialog .bp-more) {
+		margin-top: 8px;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		color: var(--muted);
+		font: inherit;
+		font-size: 0.84rem;
+		text-decoration: underline;
+		cursor: pointer;
+	}
+	:global(.bp-dialog .bp-more:hover) {
+		color: var(--ink);
+	}
+	.bp-hint {
+		margin: 0;
+		font-size: 0.84rem;
+		color: var(--muted);
+	}
+	:global(.bp-dialog .bp-seg) {
 		display: inline-flex;
 		gap: 2px;
 		padding: 2px;
@@ -124,60 +574,42 @@
 		border-radius: 999px;
 		background: var(--bg);
 	}
-	.group :global([data-part='item']) {
+	:global(.bp-dialog .bp-seg [data-part='item']) {
 		color: var(--ink-2);
-		font-size: 0.8rem;
-		padding: 2px 10px;
+		font-size: 0.84rem;
+		padding: 3px 12px;
 		border-radius: 999px;
 		cursor: pointer;
 	}
-	.group :global([data-part='item'][data-hover]:not([data-state='checked']):not([data-disabled])) {
-		background: var(--surface-2);
-	}
-	.group :global([data-part='item'][data-state='checked']) {
+	:global(.bp-dialog .bp-seg [data-part='item'][data-state='checked']) {
 		background: var(--ink);
 		color: var(--bg);
 		font-weight: 600;
 	}
-	.group :global([data-part='item'][data-focus-visible]) {
-		outline: 2px solid var(--signal);
-		outline-offset: 1px;
+	.bp-foot {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		flex-wrap: wrap;
+		padding-top: 14px;
+		border-top: 1px solid var(--line);
 	}
-	.group :global([data-part='item'][data-disabled]) {
-		cursor: default;
+	.bp-total {
+		margin-right: auto;
+		font-family: var(--mono);
+		font-size: 0.8rem;
+		color: var(--ink-2);
 	}
-	.group :global(.cats) {
-		white-space: nowrap;
-	}
-	@media (max-width: 560px) {
-		.prefs {
-			border-radius: 14px;
-			gap: 6px 10px;
-		}
-		/* The controls speak for themselves; the labels still name them for screen readers. */
-		.label,
-		.head {
-			display: none;
-		}
-		.groups {
-			gap: 6px;
-		}
-		.group :global([data-part='item']) {
-			padding: 2px 8px;
-		}
-	}
-	.reset {
-		margin-left: auto;
+	.bp-reset {
 		border: 0;
 		background: transparent;
 		color: var(--muted);
 		font: inherit;
-		font-size: 0.8rem;
+		font-size: 0.84rem;
 		text-decoration: underline;
 		cursor: pointer;
-		padding: 4px;
 	}
-	.reset:hover {
+	.bp-reset:hover {
 		color: var(--ink);
 	}
 </style>

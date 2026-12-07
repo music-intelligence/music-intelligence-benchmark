@@ -386,7 +386,16 @@ export interface Battle {
 	/** Task title (e.g. Lyrics-to-song) and its benchmark's slug, for the leaderboard link. */
 	task: string;
 	familySlug: string;
-	brief: { title?: string; prompt?: string; lyrics?: string; language?: string; vocals?: string; genres?: string[] };
+	brief: {
+		title?: string;
+		prompt?: string;
+		lyrics?: string;
+		language?: string;
+		vocals?: string;
+		genres?: string[];
+		/** Tasks on finished audio (separation): the song both sides were made from, to play beside them. */
+		mix?: { url: string; durationS: number; peaks?: number[] };
+	};
 	a: { url: string; durationS: number; peaks?: number[] };
 	b: { url: string; durationS: number; peaks?: number[] };
 	protocol: {

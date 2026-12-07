@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../../packages/schemas/model.json
+id: viperx/bs-roformer-1297
+vendor: viperx
+name: BS-RoFormer Viperx 1297
+weights: open
+capabilities: [ F5 ]
+kind: model
+url: https://github.com/nomadkaraoke/python-audio-separator
+description: A community checkpoint of ByteDance's BS-RoFormer architecture, trained by viperx
+  to separate vocals from accompaniment. It scores an SDR of 12.97 on vocals and is the default
+  model of audio-separator.
+access: [ weights ]
+series: BS-RoFormer
+features:
+  local-inference:
+    status: yes
+    source: https://github.com/nomadkaraoke/python-audio-separator
+  source-separation:
+    status: yes
+    source: https://github.com/nomadkaraoke/python-audio-separator
+links:
+  - label: Architecture paper (ByteDance)
+    url: https://arxiv.org/abs/2309.02612
+    type: paper
+  - label: audio-separator, which distributes the checkpoint
+    url: https://github.com/nomadkaraoke/python-audio-separator
+    type: repo

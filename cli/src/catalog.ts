@@ -1,6 +1,6 @@
 // validate / sync / release: the declarative benchmark.
-import { writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { type Benchmark, type Data, load, strip } from './declarations.ts';
 import { db, fail, rel } from './env.ts';
 
@@ -152,6 +152,7 @@ export function release(poolId: string) {
 		'items:',
 		...[...pool.items.values()].sort((a, b) => a.id.localeCompare(b.id)).map((br) => `  - { id: ${br.id}, sha256: ${br.sha256} }`)
 	];
+	mkdirSync(dirname(path), { recursive: true }); // a new pool has no releases folder yet
 	writeFileSync(path, lines.join('\n') + '\n');
 	console.log(`released ${poolId}@${version} with ${pool.items.size} briefs → ${rel(path)}`);
 }

@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../../packages/schemas/task.json
+# Vocal separation (spec: source separation, two-stem track): each system takes
+# the lead and backing vocals out of a finished song. Listeners compare two
+# systems' vocals from the same song and can play the song itself. The songs
+# have no original stems, so there is no SDR score: this is judged by ear.
+id: f5-vocals
+family: F5
+title: Vocal separation
+capability: separate_vocals
+protocol: ab-stem
+exercises: [source-separation]
+inputs:
+  brief: mixes@v1
+  supplied: [mix]
+audio:
+  loudness_lufs: -16        # every stem at the same loudness, so the louder one does not win
+  peak_dbfs: -1
+  excerpt: full_song

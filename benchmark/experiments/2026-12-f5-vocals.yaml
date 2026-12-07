@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=../../packages/schemas/experiment.json
+# Vocal separation pilot: ten ACE Music songs from F1 (mixes@v1), each split by
+# every system; listeners compare two vocals from the same song. Open separators
+# run locally on the Mac first; hosted services (LALAL.AI, MVSEP) join once their
+# adapters and costs are agreed. Draft until every system has its stems.
+id: 2026-12-f5-vocals
+task: f5-vocals
+status: draft
+systems:
+  - viperx/bs-roformer-1297                    # local, audio-separator
+  - kimberley-jensen/mel-band-roformer-vocals  # local, audio-separator
+  - meta/htdemucs-ft                           # local, audio-separator
+  - sigsep/open-unmix-umxhq                    # local, openunmix: the floor
+outputs_per_brief: 1       # separation is deterministic: one stem per song
+selection: all

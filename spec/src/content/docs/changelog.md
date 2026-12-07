@@ -7,6 +7,31 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.82 · 7 December 2026
+
+**Website**
+- Battle preferences work differently. Above a battle they are now a read-only summary (category, which systems, and any systems under test); clicking it opens a dialog to change them, and nothing changes until **Save and start a battle**, which deals a new battle that follows them. The dialog shows how many battles each choice still holds for you: each category, each system, and the whole choice. Categories are grouped by benchmark, and those being prepared, such as vocal separation, are listed but cannot be picked yet.
+- New in battle preferences: **test specific systems**. In one category, search for one or more systems (or browse the full list); every battle then puts one of them against any other system in that category's pool, to hear a particular model more often.
+- On a battle, only New battle and Skip pair are buttons; Leaderboard and Rules are links in the line above the question.
+- The homepage numbers show **Takes in the pool**, every take imported for listening across all benchmarks, in place of the open-weights count.
+- The [Models](https://musicintelligence.xyz/models) page opens with a clearer title, "The music AI catalog", a line of counts (entries, makers, open weights, rated in blind battles), and a category picker set out as one labelled row per area.
+- The end of the [Benchmarks](https://musicintelligence.xyz/benchmarks) page is now "Coming next": the benchmarks not yet open, by roadmap phase, each with what it covers and when it opens.
+- In the footer, every link that leaves the site (Specification, Openness, Licence, Source, Discord) is marked with an arrow, after the links within it.
+
+**Benchmark**
+- Vocal separation (F5) is being prepared, as a draft not yet open for voting. Its pool is ten songs from the lyrics-to-song benchmark made with ACE Music v1 and v1.1 preview on a paid plan, so MIB may publish them and their stems. Four open separators take the vocal out of each: BS-RoFormer (viperx), Mel-Band RoFormer (Kimberley Jensen), HTDemucs fine-tuned (Meta) and Open-Unmix UMX-HQ (sigsep). Battles will play the song first, then ask which vocal is cleaner and more usable on its own, with the reasons bleed, artefacts, voice quality, and breaths and tails.
+- A brief can now supply a song to work on: it names an imported take and the SHA-256 of its lossless file, which is checked before every run.
+
+**Generation**
+- `mib release` works for a pool that has no releases yet.
+
+**Specification**
+- [Arena](/spec/arena#battle-preferences): battle preferences, what each choice does, and that they change only which pairs are dealt, never how a vote counts.
+- [Source separation](/spec/separation#first-pilot-vocals): the first pilot, vocals from ten generated songs with four open separators, judged by preference only because generated songs have no true stems.
+- [Statistical design](/spec/evaluation): a brief that supplies existing audio names it by hash, checked before every run, and voters hear the same audio.
+- [Governance](/spec/governance): how open-weight systems are marked (from v0.81) and that battles can be limited to them.
+- [Systems & access](/spec/systems-and-access): links the Inference page (from v0.80) and says what it measures.
+
 ## v0.81 · 7 December 2026
 
 **Website**

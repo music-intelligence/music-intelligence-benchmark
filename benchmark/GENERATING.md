@@ -527,6 +527,36 @@ MIB_WORKER=ssh://root@sshN.vast.ai:PORT ./mib brief generate --all --model minim
 MIB_WORKER=ssh://root@sshN.vast.ai:PORT ./mib brief generate --all --model ruach-studio/yue2-rs-ftw-4.6b-v1-bf16 --experiment 2026-12-f1-lyrics-to-song
 ```
 
+### Separating vocals (F5: BS-RoFormer, Mel-Band RoFormer, HTDemucs, Open-Unmix)
+
+Separation tasks give each system a finished song instead of a text brief. The
+`mixes` pool names, for each song, an output already imported into MIB (its
+experiment, system, brief and take) and pins the SHA-256 of its lossless file.
+`{{mix}}` in a command is the path to that FLAC in `generation/`; mib checks the
+hash before every run, so a separator never gets a different file. The song must
+have been generated on this machine (or copied into `generation/`) first.
+
+The four open separators run on the Mac from one virtual environment in
+`$SEPARATOR_DIR` (default `/Volumes/RemiqoraData/separation`):
+
+```bash
+mkdir -p "$SEPARATOR_DIR" && cd "$SEPARATOR_DIR"
+python3 -m venv .venv
+.venv/bin/pip install "audio-separator[cpu]" openunmix audioread   # audio-separator 0.49 imports audioread without requiring it
+.venv/bin/audio-separator --env_info   # should report Apple Silicon MPS/CoreML
+```
+
+On Apple Silicon audio-separator wants PyTorch 2.13 or newer (and below 3).
+Checkpoints download on first use: audio-separator's into `models/` in that
+folder, Open-Unmix's into the PyTorch hub cache. `cli/adapters/separate.py` runs
+either tool, keeps only the vocal stem as FLAC (no normalising, trimming or fades)
+and reports the checkpoint's SHA-256. One take per song: separation is
+deterministic.
+
+```bash
+./mib brief generate --all --model viperx/bs-roformer-1297 --experiment 2026-12-f5-vocals
+```
+
 ### By hand
 
 For every other system and each brief, generate `outputs_per_brief` takes **with the

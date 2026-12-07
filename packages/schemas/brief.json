@@ -108,6 +108,46 @@
       "required": [
         "url"
       ]
+    },
+    "mix": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "For tasks that work on finished audio (separation): the song itself, as an output already imported into MIB, pinned by the SHA-256 of its lossless file.",
+      "properties": {
+        "output": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "experiment": {
+              "type": "string"
+            },
+            "system": {
+              "type": "string"
+            },
+            "brief": {
+              "type": "string"
+            },
+            "take": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "experiment",
+            "system",
+            "brief",
+            "take"
+          ]
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "output",
+        "sha256"
+      ]
     }
   },
   "required": [

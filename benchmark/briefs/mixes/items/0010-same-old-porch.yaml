@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../../../packages/schemas/brief.json
+id: mixes-0010
+title: Same Old Porch
+prompt: A traditional country song with a sung lead vocal in English.
+vocals: required
+language: en
+genres:
+  - traditional-country
+mix:
+  output:
+    experiment: 2026-12-f1-lyrics-to-song
+    system: ace-music/v1.1-preview
+    brief: lyrics-0010
+    take: 1
+  sha256: ea0d15bce452cb4d7eb654357570a777213aeea1a513f613dcf82dcc9f8e9313
+license: "ACE Music terms: made on a paid plan, so MIB may publish the song and its stems"
+author: mib-editors

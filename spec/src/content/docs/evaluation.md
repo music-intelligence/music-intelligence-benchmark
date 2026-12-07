@@ -69,7 +69,7 @@ Every published result must be traceable to a **versioned task, system configura
 - Model-specific adapters are allowed but documented and versioned.
 - Fixed budget policy: the number of attempts and any selection rule are declared before generation.
 - **No cherry-picking.** Outputs are sampled according to the declared policy, never chosen by hand. Demo songs a developer selected, with undisclosed candidates and settings, are never ranked; they can only be cited as developer-reported claims.
-- Every system receives exactly the brief fields the task supplies, and voters see the same request.
+- Every system receives exactly the brief fields the task supplies, and voters see the same request. Where a task works on existing audio (a song to separate, a track to edit), the brief names that audio and its SHA-256, the hash is checked before every run, and voters hear the same audio.
 - Systems that need extra inputs (a score, a reference track) compete in a separate track, rather than gaining a silent advantage in a text-only test.
 - **Song length.** A system that decides its own length and ending is never told one. A system that cannot (it needs a duration, like Stable Audio 3) is told the task's single requested length, the same for every such system, and the leaderboard marks it *fixed length*. Choosing a fitting length and ending is part of what listeners judge, so the mark stays visible.
 

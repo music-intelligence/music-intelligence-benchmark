@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../../../packages/schemas/brief.json
+id: mixes-0009
+title: Bailando en la Azotea
+prompt: A reggaetón song with a sung lead vocal in Spanish.
+vocals: required
+language: es
+genres:
+  - reggaet-n
+mix:
+  output:
+    experiment: 2026-12-f1-lyrics-to-song
+    system: ace-music/v1.1-preview
+    brief: lyrics-0009
+    take: 2
+  sha256: 358364e6f24d5ef755ed12684e76a045cbfbddb7c8c7ae2c8da2994a19c66795
+license: "ACE Music terms: made on a paid plan, so MIB may publish the song and its stems"
+author: mib-editors

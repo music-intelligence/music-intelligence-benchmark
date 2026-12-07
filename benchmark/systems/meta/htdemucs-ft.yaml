@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=../../../packages/schemas/system.json
+id: meta/htdemucs-ft
+name: HTDemucs (fine-tuned)
+model: meta/demucs
+variant: htdemucs_ft
+provider: Meta
+weights: open
+url: https://github.com/facebookresearch/demucs
+access: local inference
+description: >-
+  Meta's Hybrid Transformer Demucs, fine-tuned per source (htdemucs_ft), run with audio-separator on the Mac; only its vocal stem is kept.
+configurations:
+  - id: default
+    description: the checkpoint's own settings in its tool, vocals only, no post-processing.
+output_policy:
+  policy: all              # one take per song: separation is deterministic
+# The separation tools live in $SEPARATOR_DIR, a venv (.venv) with audio-separator
+# and openunmix; see GENERATING.md. cli/adapters/separate.py writes only the vocal
+# stem as FLAC and reports the checkpoint's SHA-256. One song at a time.
+generate:
+  kind: command
+  run:
+    cwd: ${SEPARATOR_DIR:-/Volumes/RemiqoraData/separation}
+    command: [.venv/bin/python, "{{repo}}/cli/adapters/separate.py", --engine, audio-separator, --model, htdemucs_ft.yaml, --model-dir, models, --input, "{{mix}}", --output, "{{out}}"]
+    output: flac
+    info:
+      - [sh, -c, ".venv/bin/python -m pip list --format=freeze | grep -iE '^(audio-separator|openunmix|torch|onnxruntime)=='"]
+    timeout_s: 1800
+  model_version: HTDemucs htdemucs_ft (audio-separator)
+verified: false            # set true once version, terms and output rights are checked

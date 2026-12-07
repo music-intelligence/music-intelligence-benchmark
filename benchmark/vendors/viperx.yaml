@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../packages/schemas/vendor.json
+id: viperx
+name: viperx
+url: https://github.com/nomadkaraoke/python-audio-separator
+description: >-
+  A community researcher who trained the widely used BS-RoFormer vocal
+  checkpoint (SDR 12.97 on MUSDB18-HQ) distributed with Ultimate Vocal Remover
+  and audio-separator.

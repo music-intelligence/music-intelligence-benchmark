@@ -20,8 +20,9 @@
 	// The flagship benchmark's votes, for the hero's leading families; all votes for the numbers.
 	const f1Votes = $derived(data.experiments.filter((x) => x.family?.code === 'F1').reduce((n, x) => n + x.experiment.votes, 0));
 	const votes = $derived(data.experiments.reduce((n, x) => n + x.experiment.votes, 0));
+	/** Every take MIB has imported for listening, across all experiments: songs, stems and the rest. */
+	const takes = $derived(data.experiments.reduce((n, x) => n + x.experiment.outputs, 0));
 	const ranked = $derived(data.catalog.filter((e) => e.benchmarked.length).length);
-	const open = $derived(data.catalog.filter((e) => e.weights === 'open').length);
 	const fmt = (n: number) => n.toLocaleString('en');
 
 	// A decorative waveform for the battle illustration: fixed, so it never jumps between renders.
@@ -134,7 +135,7 @@
 			<div><dt>Blind votes counted</dt><dd>{fmt(votes)}</dd></div>
 			<div><dt>Models &amp; tools catalogued</dt><dd>{fmt(data.catalog.length)}</dd></div>
 			<div><dt>Models ranked blind</dt><dd>{fmt(ranked)}</dd></div>
-			<div><dt>With open weights</dt><dd>{fmt(open)}</dd></div>
+			<div><dt>Takes in the pool</dt><dd>{fmt(takes)}</dd></div>
 		</dl>
 	</div>
 </section>

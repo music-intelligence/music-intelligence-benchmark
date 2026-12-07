@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../../../../packages/schemas/release.json
+# Frozen by `mib release`. Never edit: released briefs are immutable.
+pool: mixes
+version: v1
+frozen: 2026-12-07
+items:
+  - { id: mixes-0001, sha256: 04f314d80763caaabaf781569c2a44b5f3d7dc1a1f7d3c5ac67eb98ae1509dd6 }
+  - { id: mixes-0002, sha256: 013ae6274c8b3fcf5e6886f2a858b04e0de9967783b5c1c06493cdcf283dee32 }
+  - { id: mixes-0003, sha256: a4c87d4bd205df60190658165a0b07f3885e5c96dc98c89de4af610bca3673a8 }
+  - { id: mixes-0004, sha256: 8478af96132bdf9d3317de3cc698af62855ebcae670f8c811860772fae9dfa79 }
+  - { id: mixes-0005, sha256: 60127c99565d1bf957bc6320b161749686607c9171d186cf913e895d6d8e5f20 }
+  - { id: mixes-0006, sha256: 58b4fc583de8371834623235f058f57bd7cf052aec31b6474f3d1ecb7addf710 }
+  - { id: mixes-0007, sha256: 7a80e162a89673b2d4d0cbdfe21c6a60fc84cfb61e4c7f11863d41afd40a14b4 }
+  - { id: mixes-0008, sha256: 70f87139dfec6f778959a70d0dc706f7c0e1f49f4c6b2d273ba02e9b3bb29e09 }
+  - { id: mixes-0009, sha256: edca090b4c4f80d192e3847b3b5091b11e04a0e6e42dae86c68166a748325e06 }
+  - { id: mixes-0010, sha256: 2009a672a2b64cbedbc9311e31e8c480e9407f4256f812b184776cb003f693cf }

@@ -1,11 +1,28 @@
 <script lang="ts">
 	import Seo from '#lib/components/Seo.svelte';
-	import { AREA_LABEL } from '#lib/api.ts';
 	import Ago from '#lib/components/Ago.svelte';
+	import { PUBLIC_SPEC_URL } from '$app/env/public';
 	import RatingTable from '#lib/components/RatingTable.svelte';
 	let { data } = $props();
 	const live = $derived(data.boards.filter((x) => x.family.status === 'active'));
 	const prep = $derived(data.boards.filter((x) => x.family.status !== 'active'));
+	// The roadmap's phases (spec: Roadmap). A family starts in the first phase its
+	// phase line names ("Phase 1 pilot · Phase 3 full" starts in Phase 1).
+	const PHASES: Record<number, string> = { 1: 'Alongside the flagship', 2: 'Composition, voice and sound', 3: 'Manipulate and understand', 4: 'Advanced studies' };
+	const startOf = (phase: string) => Number(/Phase (\d+)/.exec(phase)?.[1] ?? 9);
+	/** "Phase 1 pilot · Phase 3 full" → "Pilot first, full in Phase 3"; a single phase has no note. */
+	const noteOf = (phase: string) => {
+		const parts = phase.split('·').map((p) => /Phase (\d+)\s*(.*)/.exec(p.trim())).filter((m): m is RegExpExecArray => !!m && !!m[2]);
+		if (parts.length < 2) return '';
+		const [first, ...later] = parts;
+		const text = [`${first[2]} first`, ...later.map((m) => `${m[2]} in Phase ${m[1]}`)].join(', ');
+		return text.charAt(0).toUpperCase() + text.slice(1);
+	};
+	const phases = $derived.by(() => {
+		const by = new Map<number, typeof prep>();
+		for (const x of prep) by.set(startOf(x.family.phase), [...(by.get(startOf(x.family.phase)) ?? []), x]);
+		return [...by.entries()].sort((a, b) => a[0] - b[0]);
+	});
 </script>
 
 <Seo
@@ -48,18 +65,33 @@
 	{/each}
 
 	{#if prep.length}
-		<h2 class="later">In preparation</h2>
-		<p class="muted">Each gets its own ranking when it opens for voting.</p>
-		<div class="prep">
-			{#each prep as x (x.family.code)}
-				<a class="card tone-{x.family.area}" href="/benchmarks/{x.family.slug}">
-					<span class="top"><span class="code">{x.family.code}</span><span class="area">{AREA_LABEL[x.family.area]}</span></span>
-					<h3>{x.family.title}</h3>
-					<p>{x.family.summary}</p>
-					<span class="phase mono">{x.family.phase}</span>
-				</a>
-			{/each}
-		</div>
+		<section class="roadmap">
+			<h2 class="later">Coming next</h2>
+			<p class="muted">Each benchmark gets its own ranking when it opens for voting, phase by phase as in the <a href={PUBLIC_SPEC_URL + '/roadmap'} rel="external">roadmap</a>.</p>
+			<ol class="phases">
+				{#each phases as [n, items] (n)}
+					<li class="phase">
+						<div class="ph">
+							<span class="ph-n mono">Phase {n}</span>
+							<span class="ph-name">{PHASES[n] ?? ''}</span>
+						</div>
+						<ul class="fams">
+							{#each items as x (x.family.code)}
+								{@const note = noteOf(x.family.phase)}
+								<li class="tone-{x.family.area}">
+									<a class="fam" href="/benchmarks/{x.family.slug}">
+										<span class="code">{x.family.code}</span>
+										<span class="ft">{x.family.title}</span>
+										<span class="fs">{x.family.summary}</span>
+										{#if note}<span class="note mono">{note}</span>{/if}
+									</a>
+								</li>
+							{/each}
+						</ul>
+					</li>
+				{/each}
+			</ol>
+		</section>
 	{/if}
 </div>
 
@@ -104,56 +136,89 @@
 	.later {
 		margin: 56px 0 4px;
 	}
-	.prep {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-		gap: 12px;
-		margin-top: 18px;
+	.phases {
+		list-style: none;
+		padding: 0;
+		margin: 20px 0 0;
+		border-top: 1px solid var(--line);
 	}
-	.card {
+	.phase {
+		display: grid;
+		grid-template-columns: 220px minmax(0, 1fr);
+		gap: 8px 28px;
+		padding: 18px 0;
+		border-bottom: 1px solid var(--line);
+	}
+	.ph {
 		display: flex;
 		flex-direction: column;
-		gap: 6px;
-		padding: 18px;
-		border: 1px solid var(--line);
-		border-top: 3px solid var(--c);
-		border-radius: 14px;
-		background: var(--surface);
-		text-decoration: none;
-		color: inherit;
-		transition:
-			border-color 0.15s,
-			transform 0.15s;
+		gap: 2px;
+		padding-top: 6px;
 	}
-	.card:hover {
-		border-color: var(--c);
-		transform: translateY(-2px);
+	.ph-n {
+		font-size: 0.75rem;
+		color: var(--muted);
+		letter-spacing: 0.04em;
 	}
-	.card .top {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
+	.ph-name {
+		font-weight: 500;
 	}
-	.card .area {
-		font-family: var(--font-mono);
-		font-size: 0.7rem;
-		text-transform: uppercase;
-		letter-spacing: 0.06em;
-		color: var(--c);
-	}
-	.card h3 {
-		margin: 6px 0 0;
-		font-size: 1.4rem;
-	}
-	.card p {
+	.fams {
+		list-style: none;
+		padding: 0;
 		margin: 0;
-		flex: 1;
+		display: grid;
+		gap: 2px;
+	}
+	.fam {
+		display: grid;
+		grid-template-columns: 44px minmax(160px, 240px) minmax(0, 1fr);
+		align-items: baseline;
+		gap: 2px 14px;
+		padding: 8px 10px;
+		margin-inline: -10px;
+		border-radius: 10px;
+		color: inherit;
+		text-decoration: none;
+	}
+	.fam:hover {
+		background: color-mix(in srgb, var(--c) 9%, transparent);
+	}
+	.fam:hover .ft {
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+	.fam .code {
+		justify-self: start;
+	}
+	.ft {
+		font-weight: 500;
+	}
+	.fs {
 		color: var(--ink-2);
 		font-size: 0.92rem;
 	}
-	.phase {
-		margin-top: 8px;
-		color: var(--muted);
+	.note {
+		grid-column: 3;
 		font-size: 0.72rem;
+		color: var(--c);
+	}
+	@media (max-width: 760px) {
+		.phase {
+			grid-template-columns: 1fr;
+		}
+		.ph {
+			flex-direction: row;
+			align-items: baseline;
+			gap: 10px;
+			padding-top: 0;
+		}
+		.fam {
+			grid-template-columns: 44px minmax(0, 1fr);
+		}
+		.fs,
+		.note {
+			grid-column: 2;
+		}
 	}
 </style>

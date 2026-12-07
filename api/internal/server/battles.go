@@ -111,6 +111,12 @@ func (s *Server) battleByID(r *http.Request, id string, pc protocolConfig) (*bat
 			b.Brief["prompt"] = prompt
 		case "title":
 			b.Brief["title"] = title
+		case "mix":
+			// The song the two sides were separated from, as MIB imported it: played
+			// as the reference beside them.
+			if mix, err := s.briefMix(r, m); err == nil && mix != nil {
+				b.Brief["mix"] = mix
+			}
 		default:
 			if v, ok := m[k]; ok {
 				b.Brief[k] = v
@@ -118,6 +124,29 @@ func (s *Server) battleByID(r *http.Request, id string, pc protocolConfig) (*bat
 		}
 	}
 	return b, nil
+}
+
+// briefMix finds the imported output a brief's mix names (meta.mix.output) and
+// returns it as the web plays it: its URL, length and waveform.
+func (s *Server) briefMix(r *http.Request, meta map[string]any) (map[string]any, error) {
+	mix, _ := meta["mix"].(map[string]any)
+	o, _ := mix["output"].(map[string]any)
+	if o == nil {
+		return nil, nil
+	}
+	take, _ := o["take"].(float64)
+	var key string
+	var dur float64
+	var peaks []byte
+	err := s.db.QueryRow(r.Context(), `SELECT audio_key, duration_s, coalesce(meta->'peaks', 'null') FROM outputs
+		WHERE experiment_id = $1 AND system_id = $2 AND brief_id = $3 AND take = $4`,
+		o["experiment"], o["system"], o["brief"], int(take)).Scan(&key, &dur, &peaks)
+	if err != nil {
+		return nil, err
+	}
+	var p any
+	_ = json.Unmarshal(peaks, &p)
+	return map[string]any{"url": mediaURL(key), "durationS": dur, "peaks": p}, nil
 }
 
 type candidate struct {
@@ -131,6 +160,7 @@ func (s *Server) nextBattle(w http.ResponseWriter, r *http.Request) {
 		Experiment string   `json:"experiment"` // optional: empty picks a random active experiment
 		Weights    string   `json:"weights"`    // optional: "open" deals only pairs of open-weight systems
 		Tasks      []string `json:"tasks"`      // optional: only active experiments of these tasks (categories); empty is every one
+		Systems    []string `json:"systems"`    // optional: only battles with one of these systems on a side, against anyone
 	}
 	_ = readJSON(r, &body)
 	if need, err := s.needsRules(r, u); err != nil {
@@ -145,6 +175,7 @@ func (s *Server) nextBattle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	openOnly := body.Weights == "open"
+	focus := focusSet(body.Systems)
 
 	// Which experiments may deal: the chosen one, or every active one.
 	var exps []string
@@ -197,8 +228,9 @@ func (s *Server) nextBattle(w http.ResponseWriter, r *http.Request) {
 		WHERE b.user_id = $1 AND b.experiment_id = ANY($2)
 		AND b.voted_at IS NULL AND b.skipped_at IS NULL AND b.put_back_at IS NULL AND b.created_at > $3
 		AND (NOT $4 OR (sa.weights = 'open' AND sb.weights = 'open'))
+		AND (coalesce(cardinality($5::text[]), 0) = 0 OR sa.id = ANY($5) OR sb.id = ANY($5))
 		ORDER BY b.created_at DESC LIMIT 1`,
-		u.ID, exps, time.Now().Add(-pendingBattleTTL), openOnly).Scan(&pending)
+		u.ID, exps, time.Now().Add(-pendingBattleTTL), openOnly, body.Systems).Scan(&pending)
 	if err == nil {
 		s.sendBattle(w, r, pending, http.StatusOK)
 		return
@@ -221,7 +253,7 @@ func (s *Server) nextBattle(w http.ResponseWriter, r *http.Request) {
 		var pools []dealPool
 		var total float64
 		for _, exp := range exps {
-			p, err := s.dealOptions(ctx, u.ID, exp, openOnly, recent, fresh)
+			p, err := s.dealOptions(ctx, u.ID, exp, openOnly, focus, recent, fresh)
 			if err != nil {
 				s.internal(w, err)
 				return
@@ -250,7 +282,7 @@ func (s *Server) nextBattle(w http.ResponseWriter, r *http.Request) {
 		s.sendBattle(w, r, id, http.StatusCreated)
 		return
 	}
-	if openOnly || len(body.Tasks) > 0 {
+	if openOnly || len(body.Tasks) > 0 || len(focus) > 0 {
 		writeErr(w, http.StatusNotFound, "exhausted", "You have heard every pair your battle preferences allow for now. Thank you! Change them for more.")
 		return
 	}
@@ -321,7 +353,7 @@ type dealPool struct {
 // the more recent the less likely. A pair's weight favours system pairs with
 // fewer votes, so comparisons stay connected, and songs with fewer votes, so new
 // songs are heard soon after they arrive.
-func (s *Server) dealOptions(ctx context.Context, userID, experiment string, openOnly bool, recent map[string]int, fresh bool) (dealPool, error) {
+func (s *Server) dealOptions(ctx context.Context, userID, experiment string, openOnly bool, focus map[string]bool, recent map[string]int, fresh bool) (dealPool, error) {
 	pool := dealPool{experiment: experiment}
 	// Candidate outputs, grouped by brief. Only systems the experiment lists:
 	// outputs of a system that was taken out (kept for the record) are never offered.
@@ -396,6 +428,10 @@ func (s *Server) dealOptions(ctx context.Context, userID, experiment string, ope
 		for i := range cs {
 			for j := i + 1; j < len(cs); j++ {
 				if cs[i].system == cs[j].system || seen[sysPair(cs[i].id, cs[j].id)] {
+					continue
+				}
+				// Focus: one of the chosen systems against anyone in the pool.
+				if len(focus) > 0 && !focus[cs[i].system] && !focus[cs[j].system] {
 					continue
 				}
 				wgt := 1 / float64(1+pairVotes[sysPair(cs[i].system, cs[j].system)])

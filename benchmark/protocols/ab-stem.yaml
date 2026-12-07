@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../../packages/schemas/protocol.json
+id: ab-stem
+title: Blind A/B stem battle
+kind: pairwise
+# Both sides are the same stem (the vocal) taken out of the same song by two
+# separators. The listener can play the song itself (the task supplies it as
+# the mix) to hear what the stem should sound like.
+question: Which vocal is cleaner and more usable on its own?
+choices: [a, b, tie, both_bad]
+reasons: [Bleed, Artefacts, Voice quality, Breaths & tails]
+rules:
+  same_brief: true          # both stems come from the same song
+  randomise_order: true
+  hide_identity_until_vote: true
+  require_listen_seconds: 10
+  unlistenable_listen_seconds: 3

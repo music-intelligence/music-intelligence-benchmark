@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../packages/schemas/vendor.json
+id: kimberley-jensen
+name: Kimberley Jensen
+url: https://github.com/KimberleyJensen
+description: >-
+  A community researcher who trained a Mel-Band RoFormer vocal separation
+  model, one of the most used open vocal separators.

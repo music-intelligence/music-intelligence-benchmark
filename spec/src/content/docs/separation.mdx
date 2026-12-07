@@ -66,6 +66,17 @@ The flagship's vocal and accompaniment battles depend on a fixed separator. F5 p
 > [!NOTE]
 > A strong separator reduces but does not remove confounding. Native stems, extracted stems and native instrumentals stay distinct everywhere.
 
+## First pilot: vocals
+
+The first F5 experiment is a **vocal-separation pilot**, being prepared and not yet open for voting.
+
+- **Pool:** ten songs from the lyrics-to-song benchmark, made with ACE Music v1 and v1.1 preview on a paid plan, so MIB may publish the songs and their stems. They cover nine genres and five languages (English, Korean, Japanese, Mandarin and Spanish). Each brief names the song (experiment, system, brief, take) and the SHA-256 of its lossless file, which is checked before every run.
+- **Systems:** four open separators, run by MIB on the same machine: BS-RoFormer (viperx, SDR 12.97 checkpoint), Mel-Band RoFormer vocals (Kimberley Jensen), HTDemucs fine-tuned (Meta) and Open-Unmix UMX-HQ (sigsep). Each writes only the vocal stem, as FLAC, unchanged; loudness is matched for listening on import, as for every task. The record keeps the checkpoint hashes, device, timing and versions.
+- **Battle:** the judge hears the song, then two vocal stems from it. *Which vocal is cleaner and more usable on its own?* Choices are A, B, about the same or both bad, with the optional reasons bleed, artefacts, voice quality, and breaths and tails.
+- **No reference:** generated songs have no true stems, so the pilot measures preference only. SDR and the other reference metrics start with datasets that have real stems.
+
+Hosted separators (such as LALAL.AI and MVSEP) join once the open ones run end to end.
+
 ## Candidates
 
 Sorted by expected capability on standard multi-stem separation. The order is an editorial prior, not a result.

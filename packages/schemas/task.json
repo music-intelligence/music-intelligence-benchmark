@@ -34,7 +34,7 @@
           "description": "brief pool @ release"
         },
         "supplied": {
-          "description": "Brief fields the systems receive. Nothing else from the brief is passed to a model or shown to voters as part of the request. Lyrics supplied makes it lyrics-to-song; without them the system writes its own.",
+          "description": "Brief fields the systems receive. Nothing else from the brief is passed to a model or shown to voters as part of the request. Lyrics supplied makes it lyrics-to-song; without them the system writes its own. mix is the song itself, for tasks that work on finished audio; voters can play it beside the two outputs.",
           "type": "array",
           "uniqueItems": true,
           "minItems": 1,
@@ -46,7 +46,8 @@
               "language",
               "vocals",
               "genres",
-              "duration_s"
+              "duration_s",
+              "mix"
             ]
           }
         }

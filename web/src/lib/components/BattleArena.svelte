@@ -356,6 +356,8 @@
 		if (!prefsRead) {
 			prefsRead = true;
 			prefs = loadPrefs();
+			// The summary needs the live categories even when a battle is resumed, not dealt.
+			loadCategories();
 		}
 		if (needIntro) return;
 		if (page.data.me && !resumed) start(page.data.me.username);
@@ -390,12 +392,17 @@
 	{:else}
 	<GuestNotice />
 	{#if page.data.me}
-		<BattlePrefsPanel {prefs} {categories} disabled={loading || sending} onchange={setPrefs} />
+		<BattlePrefsPanel {prefs} {categories} disabled={loading || sending} onsave={setPrefs} />
 	{/if}
 
 	<div class="top">
 		<div>
-			<p class="eyebrow">Blind battle{#if battle} · {battle.task}{/if}</p>
+			<p class="eyebrow">
+				<span>Blind battle</span>{#if battle}<span class="sep">·</span><span>{battle.task}</span><span class="sep">·</span><a
+						class="eyebrow-link"
+						href="/benchmarks/{battle.familySlug}#{battle.experiment}">Leaderboard</a
+					>{/if}<span class="sep">·</span><a class="eyebrow-link" href="/rules" title="How battles work and the community rules">Rules</a>
+			</p>
 			<h1>{battle?.protocol.question || 'Which do you prefer?'}</h1>
 		</div>
 		<div class="meta">
@@ -405,8 +412,6 @@
 					<button class="btn btn-sm btn-ghost" onclick={() => leave('skip')} disabled={loading} title="Never show me this pair again">Skip pair</button>
 				{/if}
 			{/if}
-			{#if battle}<a class="btn btn-sm" href="/benchmarks/{battle.familySlug}#{battle.experiment}">Leaderboard</a>{/if}
-			<a class="btn btn-sm btn-ghost" href="/rules" title="How battles work and the community rules">Rules</a>
 		</div>
 	</div>
 
@@ -424,7 +429,12 @@
 	{:else if battle}
 		<div class="brief card">
 			<div class="ask">
-				<p class="eyebrow">The request · exactly what both systems were given</p>
+				<p class="eyebrow">{battle.brief.mix ? 'The song · both systems took the vocal out of it' : 'The request · exactly what both systems were given'}</p>
+				{#if battle.brief.mix}
+					<div class="mix">
+						<Player plain label="Song" src={battle.brief.mix.url} duration={battle.brief.mix.durationS} peaks={battle.brief.mix.peaks ?? []} />
+					</div>
+				{/if}
 				{#if battle.brief.prompt}<p class="prompt"><MusicText text={battle.brief.prompt} /></p>{/if}
 				<div class="chips">
 					{#if battle.brief.vocals}<span class="badge">Vocals: {battle.brief.vocals}</span>{/if}
@@ -634,6 +644,20 @@
 		font-size: clamp(2rem, 4vw, 2.8rem);
 		margin: 0;
 	}
+	.sep {
+		margin: 0 0.5em;
+	}
+	/* Leaderboard and Rules: quiet links in the eyebrow, so only the battle's own actions are buttons. */
+	.eyebrow-link {
+		color: inherit;
+		text-decoration: underline;
+		text-decoration-color: var(--line-strong);
+		text-underline-offset: 3px;
+	}
+	.eyebrow-link:hover {
+		color: var(--ink);
+		text-decoration-color: currentColor;
+	}
 	.meta {
 		display: flex;
 		gap: 8px;
@@ -829,5 +853,8 @@
 		.duel {
 			grid-template-columns: 1fr;
 		}
+	}
+	.mix {
+		margin: 10px 0 4px;
 	}
 </style>

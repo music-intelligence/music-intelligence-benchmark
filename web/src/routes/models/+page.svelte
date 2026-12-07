@@ -73,6 +73,9 @@
 	const filtered = $derived(!!(kind || status || weights || series));
 
 	const AREAS: Area[] = ['create', 'manipulate', 'understand', 'interact'];
+	const makers = $derived(new Set(data.entries.map((e) => e.vendor)).size);
+	const openCount = $derived(data.entries.filter((e) => e.weights === 'open').length);
+	const ratedCount = $derived(data.entries.filter((e) => Object.keys(e.ratings).length).length);
 	const inArea = (a: Area) => families.filter((f) => f.area === a);
 	const upcoming = $derived(shown.filter((e) => e.status === 'announced'));
 	const rest = $derived(shown.filter((e) => e.status !== 'announced'));
@@ -157,8 +160,16 @@
 
 <div class="wrap page">
 	<p class="eyebrow">Models</p>
-	<h1>What's out there</h1>
-	<p class="lede">Explore existing and upcoming models, tools and technologies across music and audio intelligence. How fast the open ones run, and on what: <a href="/inference">Inference</a>.</p>
+	<h1>The music AI catalog</h1>
+	<p class="lede">
+		Every model, app and tool for making, editing and understanding music, released or announced. Filter by what it does; open ones show how fast they run on
+		<a href="/inference">Inference</a>, makers are on <a href="/vendors">Vendors</a>.
+	</p>
+	<p class="stats mono">
+		<span><b>{data.entries.length}</b> entries</span><span><b>{makers}</b> makers</span><span><b>{openCount}</b> open weights</span><span
+			><b>{ratedCount}</b> rated in blind battles</span
+		>
+	</p>
 
 	<nav class="types" aria-label="What it does">
 		<ToggleGroup.Root
@@ -166,22 +177,25 @@
 			value={[type?.slug ?? 'all']}
 			onValueChange={(d) => d.value[0] && set('type', d.value[0] === 'all' ? null : d.value[0])}
 		>
-		<ToggleGroup.Item class="all" value="all">
-			<span class="t">Everything</span><span class="n mono">{data.entries.length}</span>
-		</ToggleGroup.Item>
-		<div class="areas">
+			<div class="area">
+				<span class="area-name mono" aria-hidden="true">All</span>
+				<ToggleGroup.Item class="all" value="all">
+					<span class="t">Everything</span><span class="n mono">{data.entries.length}</span>
+				</ToggleGroup.Item>
+			</div>
 			{#each AREAS as a (a)}
-				<div class="area tone-{a}">
-					<p class="area-name mono">{AREA_LABEL[a]}</p>
-					{#each inArea(a) as f (f.code)}
-						{@const n = perType(f.code)}
-						<ToggleGroup.Item class={n ? 'type' : 'type empty'} value={f.slug}>
-							<span class="code mono">{f.code}</span><span class="t">{f.title}</span><span class="n mono">{n}</span>
-						</ToggleGroup.Item>
-					{/each}
+				<div class="area tone-{a}" role="group" aria-label={AREA_LABEL[a]}>
+					<span class="area-name mono" aria-hidden="true">{AREA_LABEL[a]}</span>
+					<div class="chips">
+						{#each inArea(a) as f (f.code)}
+							{@const n = perType(f.code)}
+							<ToggleGroup.Item class={n ? 'type' : 'type empty'} value={f.slug}>
+								<span class="code mono">{f.code}</span><span class="t">{f.title}</span><span class="n mono">{n}</span>
+							</ToggleGroup.Item>
+						{/each}
+					</div>
 				</div>
 			{/each}
-		</div>
 		</ToggleGroup.Root>
 	</nav>
 
@@ -380,29 +394,82 @@
 	.page {
 		padding-top: 40px;
 	}
+	.stats {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px 22px;
+		margin: 14px 0 0;
+		font-size: 0.8rem;
+		color: var(--muted);
+	}
+	.stats b {
+		color: var(--ink);
+		font-weight: 500;
+	}
 	.types {
 		margin-top: 28px;
+		padding: 14px 0;
+		border-block: 1px solid var(--line);
 	}
+	/* One row per area: its name, then its families as chips. */
 	.types :global(.types-root) {
 		display: grid;
-		gap: 10px;
+		gap: 8px;
+	}
+	.area {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 6px;
+	}
+	.area-name {
+		flex: 0 0 104px;
+		font-size: 0.66rem;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		color: var(--c, var(--muted));
+	}
+	.chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+		min-width: 0;
+		flex: 1;
+	}
+	/* Narrow screens: the area's name above, its chips in one row that scrolls sideways. */
+	@media (max-width: 640px) {
+		.area-name {
+			flex-basis: 100%;
+			margin-top: 4px;
+		}
+		.chips {
+			flex-wrap: nowrap;
+			overflow-x: auto;
+			scrollbar-width: none;
+			margin-inline: -24px;
+			padding-inline: 24px;
+		}
 	}
 	.types :global(.all),
 	.types :global(.type) {
-		display: flex;
+		display: inline-flex;
 		align-items: center;
-		gap: 10px;
+		gap: 7px;
+		padding: 5px 12px 5px 6px;
+		border: 1px solid var(--line-strong);
+		border-radius: 999px;
 		font: inherit;
-		text-align: left;
+		font-size: 0.88rem;
 		background: none;
 		color: var(--ink);
 		cursor: pointer;
+		white-space: nowrap;
+		transition:
+			background 0.15s,
+			border-color 0.15s;
 	}
 	.types :global(.all) {
-		justify-self: start;
-		padding: 7px 16px;
-		border: 1px solid var(--line);
-		border-radius: 999px;
+		padding-left: 12px;
 		font-weight: 500;
 	}
 	.types :global(.all[data-state='on']) {
@@ -414,64 +481,29 @@
 		color: inherit;
 		opacity: 0.7;
 	}
-	.areas {
-		display: grid;
-		grid-template-columns: repeat(4, 1fr);
-		gap: 12px;
-	}
-	.area {
-		display: flex;
-		flex-direction: column;
-		gap: 2px;
-		padding: 12px 10px 10px;
-		border-radius: 16px;
-		border: 1px solid var(--line);
-		background:
-			linear-gradient(180deg, color-mix(in srgb, var(--c) 12%, transparent), transparent 70%),
-			var(--surface);
-		border-top: 3px solid var(--c);
-	}
-	.area-name {
-		margin: 0 6px 6px;
-		font-size: 0.7rem;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-		color: var(--c);
-		font-weight: 600;
-	}
-	.types :global(.type) {
-		padding: 7px 8px;
-		border: 0;
-		border-radius: 10px;
-		transition: background 0.15s;
-	}
 	.types :global(.type:hover) {
-		background: color-mix(in srgb, var(--c) 12%, transparent);
+		border-color: var(--c);
 	}
 	.types :global(.type[data-state='on']) {
+		border-color: var(--c);
+		background: color-mix(in srgb, var(--c) 16%, transparent);
+	}
+	.types :global(.type .code) {
+		padding: 1px 6px;
+		border-radius: 999px;
+		font-size: 0.68rem;
+		color: var(--c);
+		background: color-mix(in srgb, var(--c) 14%, transparent);
+	}
+	.types :global(.type[data-state='on'] .code) {
 		background: var(--c);
 		color: #fff;
 	}
-	.types :global(.type .code) {
-		flex-shrink: 0;
-		width: 30px;
-		font-size: 0.72rem;
-		color: var(--c);
-	}
-	.types :global(.type[data-state='on'] .code),
-	.types :global(.type[data-state='on'] .n) {
-		color: inherit;
-		opacity: 0.85;
-	}
-	.types :global(.type .t) {
-		flex: 1;
-		font-size: 0.92rem;
-		font-weight: 500;
-		line-height: 1.25;
+	.types :global(.type.empty:not([data-state='on'])) {
+		border-style: dashed;
 	}
 	.types :global(.type.empty:not([data-state='on']) .t) {
 		color: var(--muted);
-		font-weight: 400;
 	}
 	.n {
 		color: var(--muted);
@@ -770,11 +802,6 @@
 	}
 	.small {
 		font-size: 0.9rem;
-	}
-	@media (max-width: 900px) {
-		.areas {
-			grid-template-columns: 1fr 1fr;
-		}
 	}
 	/* Narrower screens drop the columns the filters above already cover. */
 	@media (max-width: 1100px) {

@@ -41,6 +41,16 @@ One listening arena serves the whole suite. A battle may present two songs, two 
 
 Listeners are routed to battles by their declared interests and familiarity (see [genres & matchmaking](/spec/genres)), then sampled for coverage. Vote handling follows the rules in [statistical design](/spec/evaluation#vote-semantics).
 
+### Battle preferences
+
+A judge can narrow which battles they are dealt, without seeing any result:
+
+- **Category:** every open category mixed together (the default), or one task, such as lyrics-to-song. Categories being prepared are listed but cannot be picked.
+- **Systems:** every system, or only battles where both systems have open weights.
+- **Systems to test:** within one category, one or more systems. Each battle then puts one of them against any other system in that category's pool, so a judge can hear a particular model more often.
+
+Each choice shows how many battles it still holds for that judge. Preferences change only which pairs are dealt, never how a vote counts or which side is A. Within a choice, pairs are still sampled for coverage, and ratings are fitted on the pairs themselves, so a judge who tests one system does not move it up or down by choosing it. Preferences are kept in the judge's browser.
+
 ## Listening methods
 
 | Method | Use |

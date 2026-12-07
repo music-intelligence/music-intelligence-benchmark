@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=../../../packages/schemas/system.json
+id: sigsep/open-unmix-umxhq
+name: Open-Unmix (umxhq)
+model: sigsep/open-unmix
+variant: umxhq
+provider: SigSep
+weights: open
+url: https://github.com/sigsep/open-unmix-pytorch
+access: local inference
+description: >-
+  Open-Unmix with its umxhq weights, trained on MUSDB18-HQ: the reference baseline, run with openunmix on the Mac.
+configurations:
+  - id: default
+    description: the checkpoint's own settings in its tool, vocals only, no post-processing.
+output_policy:
+  policy: all              # one take per song: separation is deterministic
+# The separation tools live in $SEPARATOR_DIR, a venv (.venv) with audio-separator
+# and openunmix; see GENERATING.md. cli/adapters/separate.py writes only the vocal
+# stem as FLAC and reports the checkpoint's SHA-256. One song at a time.
+generate:
+  kind: command
+  run:
+    cwd: ${SEPARATOR_DIR:-/Volumes/RemiqoraData/separation}
+    command: [.venv/bin/python, "{{repo}}/cli/adapters/separate.py", --engine, open-unmix, --model, umxhq, --model-dir, models, --input, "{{mix}}", --output, "{{out}}"]
+    output: flac
+    info:
+      - [sh, -c, ".venv/bin/python -m pip list --format=freeze | grep -iE '^(audio-separator|openunmix|torch|onnxruntime)=='"]
+    timeout_s: 1800
+  model_version: Open-Unmix umxhq (openunmix)
+verified: false            # set true once version, terms and output rights are checked

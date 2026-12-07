@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=../../../packages/schemas/system.json
+id: kimberley-jensen/mel-band-roformer-vocals
+name: Mel-Band RoFormer Vocals
+model: kimberley-jensen/mel-band-roformer-vocals
+provider: Kimberley Jensen
+weights: open
+url: https://huggingface.co/KimberleyJSN/melbandroformer
+access: local inference
+description: >-
+  Kimberley Jensen's Mel-Band RoFormer vocal model (vocals_mel_band_roformer), run with audio-separator on the Mac.
+configurations:
+  - id: default
+    description: the checkpoint's own settings in its tool, vocals only, no post-processing.
+output_policy:
+  policy: all              # one take per song: separation is deterministic
+# The separation tools live in $SEPARATOR_DIR, a venv (.venv) with audio-separator
+# and openunmix; see GENERATING.md. cli/adapters/separate.py writes only the vocal
+# stem as FLAC and reports the checkpoint's SHA-256. One song at a time.
+generate:
+  kind: command
+  run:
+    cwd: ${SEPARATOR_DIR:-/Volumes/RemiqoraData/separation}
+    command: [.venv/bin/python, "{{repo}}/cli/adapters/separate.py", --engine, audio-separator, --model, vocals_mel_band_roformer.ckpt, --model-dir, models, --input, "{{mix}}", --output, "{{out}}"]
+    output: flac
+    info:
+      - [sh, -c, ".venv/bin/python -m pip list --format=freeze | grep -iE '^(audio-separator|openunmix|torch|onnxruntime)=='"]
+    timeout_s: 1800
+  model_version: Mel-Band RoFormer Vocals (vocals_mel_band_roformer.ckpt, audio-separator)
+verified: false            # set true once version, terms and output rights are checked

@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../../../packages/schemas/brief.json
+id: mixes-0005
+title: Block by Block
+prompt: A boom bap song with a sung lead vocal in English.
+vocals: required
+language: en
+genres:
+  - boom-bap
+mix:
+  output:
+    experiment: 2026-12-f1-lyrics-to-song
+    system: ace-music/v1.1-preview
+    brief: lyrics-0005
+    take: 1
+  sha256: 0a20c64588fe0e6d3c1fd64e3f5aa574c85dfbb0b4eb177c07a39661370e900a
+license: "ACE Music terms: made on a paid plan, so MIB may publish the song and its stems"
+author: mib-editors

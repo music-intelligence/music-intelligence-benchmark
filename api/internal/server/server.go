@@ -106,6 +106,7 @@ func (s *Server) Handler() http.Handler {
 
 	// Listening battles.
 	mux.HandleFunc("POST /api/battles", s.requireUser(s.nextBattle))
+	mux.HandleFunc("POST /api/battles/options", s.requireUser(s.battleOptions))
 	mux.HandleFunc("GET /api/battles/{id}", s.getBattle)
 	mux.HandleFunc("POST /api/battles/{id}/vote", s.requireUser(s.vote))
 	mux.HandleFunc("POST /api/battles/{id}/skip", s.requireUser(s.skipBattle))

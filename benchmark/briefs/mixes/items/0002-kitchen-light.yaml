@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../../../packages/schemas/brief.json
+id: mixes-0002
+title: Kitchen Light
+prompt: A folk song with a sung lead vocal in English.
+vocals: required
+language: en
+genres:
+  - folk
+mix:
+  output:
+    experiment: 2026-12-f1-lyrics-to-song
+    system: ace-music/v1
+    brief: lyrics-0002
+    take: 2
+  sha256: f86ef346cdf3137c70ee9f7b1ee13ecd2f5c053cf7d9b90aeab183ee8143e112
+license: "ACE Music terms: made on a paid plan, so MIB may publish the song and its stems"
+author: mib-editors

@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../../../packages/schemas/brief.json
+id: mixes-0006
+title: 月光信 (Moonlight Letter)
+prompt: A pop song with a sung lead vocal in Mandarin Chinese.
+vocals: required
+language: zh
+genres:
+  - pop
+mix:
+  output:
+    experiment: 2026-12-f1-lyrics-to-song
+    system: ace-music/v1
+    brief: lyrics-0006
+    take: 2
+  sha256: c4a52aab4a4860b7502c9604463fafb8f1c0e51a3bdb989d8a1891aa19ec6e56
+license: "ACE Music terms: made on a paid plan, so MIB may publish the song and its stems"
+author: mib-editors

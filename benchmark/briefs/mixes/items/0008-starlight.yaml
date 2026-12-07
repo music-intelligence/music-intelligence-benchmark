@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../../../packages/schemas/brief.json
+id: mixes-0008
+title: Starlight
+prompt: A k pop song with a sung lead vocal in Korean.
+vocals: required
+language: ko
+genres:
+  - k-pop
+mix:
+  output:
+    experiment: 2026-12-f1-lyrics-to-song
+    system: ace-music/v1
+    brief: lyrics-0008
+    take: 2
+  sha256: 979b5e7fcb6c32b919063805f13048ab261280a5eea119e834681bfde855391a
+license: "ACE Music terms: made on a paid plan, so MIB may publish the song and its stems"
+author: mib-editors

@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../../packages/schemas/pool.json
+id: mixes
+title: Mixes for vocal separation
+description: >-
+  Finished songs that separators split into stems. Each is one ACE Music take
+  from the F1 lyrics-to-song experiment, picked for quality across ten genres
+  and five languages, and pinned by the SHA-256 of its lossless file. MIB made
+  them on a paid ACE Music plan, so it can publish the mixes and the stems.
+  There are no original stems, so these are judged by listening only.
+owner: mib-editors
