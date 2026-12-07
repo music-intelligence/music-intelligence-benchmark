@@ -12,6 +12,22 @@
 	const fmt = (v: unknown) => (Array.isArray(v) ? v.join(', ') : String(v));
 	const dur = (s?: number) => (s == null ? '' : `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`);
 	const vocals: Record<string, string> = { required: 'Vocals', none: 'Instrumental', optional: 'Vocals optional' };
+	type Take = (typeof exps)[number]['takes'][number];
+	/** Takes grouped by system, in order, with the model version most of them recorded (shown once). */
+	function bySystem(takes: Take[]) {
+		const groups: { system: string; takes: Take[]; version: string }[] = [];
+		for (const t of takes) {
+			const last = groups.at(-1);
+			if (last?.system === t.system) last.takes.push(t);
+			else groups.push({ system: t.system, takes: [t], version: '' });
+		}
+		for (const g of groups) {
+			const count = new Map<string, number>();
+			for (const t of g.takes) if (t.modelVersion) count.set(t.modelVersion, (count.get(t.modelVersion) ?? 0) + 1);
+			g.version = [...count].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '';
+		}
+		return groups;
+	}
 </script>
 
 <svelte:head><title>{b.title} · Briefs · MIB</title></svelte:head>
@@ -66,36 +82,41 @@
 			<div class="table-wrap">
 				<table>
 					<thead>
-						<tr><th>System</th><th class="num">Take</th><th>Status</th><th>Details</th></tr>
+						<tr><th class="num">Take</th><th>Status</th><th class="num">Length</th><th class="num">Votes</th><th class="wide"></th></tr>
 					</thead>
-					<tbody>
-						{#each e.takes as t, i (t.system + t.take)}
-							{@const s = data.systems[t.system]}
-							{@const first = i === 0 || e.takes[i - 1].system !== t.system}
-							{@const more = i + 1 < e.takes.length && e.takes[i + 1].system === t.system}
-							<tr class:in-group={more}>
-								{#if first}
-									<td class="sys" class:last={!e.takes.slice(i + 1).some((x) => x.system !== t.system)} rowspan={e.takes.filter((x) => x.system === t.system).length}>
-										<span class="who"><MakerLogo logo={s?.logo} name={s?.provider ?? t.system} size={18} /><a href={systemHref(s, t.system)}>{systemLabel(s, t.system)}</a></span>
+					{#each bySystem(e.takes) as g (g.system)}
+						{@const s = data.systems[g.system]}
+						<tbody>
+							<tr class="sys-row">
+								<th colspan="5" scope="rowgroup">
+									<div class="sys-head">
+										<span class="who"><MakerLogo logo={s?.logo} name={s?.provider ?? g.system} size={18} /><a href={systemHref(s, g.system)}>{systemLabel(s, g.system)}</a></span>
 										{#if s}<WeightsBadge weights={s.weights} />{/if}
-									</td>
-								{/if}
-								<td class="num mono"><a href={takeHref(b.id, e.id, t.system, t.take)}>{t.take}</a></td>
-								<td><a class="st st-{t.status}" href={takeHref(b.id, e.id, t.system, t.take)}><span class="dot"></span>{{ imported: 'Imported', generated: 'Generated, not imported', failed: 'Failed' }[t.status]} <span class="go">→</span></a></td>
-								<td>
-									<div class="details">
-										{#if t.status !== 'failed'}
-											<span class="mono muted small">{[dur(t.duration), t.modelVersion, t.votes ? `${t.votes} vote${t.votes === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ')}</span>
-											{#if t.unlistenable}<Tip text="Judges marked this take unlistenable instead of comparing it"><span class="flagged small">⚑ Unlistenable in {t.unlistenable} of {t.votes} votes</span></Tip>{/if}
-											{#if t.audioUrl}<audio controls preload="none" src={t.audioUrl}></audio>{/if}
-										{:else if t.note}
-											<span class="muted small">{t.note}</span>
-										{/if}
+										{#if g.version}<span class="version mono muted small" title={g.version}>{g.version}</span>{/if}
 									</div>
-								</td>
+								</th>
 							</tr>
-						{/each}
-					</tbody>
+							{#each g.takes as t (t.take)}
+								<tr class="take-row">
+									<td class="num mono"><a href={takeHref(b.id, e.id, t.system, t.take)}>{t.take}</a></td>
+									<td class="nowrap"><a class="st st-{t.status}" href={takeHref(b.id, e.id, t.system, t.take)}><span class="dot"></span>{{ imported: 'Imported', generated: 'Not imported', failed: 'Failed' }[t.status]} <span class="go">→</span></a></td>
+									<td class="num mono">{t.status !== 'failed' ? dur(t.duration) : ''}</td>
+									<td class="num mono">{t.votes || ''}</td>
+									<td class="wide">
+										<div class="details">
+											{#if t.status === 'failed' && t.note}
+												<span class="muted small note" title={t.note}>{t.note}</span>
+											{:else}
+												{#if t.unlistenable}<Tip text="Judges marked this take unlistenable instead of comparing it"><span class="flagged small">⚑ Unlistenable in {t.unlistenable} of {t.votes}</span></Tip>{/if}
+												{#if t.modelVersion && g.version && t.modelVersion !== g.version}<span class="version mono muted small" title={t.modelVersion}>{t.modelVersion}</span>{/if}
+												{#if t.audioUrl}<audio controls preload="none" src={t.audioUrl}></audio>{/if}
+											{/if}
+										</div>
+									</td>
+								</tr>
+							{/each}
+						</tbody>
+					{/each}
 				</table>
 			</div>
 			{/if}
@@ -215,26 +236,70 @@
 	.details {
 		display: flex;
 		align-items: center;
+		justify-content: flex-end;
 		gap: 10px;
-		flex-wrap: wrap;
+		min-width: 0;
 	}
 	audio {
 		height: 32px;
 		max-width: 260px;
 	}
-	td :global(.badge) {
-		margin-left: 4px;
+	.sys-head {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		min-width: 0;
+		font-weight: 500;
 	}
-	td.sys {
-		vertical-align: top;
+	.sys-head .who {
+		flex: none;
+		font-family: var(--font-sans);
+		font-size: 0.95rem;
+	}
+	.version {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
 		white-space: nowrap;
+		font-weight: 400;
 	}
-	/* Between takes of one system the line is faint; between systems it is full. */
-	tr.in-group td:not(.sys) {
+	.sys-head .version {
+		flex: 1 1 auto;
+		text-align: right;
+	}
+	tr.sys-row th {
+		text-transform: none;
+		letter-spacing: 0;
+		font-size: inherit;
+		color: inherit;
+		padding-top: 12px;
+		padding-bottom: 6px;
+		max-width: 0;
+	}
+	tbody + tbody tr.sys-row th {
+		border-top: 1px solid var(--line-strong);
+	}
+	tr.take-row td {
+		padding-top: 4px;
+		padding-bottom: 4px;
 		border-bottom-style: dashed;
 	}
-	td.sys.last {
+	tbody tr.take-row:last-child td {
 		border-bottom: 0;
+	}
+	.nowrap {
+		white-space: nowrap;
+	}
+	th.wide,
+	td.wide {
+		width: 100%;
+		max-width: 0;
+	}
+	.note {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		min-width: 0;
 	}
 	.flagged {
 		color: var(--bad);

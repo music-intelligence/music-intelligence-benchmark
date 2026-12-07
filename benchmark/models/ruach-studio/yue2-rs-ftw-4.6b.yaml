@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../../packages/schemas/model.json
 id: ruach-studio/yue2-rs-ftw-4.6b
 vendor: ruach-studio
-name: YuE2-RS-FTW-4.6B v1 (early preview)
+name: YuE2-RS-FTW-4.6B v1
 series: YuE2
 weights: open
 status: preview

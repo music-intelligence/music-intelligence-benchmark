@@ -7,6 +7,14 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.75 · 7 December 2026
+
+**Briefs**
+- A brief's generation table is regrouped by system: one line names the system, its weights and the model version its takes were made with (once, cut to fit, full on hover), and each take below it is one short row with its status, length and votes. A take made with a different version than the rest shows its own. The table no longer gets tall and narrow when a system or version name is long.
+
+**Models**
+- YuE2-RS-FTW-4.6B is now named **YuE2-RS-FTW-4.6B v1**, and its system YuE2-RS-FTW-4.6B v1 (BF16): "early preview" is dropped from the name and the variant. Its model page still says it is a preview and that v2 is announced.
+
 ## v0.74 · 7 December 2026
 
 **Generation**

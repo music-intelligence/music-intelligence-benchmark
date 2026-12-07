@@ -2,7 +2,7 @@
 id: ruach-studio/yue2-rs-ftw-4.6b-v1-bf16
 name: YuE2-RS-FTW-4.6B v1 (BF16)
 model: ruach-studio/yue2-rs-ftw-4.6b
-variant: v1 early preview, BF16
+variant: BF16
 provider: Ruach Studio
 weights: open
 url: https://huggingface.co/goldhub/YuE2-RS-FTW-4.6B
@@ -70,5 +70,5 @@ generate:
       - [python3, "{{repo}}/cli/adapters/ssh_worker.py", --, sh, -c, "cat /opt/yue2cpp/build.json 2>/dev/null || echo 'yue-synth not built yet'; nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader; cat /models/YuE2-RS-FTW-4.6B/.mib-manifest.json /models/YuE2-VAE-RS-x3/.mib-manifest.json 2>/dev/null || echo 'weights not fetched yet'"]
     timeout_s: 5400
     concurrency: 2           # the next brief queues on the worker while this one's songs copy home
-  model_version: YuE2-RS-FTW-4.6B v1 early preview (goldhub @32da3a2b, BF16 GGUF; RS x3 v1 @34fffc5d; yue2.cpp, Ruach Studio v2.1.1, CUDA)
+  model_version: YuE2-RS-FTW-4.6B v1 (goldhub @32da3a2b, BF16 GGUF; RS x3 v1 @34fffc5d; yue2.cpp, Ruach Studio v2.1.1, CUDA)
 verified: false            # set true once version, terms and output rights are checked
