@@ -14,6 +14,7 @@
 	import { Toggle } from '@ark-ui/svelte/toggle';
 	import { ToggleGroup } from '@ark-ui/svelte/toggle-group';
 	import BattlePrefsPanel from '#lib/components/BattlePrefs.svelte';
+	import BattleSkeleton from '#lib/components/BattleSkeleton.svelte';
 	import { DEFAULT_PREFS, isDefault, loadPrefs, savePrefs, toRequest, type BattlePrefs, type Category } from '#lib/battlePrefs.ts';
 
 	/**
@@ -78,6 +79,12 @@
 		savePrefs(next_);
 		leave('put-back');
 	}
+
+	/** The last battle's question and task stay up while the next one loads, so the heading doesn't flicker. */
+	let shown = $state<{ question: string; task: string } | null>(null);
+	$effect(() => {
+		if (battle) shown = { question: battle.protocol.question, task: battle.task };
+	});
 
 	const need = $derived(battle?.protocol.rules.require_listen_seconds ?? 0);
 	const flagAfter = $derived(battle?.protocol.rules.unlistenable_listen_seconds);
@@ -398,12 +405,12 @@
 	<div class="top">
 		<div>
 			<p class="eyebrow">
-				<span>Blind battle</span>{#if battle}<span class="sep">·</span><span>{battle.task}</span><span class="sep">·</span><a
+				<span>Blind battle</span>{#if !battle && shown}<span class="sep">·</span><span>{shown.task}</span>{/if}{#if battle}<span class="sep">·</span><span>{battle.task}</span><span class="sep">·</span><a
 						class="eyebrow-link"
 						href="/benchmarks/{battle.familySlug}#{battle.experiment}">Leaderboard</a
 					>{/if}<span class="sep">·</span><a class="eyebrow-link" href="/rules" title="How battles work and the community rules">Rules</a>
 			</p>
-			<h1>{battle?.protocol.question || 'Which do you prefer?'}</h1>
+			<h1>{battle?.protocol.question || shown?.question || 'Which do you prefer?'}</h1>
 		</div>
 		<div class="meta">
 			{#if page.data.me}
@@ -419,7 +426,7 @@
 		<div class="notice"><p>{message}</p></div>
 		<div class="retry"><button class="btn" onclick={() => ((message = null), startGuest())}>Try again</button></div>
 	{:else if !page.data.me}
-		<p class="muted">Loading a battle…</p>
+		<BattleSkeleton />
 	{:else if message && !battle}
 		<div class="notice"><p>{message}</p></div>
 		<div class="retry">
@@ -476,6 +483,7 @@
 					onplay={() => {
 						lastSide = 'a';
 						playerB?.pause();
+						playerB?.warm(); // the judge will switch: have B ready
 					}}
 				>
 					{#snippet footer()}
@@ -506,6 +514,7 @@
 					onplay={() => {
 						lastSide = 'b';
 						playerA?.pause();
+						playerA?.warm();
 					}}
 				>
 					{#snippet footer()}
@@ -595,7 +604,7 @@
 			{/if}
 		{/if}
 	{:else}
-		<p class="muted">Loading the next battle…</p>
+		<BattleSkeleton label="Finding the next battle…" />
 	{/if}
 	{/if}
 </div>

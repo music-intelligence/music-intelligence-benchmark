@@ -282,6 +282,24 @@ export async function peaks(path: string, bars = 160): Promise<number[]> {
 	return out.map((v) => Math.round(Math.sqrt(v / top) * 100));
 }
 
+/**
+ * The one format every listening copy has, whatever the system delivered: 256 kb/s
+ * AAC, 48 kHz, stereo, no tags. Battles are blind, so nothing in the file (its rate,
+ * its channels, its size per second, a tag copied from the source) may tell systems apart.
+ * Recorded on each output as meta.web; bump `v` when this changes and imports redo older copies.
+ */
+export const WEB_FORMAT = { v: 1, codec: 'aac', bit_rate: 256000, sample_rate: 48000, channels: 2 } as const;
+
+/** Whether a listening copy on disk is in WEB_FORMAT (for copies made before it was recorded). */
+async function isWebFormat(path: string) {
+	if (!existsSync(path)) return null; // not on this machine: leave it
+	const p = Bun.spawnSync(['ffprobe', '-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=codec_name,sample_rate,channels:format_tags', '-of', 'json', path]);
+	const j = JSON.parse(p.stdout.toString() || '{}');
+	const st = j.streams?.[0] ?? {};
+	const tags = Object.keys(j.format?.tags ?? {}).filter((t) => !['major_brand', 'minor_version', 'compatible_brands', 'encoder'].includes(t));
+	return st.codec_name === WEB_FORMAT.codec && Number(st.sample_rate) === WEB_FORMAT.sample_rate && Number(st.channels) === WEB_FORMAT.channels && !tags.length;
+}
+
 /** Loudness-match a file: gain toward targetLufs, capped so peaks stay below peakDbfs. */
 export async function prepare(path: string, targetLufs: number, peakDbfs: number) {
 	const [src, info] = await Promise.all([measure(path), probe(path)]);
@@ -290,7 +308,11 @@ export async function prepare(path: string, targetLufs: number, peakDbfs: number
 	const gain = Math.round(Math.min(wanted, cap) * 100) / 100;
 	const out = join(tmpdir(), `mib-${crypto.randomUUID()}.m4a`);
 	try {
-		await run(['ffmpeg', '-v', 'error', '-y', '-i', path, '-vn', '-af', `volume=${gain}dB`, '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', out]);
+		// Gain first, then resample to the one rate (ffmpeg's own resampler with a long filter:
+		// soxr is not in every build); tags and chapters dropped.
+		await run(['ffmpeg', '-v', 'error', '-y', '-i', path, '-vn', '-map_metadata', '-1', '-map_chapters', '-1',
+			'-af', `volume=${gain}dB,aresample=${WEB_FORMAT.sample_rate}:filter_size=64`, '-ac', String(WEB_FORMAT.channels),
+			'-c:a', 'aac', '-b:a', `${WEB_FORMAT.bit_rate / 1000}k`, '-movflags', '+faststart', out]);
 		const result = await measure(out);
 		return {
 			bytes: readFileSync(out),
@@ -317,7 +339,7 @@ export async function importOutputs(experiment: string, only?: (o: ManifestEntry
 	const base = generationDir(experiment);
 	const manifest = readManifest(experiment);
 	const sql = db();
-	let imported = 0, skipped = 0, missing = 0, failed = 0;
+	let imported = 0, skipped = 0, missing = 0, failed = 0, reencoded = 0;
 
 	for (const o of manifest.outputs) {
 		if (only && !only(o)) continue;
@@ -351,7 +373,7 @@ export async function importOutputs(experiment: string, only?: (o: ManifestEntry
 		// What the service reports it actually used for this take (rewritten style, its own lyrics).
 		const used = (record?.used as any[] | undefined)?.find((u) => u.take === o.take);
 		const [row] = await sql`SELECT source_sha256, audio_key, meta->'generation' AS record,
-			meta->'peaks' IS NOT NULL AS has_peaks FROM outputs
+			meta->'peaks' IS NOT NULL AS has_peaks, (meta->'web'->>'v')::int AS web_v FROM outputs
 			WHERE experiment_id = ${experiment} AND system_id = ${o.system} AND brief_id = ${o.brief} AND take = ${o.take}`;
 		// Imported earlier as the WAV this FLAC was made from: the same audio, so only
 		// the record of the source changes; the web copy stays as it is.
@@ -363,9 +385,20 @@ export async function importOutputs(experiment: string, only?: (o: ManifestEntry
 			})} WHERE experiment_id = ${experiment} AND system_id = ${o.system} AND brief_id = ${o.brief} AND take = ${o.take}`;
 			row.source_sha256 = srcHash;
 		}
-		if (row?.source_sha256 === srcHash) {
+		// A listening copy from before WEB_FORMAT (another rate, say) is made again, so
+		// every system's copy is alike; one already alike is only marked.
+		let webOk = row?.web_v === WEB_FORMAT.v;
+		if (row?.source_sha256 === srcHash && !webOk) {
+			const ok = await isWebFormat(join(mediaDir(), row.audio_key));
+			if (ok === false) {
+				console.log(`re-encoding ${o.system} ${o.brief} t${o.take}: listening copy not in the common format`);
+				reencoded++;
+			} else webOk = true;
+		}
+		if (row?.source_sha256 === srcHash && webOk) {
 			// Same audio; add what older imports did not store or what changed since: the record, the waveform.
 			const patch: Record<string, unknown> = {};
+			if (row.web_v !== WEB_FORMAT.v) patch.web = WEB_FORMAT;
 			if (record && JSON.stringify(row.record) !== JSON.stringify(record)) {
 				patch.generation = record;
 				if (used) patch.used = used;
@@ -397,6 +430,7 @@ export async function importOutputs(experiment: string, only?: (o: ManifestEntry
 			...(wasWav ? { source_converted_from: { codec: 'wav', sha256: wasWav, record: basename(sourceRecordPath(path)) } } : {}),
 			source_bit_rate: info.bit_rate,
 			peaks: wave,
+			web: WEB_FORMAT,
 			...(used ? { used } : {}),
 			...(record ? { generation: record } : {})
 		};
@@ -409,6 +443,6 @@ export async function importOutputs(experiment: string, only?: (o: ManifestEntry
 			`imported ${o.system.padEnd(28)} ${o.brief} t${o.take}  ${info.duration_s.toFixed(1).padStart(6)}s  ${info.source_lufs} → ${info.lufs} LUFS`
 		);
 	}
-	console.log(`done: ${imported} imported, ${skipped} unchanged, ${failed} failed, ${missing} not generated yet`);
+	console.log(`done: ${imported} imported${reencoded ? ` (${reencoded} re-encoded to the common format)` : ''}, ${skipped} unchanged, ${failed} failed, ${missing} not generated yet`);
 	return { imported, skipped, failed, missing };
 }

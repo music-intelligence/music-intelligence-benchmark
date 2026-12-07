@@ -7,6 +7,19 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.84 · 7 December 2026
+
+**Battles**
+- No more blink between battles: while the next one loads, a placeholder of the same shape (the request, then the two versions, with a spinner) holds its place, and the question stays up instead of flickering.
+- Each waveform shows, a shade lighter, how much of the song has downloaded. If a song has to wait for audio (a slow connection, or a jump past what is loaded), a ring turns around its play button.
+- When you play one version, the other starts downloading, so switching between A and B plays at once. Opening a battle still downloads only the songs' lengths.
+
+**Generation**
+- Every listening copy is made in one format, whatever the system delivered: AAC at 256 kb/s, 48 kHz, stereo, with every tag removed. Before, a copy kept its source's sample rate (Stable Audio's was 44.1 kHz, the others 48 kHz), which a curious listener could have used to tell systems apart. Importing now checks copies made earlier and makes again any that differ; votes are unaffected.
+
+**Specification**
+- [Integrity](/spec/integrity): every listening copy has the same format, so nothing in the file tells systems apart.
+
 ## v0.83 · 7 December 2026
 
 **Inference**

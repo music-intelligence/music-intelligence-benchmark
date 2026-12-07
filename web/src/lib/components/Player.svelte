@@ -58,6 +58,10 @@
 	let playing = $state(false);
 	let total = $state(0);
 	let hover = $state<number | null>(null); // 0..1 under the pointer
+	/** What the browser has downloaded so far, as [from, to] fractions of the track. */
+	let loaded = $state<[number, number][]>([]);
+	/** Asked to play, but waiting for audio to arrive. */
+	let waiting = $state(false);
 	let last: number | null = null; // position at the previous tick while playing
 	let frame = 0;
 
@@ -83,6 +87,18 @@
 		if (audio) audio.currentTime = Math.max(0, Math.min(length, audio.currentTime + seconds));
 	}
 	export const isPlaying = () => playing;
+	/** Start downloading this side now (the judge is listening to the other one, and will switch). */
+	export function warm() {
+		if (audio && audio.preload !== 'auto') audio.preload = 'auto';
+	}
+
+	function updateLoaded() {
+		if (!audio || !length) return;
+		const b = audio.buffered;
+		const out: [number, number][] = [];
+		for (let i = 0; i < b.length; i++) out.push([b.start(i) / length, Math.min(1, b.end(i) / length)]);
+		loaded = out;
+	}
 
 	function addHeard(from: number, to: number) {
 		const all = [...heard, [from, to] as [number, number]].sort((x, y) => x[0] - y[0]);
@@ -189,6 +205,7 @@
 			onplay?.();
 		}}
 		onpause={() => {
+			waiting = false;
 			tick();
 			playing = false;
 			last = null;
@@ -198,18 +215,27 @@
 			last = null;
 		}}
 		onseeking={() => (last = null)}
+		onprogress={updateLoaded}
+		onwaiting={() => (waiting = !audio?.paused)}
+		onplaying={() => (waiting = false)}
+		oncanplay={() => {
+			waiting = false;
+			updateLoaded();
+		}}
 		onseeked={() => {
 			if (audio) time = audio.currentTime;
 		}}
 		onloadedmetadata={() => {
 			total = audio?.duration ?? 0;
+			updateLoaded();
 			// Back where the judge left off (a reload resumes the battle).
 			if (audio && time > 0 && audio.currentTime === 0) audio.currentTime = Math.min(time, total || time);
 		}}
 	></audio>
 
 	<div class="deck">
-		<button class="play" onclick={toggle} aria-label={playing ? `Pause ${label}` : `Play ${label}`}>
+		<button class="play" class:waiting onclick={toggle} aria-label={playing ? `Pause ${label}` : `Play ${label}`} aria-busy={waiting}>
+			{#if waiting}<span class="ring" aria-hidden="true"></span>{/if}
 			{#if playing}
 				<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor" /><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor" /></svg>
 			{:else}
@@ -234,8 +260,17 @@
 			<svg viewBox="0 0 {bars.length} 100" preserveAspectRatio="none" aria-hidden="true">
 				<defs>
 					<clipPath id={clipId}><rect x="0" y="0" width={progress * bars.length} height="100" /></clipPath>
+					<clipPath id="{clipId}-loaded">
+						{#each loaded as [a, b], i (i)}<rect x={a * bars.length} y="0" width={(b - a) * bars.length} height="100" />{/each}
+					</clipPath>
 				</defs>
 				<g class="rest">
+					{#each bars as p, i (i)}
+						<rect x={i + 0.18} width="0.64" y={(100 - Math.max(6, p)) / 2} height={Math.max(6, p)} rx="0.3" />
+					{/each}
+				</g>
+				<!-- Downloaded so far: a step brighter than the rest, below what was played. -->
+				<g class="loaded" clip-path="url(#{clipId}-loaded)">
 					{#each bars as p, i (i)}
 						<rect x={i + 0.18} width="0.64" y={(100 - Math.max(6, p)) / 2} height={Math.max(6, p)} rx="0.3" />
 					{/each}
@@ -375,6 +410,29 @@
 			background 0.15s,
 			transform 0.08s;
 	}
+	/* Waiting for audio: a ring turns around the play button. */
+	.play {
+		position: relative;
+	}
+	.ring {
+		position: absolute;
+		inset: -5px;
+		border-radius: 50%;
+		border: 2px solid color-mix(in srgb, var(--signal) 25%, transparent);
+		border-top-color: var(--signal);
+		animation: spin 0.8s linear infinite;
+		pointer-events: none;
+	}
+	@keyframes spin {
+		to {
+			rotate: 360deg;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.ring {
+			animation-duration: 2.4s;
+		}
+	}
 	.playing .play {
 		background: var(--signal);
 		color: #fff;
@@ -402,6 +460,10 @@
 	}
 	.rest rect {
 		fill: var(--line-strong);
+	}
+	.loaded rect {
+		fill: color-mix(in srgb, var(--ink-2) 16%, var(--line-strong));
+		transition: fill 0.2s;
 	}
 	.done rect {
 		fill: var(--signal);
