@@ -3,6 +3,7 @@
 	import Tip from '#lib/components/ui/Tip.svelte';
 	import { goto } from '$app/navigation';
 	import { takeHref, type AdminTakeRow } from '#lib/api.ts';
+	import { CHECKS, CHECK_LABEL } from '#lib/checks.ts';
 
 	let { data } = $props();
 	const takes = $derived(data.takes);
@@ -42,7 +43,9 @@
 				(show === 'all' ||
 					(show === 'voted' && t.votes > 0) ||
 					(show === 'unvoted' && t.votes === 0) ||
-					(show === 'unlistenable' && t.unlistenable > 0)) &&
+					(show === 'unlistenable' && t.unlistenable > 0) ||
+					(show === 'flagged' && !!t.flags?.length) ||
+					t.flags?.includes(show)) &&
 				(!q || fold(`${t.brief} ${t.briefTitle} ${t.systemName} ${t.system}`).includes(q))
 		);
 		if (!sort) return rows;
@@ -59,6 +62,8 @@
 	const total = $derived(shown.reduce((n, t) => n + t.votes, 0) / 2);
 	const unvoted = $derived(shown.filter((t) => t.votes === 0).length);
 	const broken = $derived(shown.filter((t) => t.unlistenable > 0).length);
+	const flagged = $derived(shown.filter((t) => t.flags?.length).length);
+	const checked = $derived(shown.filter((t) => t.flags).length);
 	const listened = $derived(shown.reduce((n, t) => n + t.listenedS, 0));
 
 	const pct = (x: number) => (x < 0 ? '–' : `${Math.round(x * 100)}%`);
@@ -102,6 +107,7 @@
 		<div class="card stat"><span class="n">{total}</span><span class="mono muted">battles</span></div>
 		<div class="card stat"><span class="n">{unvoted}</span><span class="mono muted">never in a battle</span></div>
 		<div class="card stat"><span class="n">{broken}</span><span class="mono muted">marked unlistenable</span></div>
+		{#if checked}<div class="card stat"><span class="n">{flagged}</span><span class="mono muted">with technical flags</span></div>{/if}
 		<div class="card stat"><span class="n">{span(listened)}</span><span class="mono muted">listened in total</span></div>
 	</div>
 
@@ -120,7 +126,9 @@
 				{ value: 'all', label: 'All takes' },
 				{ value: 'voted', label: 'In at least one battle' },
 				{ value: 'unvoted', label: 'Never in a battle' },
-				{ value: 'unlistenable', label: 'Marked unlistenable' }
+				{ value: 'unlistenable', label: 'Marked unlistenable' },
+				{ value: 'flagged', label: 'Any technical flag' },
+				...CHECKS.map((c) => ({ value: c.id, label: `Flag: ${c.label}` }))
 			]}
 			onchange={(v) => (show = v)}
 		/>
@@ -155,7 +163,10 @@
 								<span class="muted">{t.briefTitle}</span>
 								{#if !experiment && experiments.length > 1}<span class="mono muted exp">{t.experiment}</span>{/if}
 							</td>
-							<td>{t.systemName} <span class="mono muted">t{t.take}</span></td>
+							<td>
+								{t.systemName} <span class="mono muted">t{t.take}</span>
+								{#each t.flags ?? [] as f (f)}<span class="flag">{CHECK_LABEL[f] ?? f}</span>{/each}
+							</td>
 							<td class="num mono">{len(t.durationS)}</td>
 							<td class="num mono">{t.listenedS >= 1 ? span(t.listenedS) : '–'}</td>
 							<td class="num mono">
@@ -178,6 +189,16 @@
 </div>
 
 <style>
+	.flag {
+		display: inline-block;
+		margin-left: 4px;
+		padding: 0 6px;
+		border-radius: 999px;
+		font-size: 0.72rem;
+		color: var(--bad);
+		border: 1px solid color-mix(in srgb, var(--bad) 45%, transparent);
+		white-space: nowrap;
+	}
 	.page {
 		padding-top: 20px;
 		max-width: 1200px;

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { PUBLIC_SPEC_URL } from '$app/env/public';
+	import { CHECKS, rateText } from '#lib/checks.ts';
 	import { formatLine } from '#lib/audioFormat.ts';
 	import FamilyChip from '#lib/components/FamilyChip.svelte';
 	// A model's profile: what it is and how to get it (facts), what it can do
@@ -402,6 +404,37 @@
 						</tbody>
 					</table>
 				</div>
+				{@const checked = prof.observed.filter((o) => o.checked > 0)}
+				{#if checked.length}
+					<h3 id="technical-checks">Technical checks <span class="badge">Experimental</span></h3>
+					<p class="muted intro">
+						Share of takes each check flagged, with a 95% interval. A flag means “listen to this”, not “wrong”: some music clips or cuts off on
+						purpose. Flags never change a rating.
+						<a href="{PUBLIC_SPEC_URL}/music-generation#technical-checks">How the checks work</a>
+					</p>
+					<div class="table-wrap">
+						<table class="measured checks">
+							<thead>
+								<tr>
+									<th>Check</th>
+									{#each checked as o (o.system)}<th class="num"
+											>{#if many}{byId[o.system] ? label(byId[o.system]) : o.system}<br />{/if}<span class="muted small">{o.checked} takes</span></th
+										>{/each}
+								</tr>
+							</thead>
+							<tbody>
+								{#each CHECKS as c (c.id)}
+									<tr>
+										<th scope="row"><Tip text={c.what}>{c.label}</Tip></th>
+										{#each checked as o (o.system)}
+											<td class="num mono" class:flagged={(o.flags[c.id] ?? 0) > 0}>{rateText(o.flags[c.id] ?? 0, o.checked)}</td>
+										{/each}
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					</div>
+				{/if}
 			{/if}
 		</section>
 	{/if}
@@ -632,6 +665,25 @@
 </div>
 
 <style>
+	.checks tbody th {
+		font: inherit;
+		font-weight: 400;
+		text-transform: none;
+		letter-spacing: normal;
+		color: var(--ink);
+		text-align: left;
+	}
+	.checks td.flagged {
+		color: var(--ink);
+		font-weight: 600;
+	}
+	.checks td:not(.flagged) {
+		color: var(--muted);
+	}
+	h3 .badge {
+		vertical-align: 2px;
+		margin-left: 6px;
+	}
 	.page {
 		padding-top: 40px;
 		max-width: 880px;

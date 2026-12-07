@@ -194,6 +194,29 @@ The overall song rating is **measured directly**, never computed as an average o
 > [!MVP]
 > Launch with **full-song**, **vocal** and **accompaniment** battles from one vocal-song pool, plus a small native instrumental pool. Add integration battles and multilingual diagnostics once participation allows. All questions and sampling rules are piloted before publication as a standard.
 
+## Technical checks
+
+Listeners judge whether a song is good. Some failures are not a matter of taste: a clipped master, a gap of silence, a song cut off mid-phrase. Every generated take is checked for these by signal analysis **on import**, on the file exactly as the system delivered it, before [loudness matching](/spec/integrity#listening-conditions). Matching the volume does not remove the distortion of clipping, so that check must be made on the original.
+
+| Check | Measured | Flagged when (checks@v1) |
+| --- | --- | --- |
+| **Clipping** | Runs of consecutive samples at full scale, and true peak (dBTP, 4× oversampled) | Any run of 3 or more samples at ±0.999, in more than 0.01% of the song |
+| **Silence at the edges** | Time below −60 dBFS at the start and at the end | More than 2 s at the start, or more than 4 s at the end |
+| **Gaps** | Stretches below −60 dBFS inside the song | Any gap over 1.5 s that the brief did not ask for |
+| **Dropouts and glitches** | Digital silence of 2–50 ms, and single-sample jumps far larger than the signal around them | Any digital silence with music louder than −40 dBFS within 10 ms on both sides, or any jump over 0.6 of full scale where the samples around it move less than 0.08 |
+| **Cut off** | Level of the last half second against the song's typical level, and the length against the one asked for | The last half second is within 10 dB of the typical level and the sound stops less than 0.25 s before the end; or the take is under 90% of a length the system was told |
+| **DC offset** | Mean of each channel | Above 0.01 of full scale |
+| **Fake stereo** | Correlation between left and right | A stereo file whose channels are identical (correlation above 0.999) |
+| **Upsampled** | The highest frequency within 60 dB of the spectrum's peak, and how sharply the spectrum falls there | Content stops more than 4 kHz below the lower of 20 kHz and what the sample rate allows, at a brick wall (a fall of 30 dB or more within 1.5 kHz), as when a 24 kHz file is converted to 48 kHz. Music that is simply dark rolls off gradually and is not flagged |
+
+Dynamic range (loudness range and peak-to-loudness ratio) is measured and reported, never flagged: a quiet ballad and a loud dance track are both valid.
+
+**What a flag does.** A flagged take still goes to battles: listeners decide whether the defect matters, and they can mark it *Unlistenable*. Only a take that cannot be played at all (empty, entirely silent or unreadable) is a [failed output](/spec/integrity#failed-outputs), which counts against the system's completion rate. Flags never change a rating.
+
+**How results are shown.** Each system's profile reports, per check, the share of its takes flagged, with a 95% interval and the number of takes. Like the format and loudness measured on import, these are shown next to its ratings, never combined with them. Editors see each take's flags.
+
+**How the checks are kept honest.** The thresholds are versioned (*checks@v1*), and every result records the version it was made with, so a changed threshold never silently rewrites old results. Before a check is published, it is compared with listeners as [any automated metric must be](/spec/integrity#ai-judges): against takes judges marked *Unlistenable*, and against a hand-labelled sample. Until then it is shown as *experimental*. Some music uses these effects on purpose, such as deliberate distortion, hard cuts or lo-fi bandwidth, so a flag means "look at this", not "wrong".
+
 ## Creative instruction adherence
 
 A standardised set of musical challenges tests whether models execute precise instructions.

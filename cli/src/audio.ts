@@ -15,6 +15,8 @@ import { type Benchmark, load, releaseBriefs, sha256 } from './declarations.ts';
 import { sync } from './catalog.ts';
 import { db, fail, mediaDir, rel, repoRoot } from './env.ts';
 
+import { analyse, CHECKS_V, type CheckResult } from './checks.ts';
+
 export const AUDIO_EXT = ['.wav', '.flac', '.mp3', '.m4a', '.ogg', '.aiff', '.aif'];
 
 export const generationDir = (experiment: string) => join(repoRoot(), 'generation', experiment);
@@ -324,6 +326,20 @@ export async function prepare(path: string, targetLufs: number, peakDbfs: number
 	}
 }
 
+/** The technical checks of one take, kept next to it (<take>.checks.json) with the
+ * source's hash and the checks' version, so a later import (to the server, say)
+ * reuses them instead of analysing the take again. */
+async function checksFor(path: string, srcHash: string, info: { sample_rate: number | null; channels: number | null }, requestedS?: number): Promise<CheckResult> {
+	const side = path.replace(/\.[a-z0-9]+$/i, '') + '.checks.json';
+	if (existsSync(side)) {
+		const c = JSON.parse(readFileSync(side, 'utf8'));
+		if (c.v === CHECKS_V && c.source_sha256 === srcHash && (c.requested_s ?? null) === (requestedS ?? null)) return c.result;
+	}
+	const result = await analyse(path, info, requestedS);
+	writeFileSync(side, JSON.stringify({ v: CHECKS_V, source_sha256: srcHash, requested_s: requestedS ?? null, result }, null, '\t') + '\n');
+	return result;
+}
+
 export async function importOutputs(experiment: string, only?: (o: ManifestEntry) => boolean, opts: { sync?: boolean } = {}) {
 	const b = load();
 	if (b.errors.length) fail('benchmark/ has errors; run `mib validate`');
@@ -335,6 +351,12 @@ export async function importOutputs(experiment: string, only?: (o: ManifestEntry
 	const target = task.audio?.loudness_lufs ?? -16;
 	const peak = task.audio?.peak_dbfs ?? -1;
 	const maxDur: number | undefined = task.output?.max_duration_s;
+	// Technical checks are specified for generated music (F1); a separated stem is
+	// meant to have silences and gaps.
+	const checked = task.family === 'F1';
+	const requestedFor = (system: string): number | undefined =>
+		b.systems.get(system)?.duration === 'requested' ? task.output?.requested_duration_s : undefined;
+	let flagged = 0;
 	const allowed = new Set(briefs.map((x) => x.id));
 	const base = generationDir(experiment);
 	const manifest = readManifest(experiment);
@@ -373,7 +395,7 @@ export async function importOutputs(experiment: string, only?: (o: ManifestEntry
 		// What the service reports it actually used for this take (rewritten style, its own lyrics).
 		const used = (record?.used as any[] | undefined)?.find((u) => u.take === o.take);
 		const [row] = await sql`SELECT source_sha256, audio_key, meta->'generation' AS record,
-			meta->'peaks' IS NOT NULL AS has_peaks, (meta->'web'->>'v')::int AS web_v FROM outputs
+			meta->'peaks' IS NOT NULL AS has_peaks, (meta->'web'->>'v')::int AS web_v, (meta->'checks'->>'v')::int AS checks_v FROM outputs
 			WHERE experiment_id = ${experiment} AND system_id = ${o.system} AND brief_id = ${o.brief} AND take = ${o.take}`;
 		// Imported earlier as the WAV this FLAC was made from: the same audio, so only
 		// the record of the source changes; the web copy stays as it is.
@@ -404,6 +426,11 @@ export async function importOutputs(experiment: string, only?: (o: ManifestEntry
 				if (used) patch.used = used;
 			}
 			if (!row.has_peaks) patch.peaks = await peaks(join(mediaDir(), row.audio_key));
+			if (checked && row.checks_v !== CHECKS_V) {
+				const p = await probe(path); // the source's own rate and channels
+				patch.checks = await checksFor(path, srcHash, p, requestedFor(o.system));
+				if ((patch.checks as CheckResult).flags.length) flagged++;
+			}
 			if (Object.keys(patch).length)
 				await sql`UPDATE outputs SET meta = meta || ${sql.json(patch as any)} WHERE experiment_id = ${experiment}
 					AND system_id = ${o.system} AND brief_id = ${o.brief} AND take = ${o.take}`;
@@ -417,6 +444,12 @@ export async function importOutputs(experiment: string, only?: (o: ManifestEntry
 		mkdirSync(join(mediaDir(), key, '..'), { recursive: true });
 		writeFileSync(join(mediaDir(), key), bytes);
 		const wave = await peaks(join(mediaDir(), key));
+		const checks = checked ? await checksFor(path, srcHash, info, requestedFor(o.system)) : undefined;
+		if (checks?.flags.length) {
+			flagged++;
+			console.log(`  flagged ${o.system} ${o.brief} t${o.take}: ${checks.flags.join(', ')}`);
+		}
+		if (checks?.metrics.silent) console.log(`warning: ${o.file} is silent: record it as a failed take`);
 
 		const meta = {
 			...Object.fromEntries(['model_version', 'settings', 'generated_at', 'notes'].filter((k) => k in o).map((k) => [k, (o as any)[k]])),
@@ -431,6 +464,7 @@ export async function importOutputs(experiment: string, only?: (o: ManifestEntry
 			source_bit_rate: info.bit_rate,
 			peaks: wave,
 			web: WEB_FORMAT,
+			...(checks ? { checks } : {}),
 			...(used ? { used } : {}),
 			...(record ? { generation: record } : {})
 		};
@@ -443,6 +477,6 @@ export async function importOutputs(experiment: string, only?: (o: ManifestEntry
 			`imported ${o.system.padEnd(28)} ${o.brief} t${o.take}  ${info.duration_s.toFixed(1).padStart(6)}s  ${info.source_lufs} → ${info.lufs} LUFS`
 		);
 	}
-	console.log(`done: ${imported} imported${reencoded ? ` (${reencoded} re-encoded to the common format)` : ''}, ${skipped} unchanged, ${failed} failed, ${missing} not generated yet`);
+	console.log(`done: ${imported} imported${reencoded ? ` (${reencoded} re-encoded to the common format)` : ''}, ${skipped} unchanged, ${failed} failed, ${missing} not generated yet${checked ? `; ${flagged} with technical flags (checks@v${CHECKS_V})` : ''}`);
 	return { imported, skipped, failed, missing };
 }

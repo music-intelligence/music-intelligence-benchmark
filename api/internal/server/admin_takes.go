@@ -36,6 +36,8 @@ type adminTakeRow struct {
 	ListenedS float64 `json:"listenedS"`
 	// Battles that recorded a listening time, for the average.
 	Listens int `json:"listens"`
+	// Technical check flags (clipping, gaps…), when the take was checked; nil if not.
+	Flags []string `json:"flags"`
 }
 
 func (s *Server) adminTakes(w http.ResponseWriter, r *http.Request) {
@@ -51,7 +53,8 @@ func (s *Server) adminTakes(w http.ResponseWriter, r *http.Request) {
 			count(*) FILTER (WHERE v.adherence = v.side),
 			count(v.adherence),
 			coalesce(sum(v.listen), 0)::float8,
-			count(v.listen)
+			count(v.listen),
+			CASE WHEN o.meta ? 'checks' THEN coalesce((SELECT array_agg(f) FROM jsonb_array_elements_text(o.meta->'checks'->'flags') f), '{}') END
 		FROM outputs o
 		JOIN experiments e ON e.id = o.experiment_id
 		JOIN tasks t ON t.id = e.task_id
@@ -74,7 +77,7 @@ func (s *Server) adminTakes(w http.ResponseWriter, r *http.Request) {
 	for rows.Next() {
 		var t adminTakeRow
 		if err := rows.Scan(&t.Experiment, &t.Task, &t.Brief, &t.BriefTitle, &t.System, &t.SystemName, &t.Take, &t.DurationS, &t.ImportedAt,
-			&t.Votes, &t.GuestVotes, &t.Wins, &t.Losses, &t.Ties, &t.BothBad, &t.Unlistenable, &t.AdherenceWin, &t.AdherenceOf, &t.ListenedS, &t.Listens); err != nil {
+			&t.Votes, &t.GuestVotes, &t.Wins, &t.Losses, &t.Ties, &t.BothBad, &t.Unlistenable, &t.AdherenceWin, &t.AdherenceOf, &t.ListenedS, &t.Listens, &t.Flags); err != nil {
 			s.internal(w, err)
 			return
 		}

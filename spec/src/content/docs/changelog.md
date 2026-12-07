@@ -7,6 +7,17 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.93 · 7 December 2026
+
+**Technical checks**
+- Every generated song is now checked on import, on the file exactly as the system delivered it, for clipping, silence at the start or end, gaps, dropouts, a cut-off ending, DC offset, fake stereo and upsampled audio. Songs already in the benchmark were checked too.
+- Model pages show, under *Measured by MIB*, the share of takes each check flagged, with a 95% interval. Compare shows each model's flags. Both are marked experimental until the checks are compared with listeners.
+- Flags never change a rating, and a flagged song still goes to battles: listeners decide whether the defect matters.
+
+**Specification**
+- [Music generation](/spec/music-generation#technical-checks): new *Technical checks*, with each check's measurement and its versioned threshold (checks@v1).
+- [Integrity](/spec/integrity#failed-outputs) and [Catalog](/spec/catalog) link to the checks.
+
 ## v0.92 · 7 December 2026
 
 **Catalog**

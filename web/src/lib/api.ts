@@ -747,6 +747,8 @@ export interface AdminTakeRow {
 	listenedS: number;
 	/** Voted battles that recorded a listening time, for the average. */
 	listens: number;
+	/** Technical check flags; null when the take was not checked. */
+	flags: string[] | null;
 }
 
 /** Path of a take's editor page; the system id's slash becomes "__". */
@@ -906,6 +908,10 @@ export interface Observation {
 	channels: number[];
 	lufs: number | null;
 	requested: boolean;
+	/** Technical checks: takes checked, the thresholds' version, and how many takes each check flagged. */
+	checked: number;
+	checksVersion?: number;
+	flags: Record<string, number>;
 }
 export interface Opponent {
 	id: string;

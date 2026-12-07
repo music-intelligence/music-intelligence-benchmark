@@ -61,7 +61,8 @@ For each variant, the profile reports what the imported audio actually was, meas
 - the codec, and the bit rate for lossy formats;
 - the sample rate and channels;
 - the shortest, median and longest length;
-- the median loudness as delivered.
+- the median loudness as delivered;
+- for generated music, how often its takes fail each [technical check](/spec/music-generation#technical-checks) (clipping, gaps, a cut-off ending and others).
 
 These measurements can differ from a maker's stated specs. For example, a service may deliver MP3 even though its model works at a higher quality.
 

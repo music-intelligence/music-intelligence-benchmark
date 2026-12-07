@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { PUBLIC_SPEC_URL } from '$app/env/public';
+	import { CHECKS, rateText } from '#lib/checks.ts';
 	// Compare up to four catalog entries side by side: their ratings on shared
 	// benchmarks, their blind battles against each other, what each can do (with
 	// where each claim comes from), their specs as declared and as MIB measured
@@ -160,7 +162,10 @@
 				length: `${durationText(Math.min(...o.map((x) => x.minS)))}–${durationText(Math.max(...o.map((x) => x.maxS)))}`,
 				median: durationText(median.medianS),
 				requested: o.every((x) => x.requested),
-				lufs: median.lufs
+				lufs: median.lufs,
+				// Technical checks, over all its checked variants.
+				checked: o.reduce((a, x) => a + (x.checked ?? 0), 0),
+				flags: CHECKS.map((c) => ({ ...c, n: o.reduce((a, x) => a + (x.flags?.[c.id] ?? 0), 0) })).filter((c) => c.n > 0)
 			};
 		})
 	);
@@ -391,6 +396,21 @@
 								<th scope="row">Loudness as delivered</th>
 								{#each measured as x, i (ids[i])}<td class="mono">{x?.lufs != null ? `${x.lufs.toFixed(1)} LUFS` : '–'}</td>{/each}
 							</tr>
+							{#if measured.some((x) => x?.checked)}
+								<tr>
+									<th scope="row"
+										>Technical flags <a class="muted small" href="{PUBLIC_SPEC_URL}/music-generation#technical-checks">experimental</a></th
+									>
+									{#each measured as x, i (ids[i])}
+										<td
+											>{#if x?.checked}{#if x.flags.length}{#each x.flags as f (f.id)}<span class="block" title={f.what}
+															>{f.label} <span class="mono muted">{rateText(f.n, x.checked)}</span></span
+														>{/each}{:else}<span class="muted">None</span>{/if}<span class="muted small block">{x.checked} takes checked</span
+												>{:else}–{/if}</td
+										>
+									{/each}
+								</tr>
+							{/if}
 							{#if speedOf.some((x) => x)}
 								<tr>
 									<th scope="row">Time per song <a class="muted small" href="/inference">how measured</a></th>

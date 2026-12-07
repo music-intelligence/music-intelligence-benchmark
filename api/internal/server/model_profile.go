@@ -97,6 +97,11 @@ type observedOutput struct {
 	Channels  []int    `json:"channels"`
 	LUFS      *float64 `json:"lufs"` // median loudness as delivered, before MIB matched it
 	Requested bool     `json:"requested"`
+	// Technical checks (spec: music generation): how many of its takes were checked,
+	// with which version of the thresholds, and how many each check flagged.
+	Checked       int            `json:"checked"`
+	ChecksVersion int            `json:"checksVersion,omitempty"`
+	Flags         map[string]int `json:"flags"`
 }
 
 type opponent struct {
@@ -198,6 +203,48 @@ func (s *Server) profile(ctx context.Context, r *http.Request, m model) (map[str
 		observed = append(observed, o)
 	}
 	rows.Close()
+	if len(observed) > 0 {
+		at := map[string]int{}
+		for i := range observed {
+			observed[i].Flags = map[string]int{}
+			at[observed[i].System] = i
+		}
+		rows, err = s.db.Query(ctx, `SELECT system_id, count(*), max((meta->'checks'->>'v')::int)
+			FROM outputs WHERE system_id = ANY($1) AND meta ? 'checks' GROUP BY system_id`, ids)
+		if err != nil {
+			return nil, err
+		}
+		for rows.Next() {
+			var sys string
+			var n, v int
+			if err := rows.Scan(&sys, &n, &v); err != nil {
+				rows.Close()
+				return nil, err
+			}
+			if i, ok := at[sys]; ok {
+				observed[i].Checked, observed[i].ChecksVersion = n, v
+			}
+		}
+		rows.Close()
+		rows, err = s.db.Query(ctx, `SELECT o.system_id, f, count(*) FROM outputs o,
+				jsonb_array_elements_text(o.meta->'checks'->'flags') f
+			WHERE o.system_id = ANY($1) GROUP BY 1, 2`, ids)
+		if err != nil {
+			return nil, err
+		}
+		for rows.Next() {
+			var sys, f string
+			var n int
+			if err := rows.Scan(&sys, &f, &n); err != nil {
+				rows.Close()
+				return nil, err
+			}
+			if i, ok := at[sys]; ok {
+				observed[i].Flags[f] = n
+			}
+		}
+		rows.Close()
+	}
 	out["observed"] = observed
 
 	// Counted battles only, the same ones the leaderboards rate: people's votes,
