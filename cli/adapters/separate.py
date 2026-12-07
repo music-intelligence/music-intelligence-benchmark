@@ -91,29 +91,39 @@ def audio_separator(a, work: Path) -> tuple[Path, dict]:
 
 
 def open_unmix(a, work: Path) -> tuple[Path, dict]:
-    cmd = [str(Path(sys.executable).parent / "umx"), str(a.input), "--model", a.model, "--targets", "vocals",
-           "--outdir", str(work)]
-    subprocess.run(cmd, check=True, stdout=sys.stderr)
-    stems = list(work.rglob("vocals.*"))
-    if len(stems) != 1:
-        sys.exit(f"umx wrote {len(stems)} vocal stems in {work}, expected one")
-    flac = work / "vocals.flac"
-    if stems[0].suffix.lower() != ".flac":
-        to_flac(stems[0], flac)
-    else:
-        flac = stems[0]
-    # torch.hub keeps the pretrained weights in its cache.
-    try:
-        import torch
+    # In process, not the umx command: umx loads audio through torchaudio, which
+    # now needs TorchCodec. soundfile reads the FLAC instead; the separation is
+    # openunmix's own predict.separate with umx's defaults (niter 1, no residual,
+    # Wiener window 300, torch filterbank) on the CPU, as umx runs on a Mac.
+    import numpy as np
+    import soundfile as sf
+    import torch
+    from openunmix import predict
 
-        hub = Path(torch.hub.get_dir()) / "checkpoints"
-    except Exception:
-        hub = Path.home() / ".cache" / "torch" / "hub" / "checkpoints"
+    data, rate = sf.read(str(a.input), dtype="float32", always_2d=True)  # (samples, channels)
+    if data.shape[1] == 1:
+        data = np.repeat(data, 2, axis=1)  # the model is stereo
+    audio = torch.from_numpy(data.T.copy())  # (channels, samples)
+    # All four of the model's targets, as Open-Unmix is evaluated: its Wiener (EM)
+    # step shares the mix out among them and refuses a single target. Only the vocal is kept.
+    params = {"model": a.model, "targets": "all (vocals kept)", "niter": 1, "residual": False, "wiener_win_len": 300,
+              "filterbank": "torch", "device": "cpu"}
+    est = predict.separate(audio, rate=rate, model_str_or_path=a.model, targets=None, niter=1,
+                           residual=False, wiener_win_len=300, filterbank="torch", device="cpu")
+    vocals = est["vocals"][0].detach().cpu().numpy().T  # (samples, channels), at the model's rate
+    out_rate = 44100  # Open-Unmix works at 44.1 kHz and returns its estimate there
+    flac = work / "vocals.flac"
+    sf.write(str(flac), vocals, out_rate, format="FLAC", subtype="PCM_24")
+
+    # torch.hub keeps the pretrained weights in its cache.
+    hub = Path(torch.hub.get_dir()) / "checkpoints"
     weights = sorted(p for p in hub.glob("vocals-*.pth")) if hub.exists() else []
     return flac, {
-        "command": cmd,
+        "command": ["openunmix.predict.separate", params],
+        "input_rate": rate,
+        "output_rate": out_rate,
         "weights": [{"file": p.name, "bytes": p.stat().st_size, "sha256": sha256(p)} for p in weights],
-        "versions": {"openunmix": version("openunmix"), "torch": version("torch")},
+        "versions": {"openunmix": version("openunmix"), "torch": version("torch"), "soundfile": version("soundfile")},
     }
 
 
@@ -141,7 +151,7 @@ def main() -> None:
         "model": a.model,
         "stem": "vocals",
         "input_sha256": sha256(a.input),
-        "device": device(),
+        "device": "cpu" if a.engine == "open-unmix" else device(),  # Open-Unmix is run on the CPU (see open_unmix)
         "machine": f"{platform.system()} {platform.machine()}",
         "separate_s": round(time.time() - t0, 2),
         **info,

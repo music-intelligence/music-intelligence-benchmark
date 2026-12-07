@@ -7,6 +7,14 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.85 · 7 December 2026
+
+**Vocal separation (F5)**
+- All four separators have now separated all ten songs of the vocal pilot. Open-Unmix UMX-HQ failed on every song before: it estimates its four stems (vocals, drums, bass, other) together and refused to make the vocal alone, so it now makes all four and only the vocal is kept, as Open-Unmix is evaluated. It runs on the CPU, and its records now say so (they said Apple's GPU).
+
+**Specification**
+- [Music separation](/spec/separation): how Open-Unmix is run, and that the pilot's stems are all made.
+
 ## v0.84 · 7 December 2026
 
 **Battles**
