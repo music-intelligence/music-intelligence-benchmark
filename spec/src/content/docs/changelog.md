@@ -7,6 +7,14 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.86 · 7 December 2026
+
+**Vocal separation (F5)**
+- The vocal-separation pilot is open for voting. A battle plays the song, then two vocals taken out of it by different separators, and asks which is cleaner and more usable on its own. Its battles are mixed in with the other categories, or can be chosen alone (and with systems to test) in battle preferences. Source separation stays in preparation as a benchmark until the pilot has enough votes for a ranking.
+
+**Specification**
+- [Music separation](/spec/separation): the pilot is open for voting.
+
 ## v0.85 · 7 December 2026
 
 **Vocal separation (F5)**

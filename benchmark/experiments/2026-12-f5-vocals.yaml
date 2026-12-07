@@ -2,10 +2,10 @@
 # Vocal separation pilot: ten ACE Music songs from F1 (mixes@v1), each split by
 # every system; listeners compare two vocals from the same song. Open separators
 # run locally on the Mac first; hosted services (LALAL.AI, MVSEP) join once their
-# adapters and costs are agreed. Draft until every system has its stems.
+# adapters and costs are agreed. Opened once every system had its stems.
 id: 2026-12-f5-vocals
 task: f5-vocals
-status: draft
+status: active             # open for voting since 7 December 2026
 systems:
   - viperx/bs-roformer-1297                    # local, audio-separator
   - kimberley-jensen/mel-band-roformer-vocals  # local, audio-separator
