@@ -60,7 +60,7 @@
 
 <style>
 	:global(.guide) {
-		margin: 0 0 16px;
+		margin: 24px 0 0;
 		border: 1px solid var(--line);
 		border-radius: 14px;
 		background: var(--surface);

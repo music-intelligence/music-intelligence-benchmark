@@ -7,6 +7,15 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.96 · 8 December 2026
+
+**Battles**
+- *How to judge* moved to the end of the battle, below the vote, so the question and the music come first.
+- The guides no longer point at the song's place on the page, so they read right wherever they are shown.
+
+**Specification**
+- [Evaluation](/spec/evaluation#vote-semantics): the guide is shown below the battle.
+
 ## v0.95 · 8 December 2026
 
 **Music understanding**
