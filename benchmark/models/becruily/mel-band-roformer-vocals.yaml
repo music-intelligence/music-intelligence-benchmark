@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../../../packages/schemas/model.json
+id: becruily/mel-band-roformer-vocals
+vendor: becruily
+name: Mel-Band RoFormer Vocals (becruily)
+weights: open
+capabilities: [ F5 ]
+kind: model
+url: https://huggingface.co/becruily/mel-band-roformer-vocals
+description: A Mel-Band RoFormer trained by becruily to separate vocals from a song. The
+  repository states no licence.
+access: [ weights ]
+series: Mel-Band RoFormer
+features:
+  local-inference:
+    status: yes
+    source: https://huggingface.co/becruily/mel-band-roformer-vocals
+  source-separation:
+    status: yes
+    source: https://huggingface.co/becruily/mel-band-roformer-vocals
+links:
+  - label: Checkpoint
+    url: https://huggingface.co/becruily/mel-band-roformer-vocals
+    type: weights
+  - label: Mel-Band RoFormer paper
+    url: https://arxiv.org/abs/2310.01809
+    type: paper

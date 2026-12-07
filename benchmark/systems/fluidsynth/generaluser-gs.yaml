@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=../../../packages/schemas/system.json
+id: fluidsynth/generaluser-gs
+name: FluidSynth with GeneralUser GS
+model: fluidsynth/fluidsynth
+provider: MIB
+weights: open
+url: https://github.com/mrbumpy409/GeneralUser-GS
+access: local inference
+description: >-
+  The score played plainly: FluidSynth renders the brief's MIDI with the
+  GeneralUser GS SoundFont (v2.0.3, free for any use), no AI. Not a contestant:
+  score-to-music experiments name it as their reference, shown beside battles.
+configurations:
+  - id: default
+    description: FluidSynth's defaults (its reverb and chorus on), 48 kHz, gain 0.6.
+output_policy:
+  policy: all              # one rendering per score: it is deterministic
+# $SCORE_DIR holds GeneralUser-GS.sf2 (github.com/mrbumpy409/GeneralUser-GS,
+# 32,319,396 bytes) and its licence; FluidSynth from Homebrew (fluid-synth).
+generate:
+  kind: command
+  run:
+    cwd: ${SCORE_DIR:-/Volumes/RemiqoraData/scores}
+    command: [fluidsynth, -ni, -q, -g, "0.6", -r, "48000", -T, flac, -F, "{{out}}", GeneralUser-GS.sf2, "{{score_midi}}"]
+    output: flac
+    info:
+      - [sh, -c, "fluidsynth --version | head -1; shasum -a 256 GeneralUser-GS.sf2"]
+    timeout_s: 300
+  model_version: FluidSynth + GeneralUser GS v2.0.3
+verified: true             # MIB's own rendering: open source, and the SoundFont allows any use

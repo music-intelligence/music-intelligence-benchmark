@@ -120,6 +120,16 @@ func (s *Server) battleByID(r *http.Request, id string, pc protocolConfig) (*bat
 			if mix, err := s.briefMix(r, m); err == nil && mix != nil {
 				b.Brief["mix"] = mix
 			}
+		case "score":
+			// The score both sides render: its ABC (shown as notation) and the
+			// experiment's reference rendering of it (MIB playing it plainly).
+			if sc, ok := m["score"].(map[string]any); ok {
+				out := map[string]any{"abc": sc["abc"]}
+				if ref, err := s.referenceTake(r, b.Experiment, id); err == nil && ref != nil {
+					out["reference"] = ref
+				}
+				b.Brief["score"] = out
+			}
 		default:
 			if v, ok := m[k]; ok {
 				b.Brief[k] = v
@@ -127,6 +137,24 @@ func (s *Server) battleByID(r *http.Request, id string, pc protocolConfig) (*bat
 		}
 	}
 	return b, nil
+}
+
+// referenceTake is the experiment's reference rendering (experiments.config.reference,
+// never battled) of the battle's brief: its first take, as the web plays it.
+func (s *Server) referenceTake(r *http.Request, experiment, battleID string) (map[string]any, error) {
+	var key string
+	var dur float64
+	var peaks []byte
+	err := s.db.QueryRow(r.Context(), `SELECT o.audio_key, o.duration_s, coalesce(o.meta->'peaks', 'null')
+		FROM battles b JOIN experiments e ON e.id = b.experiment_id
+		JOIN outputs o ON o.experiment_id = e.id AND o.brief_id = b.brief_id AND o.system_id = e.config->>'reference'
+		WHERE b.id = $1 AND e.id = $2 ORDER BY o.take LIMIT 1`, battleID, experiment).Scan(&key, &dur, &peaks)
+	if err != nil {
+		return nil, err
+	}
+	var p any
+	_ = json.Unmarshal(peaks, &p)
+	return map[string]any{"url": mediaURL(key), "durationS": dur, "peaks": p}, nil
 }
 
 // briefMix finds the imported output a brief's mix names (meta.mix.output) and

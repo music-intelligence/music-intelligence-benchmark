@@ -11,5 +11,7 @@ systems:
   - kimberley-jensen/mel-band-roformer-vocals  # local, audio-separator
   - meta/htdemucs-ft                           # local, audio-separator
   - sigsep/open-unmix-umxhq                    # local, openunmix: the floor
+  - becruily/mel-band-roformer-vocals          # local, audio-separator; added 8 December 2026
+  - unwa/mel-band-roformer-big-beta-6x         # local, audio-separator; added 8 December 2026
 outputs_per_brief: 1       # separation is deterministic: one stem per song
 selection: all

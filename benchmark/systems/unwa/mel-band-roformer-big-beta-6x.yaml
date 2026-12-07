@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=../../../packages/schemas/system.json
+id: unwa/mel-band-roformer-big-beta-6x
+name: Mel-Band RoFormer Big Beta 6X
+model: unwa/mel-band-roformer-big-beta-6x
+provider: unwa
+weights: open
+url: https://huggingface.co/pcunwa/Mel-Band-Roformer-big
+access: local inference
+description: >-
+  unwa's Mel-Band RoFormer Big Beta 6X vocal model (big_beta6x), run with audio-separator on the Mac.
+configurations:
+  - id: default
+    description: the checkpoint's own settings in its tool, vocals only, no post-processing.
+output_policy:
+  policy: all              # one take per song: separation is deterministic
+# Same tools as the other separators: $SEPARATOR_DIR's venv with audio-separator
+# (see GENERATING.md). The checkpoint matches the author's file on Hugging Face
+# (SHA-256 recorded with every take). One song at a time.
+generate:
+  kind: command
+  run:
+    cwd: ${SEPARATOR_DIR:-/Volumes/RemiqoraData/separation}
+    command: [.venv/bin/python, "{{repo}}/cli/adapters/separate.py", --engine, audio-separator, --model, melband_roformer_big_beta6x.ckpt, --model-dir, models, --input, "{{mix}}", --output, "{{out}}"]
+    output: flac
+    info:
+      - [sh, -c, ".venv/bin/python -m pip list --format=freeze | grep -iE '^(audio-separator|torch|onnxruntime)=='"]
+    timeout_s: 3600
+  model_version: Mel-Band RoFormer Big Beta 6X (melband_roformer_big_beta6x.ckpt, audio-separator)
+verified: false            # set true once version, terms and output rights are checked

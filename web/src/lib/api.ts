@@ -445,6 +445,8 @@ export interface Battle {
 		genres?: string[];
 		/** Tasks on finished audio (separation): the song both sides were made from, to play beside them. */
 		mix?: { url: string; durationS: number; peaks?: number[] };
+		/** Score-to-music: the score both sides render, as ABC, and MIB's plain rendering of it (the experiment's reference). */
+		score?: { abc: string; reference?: { url: string; durationS: number; peaks?: number[] } };
 	};
 	a: { url: string; durationS: number; peaks?: number[] };
 	b: { url: string; durationS: number; peaks?: number[] };

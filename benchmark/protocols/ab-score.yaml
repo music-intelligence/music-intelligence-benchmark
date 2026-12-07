@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=../../packages/schemas/protocol.json
+id: ab-score
+title: Blind A/B score battle
+kind: pairwise
+# Both sides render the same supplied score. The listener can hear the score
+# played plainly by MIB (the experiment's reference) and read its notation.
+# Two questions: which sounds better as music, and, rated on its own, which
+# plays the score more faithfully (kept in battles.adherence).
+question: Which performance of the score sounds better?
+choices: [a, b, tie, both_bad]
+secondary: { id: adherence, question: Which plays the score more faithfully?, choices: [a, b, tie] }
+reasons: [Wrong notes, Timing, Instruments, Sound, Expression]
+guide:
+  summary: >-
+    Both versions play the same written score, the notes and rhythm you can
+    hear in MIB's plain rendering (the score card). Pick the one that sounds
+    better as music, then say separately which one sticks closer to what is written.
+  good:
+    - The tune, chords and bass line are the ones in the score, in the right order.
+    - It keeps the score's tempo and rhythm, without skipped or added bars.
+    - The instruments are the ones the score asks for, and they sound real.
+    - It sounds like a performance, with dynamics and phrasing, not a machine.
+  reasons:
+    Wrong notes: Notes, chords or a whole part that differ from the score.
+    Timing: Rushing, dragging, a different tempo, or bars skipped or added.
+    Instruments: Different instruments from the score's, or ones that sound fake.
+    Sound: The recording itself. Clear and balanced, with no noise or distortion.
+    Expression: Phrasing and dynamics. Does it breathe like a real performance.
+  tip: >-
+    Play the score first, then switch between it, A and B while they play. They
+    stay at the same moment when they keep the score's tempo.
+rules:
+  same_brief: true
+  randomise_order: true
+  hide_identity_until_vote: true
+  require_listen_seconds: 10
+  unlistenable_listen_seconds: 3

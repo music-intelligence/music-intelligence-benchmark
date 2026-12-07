@@ -189,6 +189,14 @@ class Loader {
 				const lang = brief.data.language;
 				if (lang && !languages.has(lang)) err(`${where}: unknown language '${lang}'`);
 			}
+			// A score's MIDI (score-to-music) must be the file its brief pinned.
+			for (const brief of pool.items.values()) {
+				const pin = brief.data.score?.midi;
+				if (!pin) continue;
+				const p = join(pool.dir, pin.file);
+				if (!existsSync(p)) err(`${rel(brief.path)}: ${pin.file} is missing (mib score midi)`);
+				else if (sha256(readFileSync(p)) !== pin.sha256) err(`${rel(brief.path)}: ${pin.file} is not the pinned MIDI (mib score midi)`);
+			}
 			for (const [version, rd] of pool.releases) {
 				for (const item of rd.items) {
 					const brief = pool.items.get(item.id);
@@ -343,6 +351,11 @@ class Loader {
 				warn(`${e._path}: systems keep outputs under different policies (${[...policies].map(([k, v]) => `${k}: ${v.join(', ')}`).join('; ')}); the leaderboard must say so`);
 			for (const sid of Object.keys(e.takes_by_system ?? {}))
 				if (!e.systems.includes(sid)) err(`${e._path}: takes_by_system names ${sid}, which is not in systems`);
+			// The reference (the input played plainly, beside every battle) is made like a take but never battled.
+			if (e.reference) {
+				if (!b.systems.has(e.reference)) err(`${e._path}: unknown reference system ${e.reference}`);
+				if (e.systems.includes(e.reference)) err(`${e._path}: ${e.reference} is the reference, so it cannot also be in systems (it would be battled against the others)`);
+			}
 			const ref: string | undefined = task.inputs?.brief;
 			if (ref) {
 				const [poolId, version] = ref.split('@');
@@ -367,6 +380,11 @@ export function releaseBriefs(b: Benchmark, ref: string): Brief[] {
 	if (!pool || !release) throw new Error(`release ${ref} does not exist`);
 	return release.items.map((i: { id: string }) => pool.items.get(i.id)!);
 }
+
+/** The systems that make takes for an experiment: those it battles, and its reference (never battled). */
+export const runSystems = (e: Data): string[] => [...(e.systems ?? []), ...(e.reference ? [e.reference] : [])];
+/** Whether a system makes takes for an experiment (one it battles, or its reference). */
+export const runsIn = (e: Data, system: string) => runSystems(e).includes(system);
 
 /** Drop loader-only keys (_path) before storing. */
 export const strip = (d: Data) => Object.fromEntries(Object.entries(d).filter(([k]) => !k.startsWith('_')));

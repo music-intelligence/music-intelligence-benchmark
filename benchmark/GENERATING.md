@@ -527,7 +527,7 @@ MIB_WORKER=ssh://root@sshN.vast.ai:PORT ./mib brief generate --all --model minim
 MIB_WORKER=ssh://root@sshN.vast.ai:PORT ./mib brief generate --all --model ruach-studio/yue2-rs-ftw-4.6b-v1-bf16 --experiment 2026-12-f1-lyrics-to-song
 ```
 
-### Separating vocals (F5: BS-RoFormer, Mel-Band RoFormer, HTDemucs, Open-Unmix)
+### Separating vocals (F5: BS-RoFormer, Mel-Band RoFormers, HTDemucs, Open-Unmix)
 
 Separation tasks give each system a finished song instead of a text brief. The
 `mixes` pool names, for each song, an output already imported into MIB (its
@@ -536,7 +536,7 @@ experiment, system, brief and take) and pins the SHA-256 of its lossless file.
 hash before every run, so a separator never gets a different file. The song must
 have been generated on this machine (or copied into `generation/`) first.
 
-The four open separators run on the Mac from one virtual environment in
+The open separators run on the Mac from one virtual environment in
 `$SEPARATOR_DIR` (default `/Volumes/RemiqoraData/separation`):
 
 ```bash
@@ -555,6 +555,28 @@ deterministic.
 
 ```bash
 ./mib brief generate --all --model viperx/bs-roformer-1297 --experiment 2026-12-f5-vocals
+```
+
+### Rendering scores (F1 score-to-music)
+
+Score briefs (`benchmark/briefs/scores/`) are written in ABC. After writing or
+editing one, derive its MIDI and pin it (released briefs are never rewritten):
+
+```bash
+./mib score midi            # every pool with scores; or: ./mib score midi scores
+```
+
+A system's command gets `{{score_midi}}` (the pinned MIDI, its hash checked
+before every run) and `{{score_abc}}`; the task supplies `score` and `prompt`.
+
+The experiment's `reference` (here `fluidsynth/generaluser-gs`) is generated and
+imported like a system but never battled; judges hear it as *Score*. It runs
+FluidSynth (`brew install fluid-synth`) with the GeneralUser GS soundfont in
+`$SCORE_DIR` (default `/Volumes/RemiqoraData/scores`, file `GeneralUser-GS.sf2`,
+free to use, from <https://schristiancollins.com/generaluser.php>):
+
+```bash
+./mib brief generate --all --model fluidsynth/generaluser-gs --experiment 2026-12-f1-score-to-music
 ```
 
 ### By hand

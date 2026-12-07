@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../../packages/schemas/pool.json
+id: scores
+title: Scores for score-to-music
+description: >-
+  Short original scores written by the MIB editors for score-to-music: each
+  is a piece in ABC notation with its instruments, and the MIDI file MIB
+  makes from it (mib score midi). Systems render the score as audio; the
+  notes and timing are given, so what is judged is the performance and the
+  sound. Brief files are immutable once released; fix a brief by adding a new one.
+owner: mib-editors

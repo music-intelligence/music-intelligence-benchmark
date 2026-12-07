@@ -36,6 +36,14 @@ Shared tasks run only across configurations with compatible inputs. Score- and r
 
 The track follows from what is **supplied from outside**, not from how a system works inside. A model that first writes its own melody and chords (symbolic planning) and then renders audio is still doing text- or lyrics-to-song. A score, melody or recording supplied from outside moves the item to score-to-music or reference-conditioned; a cover made from an existing song is reference-conditioned. Editing a score or a recording belongs to [editing](/spec/editing), and multi-step agent workflows to [agentic production](/spec/agentic).
 
+### Score-to-music
+
+Each brief in the `scores` pool carries a short score written in [ABC notation](https://abcnotation.com/): its melody, harmony, bass line, tempo, key and the General MIDI instrument of every part, plus a one-line description of how it should sound. The ABC is the source. `mib score midi` turns it into a Standard MIDI File with [abcjs](https://www.abcjs.net/) and pins that file in the brief by its SHA-256 and length. A released brief never changes, so every system gets the same bytes. Systems get the MIDI file, the ABC, or both (`{{score_midi}}`, `{{score_abc}}`), and the description as `{{prompt}}`. The first release, `scores@v1`, has five originals for instrumental music: a piano waltz, a string chorale, a jazz blues with repeats and endings, a reel for fiddle and guitar, and a synth piece.
+
+Every score-to-music experiment names a **reference**: MIB's own plain rendering of each score (FluidSynth with the free GeneralUser GS soundfont). The reference is made and imported like any output but is never battled or ranked. Judges can play it as **Score**, switching between it, A and B while they play, and read the notation. The battle asks two questions ([`ab-score`](/spec/evaluation#vote-semantics)): which performance sounds better as music, and, on its own, which plays the score more faithfully. Reasons are wrong notes, timing, instruments, sound and expression. Agent judges get the ABC as part of the request.
+
+Outputs are instrumental, at most three minutes, and loudness-matched to −16 LUFS before listening like every other track.
+
 ## Candidate systems
 
 The starting list covers every system on the public [Artificial Analysis](https://artificialanalysis.ai/) music arenas (AA-Music-Vocal and AA-Music-Instrumental v1.1, December 2026), plus open-weight systems those arenas do not include. It is sorted by **expected capability**: the mean of the two arena Elo scores where available, otherwise an editorial estimate (marked *est.*). The order is a prior for scheduling and matchmaking, not a result.

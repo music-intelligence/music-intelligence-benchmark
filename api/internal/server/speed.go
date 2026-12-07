@@ -76,7 +76,8 @@ func (s *Server) speed(w http.ResponseWriter, r *http.Request) {
 		FROM outputs o JOIN systems s ON s.id = o.system_id
 			JOIN experiments e ON e.id = o.experiment_id JOIN tasks t ON t.id = e.task_id JOIN families f ON f.code = t.family_code,
 			LATERAL (SELECT o.meta->'generation' AS g) x
-		WHERE g ? 'duration_ms' AND o.duration_s > 0 AND NOT coalesce((g ? 'error'), false)`)
+		WHERE g ? 'duration_ms' AND o.duration_s > 0 AND NOT coalesce((g ? 'error'), false)
+			AND o.system_id IS DISTINCT FROM e.config->>'reference'`) // an experiment's reference rendering is no contestant
 	if err != nil {
 		s.internal(w, err)
 		return

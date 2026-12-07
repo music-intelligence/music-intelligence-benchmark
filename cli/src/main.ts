@@ -3,6 +3,7 @@
 import { parseArgs } from 'node:util';
 import { flacAll, generationDir, importOutputs, plan } from './audio.ts';
 import { release, sync, validate } from './catalog.ts';
+import { scoreMidi } from './score.ts';
 import { CliError, closeDb, db, fail, repoRoot } from './env.ts';
 import { callTool, experimentsFor, generate, listTools, login, logoutSystem, missingBriefs } from './generate.ts';
 import { server } from './server.ts';
@@ -26,6 +27,7 @@ Benchmark
   validate                         check benchmark/*.yaml against the schemas and each other
   sync                             load benchmark/*.yaml into the database
   release <pool>                   freeze the current briefs of a pool as the next release
+  score midi [pool]                make each brief's score (ABC) into its MIDI file and pin it
 
 Generation
   plan <experiment>                write the generation checklist and prompts
@@ -120,6 +122,9 @@ async function main(argv: string[]) {
 			return sync();
 		case 'release':
 			return release(need(rest[0], '<pool>'));
+		case 'score':
+			if (rest[0] !== 'midi') fail('usage: mib score midi [pool]');
+			return scoreMidi(rest[1]);
 		case 'plan':
 			return void plan(need(rest[0], '<experiment>'));
 		case 'import': {

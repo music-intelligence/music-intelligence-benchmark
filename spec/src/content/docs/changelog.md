@@ -7,6 +7,26 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.98 · 8 December 2026
+
+**Score-to-music**
+- A new F1 track: systems turn a supplied score into music. Five original scores in ABC notation (piano waltz, string chorale, jazz blues, reel, synth piece) are the first release, each with its MIDI file pinned by hash.
+- In score battles you can play the score as MIB renders it plainly, switch between Score, A and B while they play, and show the notation.
+- Score battles ask which performance sounds better and, separately, which plays the score more faithfully, with their own *How to judge*.
+- FluidSynth is in the catalog; it renders the plain version and is never ranked.
+
+**Specification**
+- [Music generation](/spec/music-generation#score-to-music): how scores, their MIDI files, the reference rendering and the battle work.
+
+## v0.97 · 8 December 2026
+
+**Vocal separation**
+- Two newer open vocal separators join the pilot, on the same ten songs: unwa's Mel-Band RoFormer Big Beta 6X and becruily's Mel-Band RoFormer vocals, two of the community's most used fine-tunes. Each checkpoint matches its author's file on Hugging Face.
+- unwa and becruily are in the catalog as makers, with their models.
+
+**Specification**
+- [Source separation](/spec/separation#first-pilot-vocals): six systems in the pilot; SAM Audio waits for access to its weights.
+
 ## v0.96 · 8 December 2026
 
 **Battles**

@@ -1,0 +1,36 @@
+# yaml-language-server: $schema=../../../../packages/schemas/brief.json
+id: scores-0005
+title: Neon Pulse
+prompt: >-
+  A synthwave instrumental: a bright sawtooth lead over warm pads and a pulsing synth bass, produced as a polished electronic track. Play the notes in the score; you may add drums.
+vocals: none
+genres: [ "electronic" ]
+constraints:
+  instruments: [ "synth lead", "synth pad", "synth bass" ]
+score:
+  abc: |
+    X:1
+    T:Neon Pulse
+    C:MIB editors
+    M:4/4
+    L:1/8
+    Q:1/4=118
+    K:Am
+    V:1 clef=treble name="Lead"
+    V:2 clef=treble name="Pad"
+    V:3 clef=bass name="Bass"
+    V:1
+    %%MIDI program 81
+    z8 | z8 | z8 | z8 | e2 a2 g e c2 | a2 c'2 b a f2 | g2 e2 c e g2 | d6 z2 |
+    e2 a2 g e c2 | a2 c'2 e'2 d'2 | c'2 g2 e2 c2 | B6 z2 | A2 c2 e2 a2 | f2 a2 c'2 a2 | g2 e2 g2 c'2 | a8 |]
+    V:2
+    %%MIDI program 89
+    [Ace]8 | [Acf]8 | [Gce]8 | [GBd]8 | [Ace]8 | [Acf]8 | [Gce]8 | [GBd]8 |
+    [Ace]8 | [Acf]8 | [Gce]8 | [GBd]8 | [Ace]8 | [Acf]8 | [Gce]8 | [Ace]8 |]
+    V:3
+    %%MIDI program 38
+    A,,A,A,,A, A,,A,A,,A, | F,,F,F,,F, F,,F,F,,F, | C,CC,C C,CC,C | G,,G,G,,G, G,,G,G,,G, | A,,A,A,,A, A,,A,A,,A, | F,,F,F,,F, F,,F,F,,F, | C,CC,C C,CC,C | G,,G,G,,G, G,,G,G,,G, |
+    A,,A,A,,A, A,,A,A,,A, | F,,F,F,,F, F,,F,F,,F, | C,CC,C C,CC,C | G,,G,G,,G, G,,G,G,,G, | A,,A,A,,A, A,,A,A,,A, | F,,F,F,,F, F,,F,F,,F, | C,CC,C C,CC,C | A,,A,A,,A, A,,A,A,,A, |]
+  midi: { file: midi/scores-0005.mid, sha256: 045f32a00fe091feafb23cdaf5a6c0bbace3e2046b07badbbb8496e39a33cd7f, duration_s: 32.54 }
+license: CC-BY-4.0
+author: mib-editors

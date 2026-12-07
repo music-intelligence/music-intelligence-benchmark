@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=../../../packages/schemas/system.json
+id: becruily/mel-band-roformer-vocals
+name: Mel-Band RoFormer Vocals (becruily)
+model: becruily/mel-band-roformer-vocals
+provider: becruily
+weights: open
+url: https://huggingface.co/becruily/mel-band-roformer-vocals
+access: local inference
+description: >-
+  becruily's Mel-Band RoFormer vocal model, run with audio-separator on the Mac.
+configurations:
+  - id: default
+    description: the checkpoint's own settings in its tool, vocals only, no post-processing.
+output_policy:
+  policy: all              # one take per song: separation is deterministic
+# Same tools as the other separators: $SEPARATOR_DIR's venv with audio-separator
+# (see GENERATING.md). The checkpoint matches the author's file on Hugging Face
+# (SHA-256 recorded with every take). One song at a time.
+generate:
+  kind: command
+  run:
+    cwd: ${SEPARATOR_DIR:-/Volumes/RemiqoraData/separation}
+    command: [.venv/bin/python, "{{repo}}/cli/adapters/separate.py", --engine, audio-separator, --model, mel_band_roformer_vocals_becruily.ckpt, --model-dir, models, --input, "{{mix}}", --output, "{{out}}"]
+    output: flac
+    info:
+      - [sh, -c, ".venv/bin/python -m pip list --format=freeze | grep -iE '^(audio-separator|torch|onnxruntime)=='"]
+    timeout_s: 3600
+  model_version: Mel-Band RoFormer Vocals (becruily) (mel_band_roformer_vocals_becruily.ckpt, audio-separator)
+verified: false            # set true once version, terms and output rights are checked

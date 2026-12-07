@@ -49,6 +49,11 @@
     },
     "seed": {
       "type": "integer"
+    },
+    "reference": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+      "description": "A system whose takes are made and imported like the others but never dealt into battles: shown to voters beside the two sides as the input played plainly (score-to-music: MIB's rendering of the score)."
     }
   },
   "required": [

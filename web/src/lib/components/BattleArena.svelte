@@ -11,6 +11,7 @@
 	import BattleIntro from '#lib/components/BattleIntro.svelte';
 	import Player from '#lib/components/Player.svelte';
 	import JudgeGuide from '#lib/components/JudgeGuide.svelte';
+	import ScoreNotation from '#lib/components/ScoreNotation.svelte';
 	import WeightsBadge from '#lib/components/WeightsBadge.svelte';
 	import { Toggle } from '@ark-ui/svelte/toggle';
 	import { ToggleGroup } from '@ark-ui/svelte/toggle-group';
@@ -220,10 +221,11 @@
 
 	type Track = 'mix' | 'a' | 'b';
 	const TRACKS: Track[] = ['mix', 'a', 'b'];
-	const TRACK_LABEL: Record<Track, string> = { mix: 'Song', a: 'A', b: 'B' };
-	const linked = $derived(
-		!!battle?.brief.mix && Math.abs(battle.a.durationS - battle.brief.mix.durationS) < 1 && Math.abs(battle.b.durationS - battle.brief.mix.durationS) < 1
-	);
+	/** The input played beside the two sides: the song (separation) or the score played plainly (score-to-music). */
+	const source = $derived(battle?.brief.mix ?? battle?.brief.score?.reference ?? null);
+	const TRACK_LABEL = $derived<Record<Track, string>>({ mix: battle?.brief.mix ? 'Song' : 'Score', a: 'A', b: 'B' });
+	const linked = $derived(!!battle && !!source && Math.abs(battle.a.durationS - source.durationS) < 1 && Math.abs(battle.b.durationS - source.durationS) < 1);
+	let notationOpen = $state(false);
 	let active = $state<Track>('a');
 	let together = $state(false); // the three are playing
 	let mixTime = $state(0);
@@ -535,22 +537,36 @@
 	{:else if battle}
 		<div class="brief card">
 			<div class="ask">
-				<p class="eyebrow">{battle.brief.mix ? 'The song · both systems took the vocal out of it' : 'The request · exactly what both systems were given'}</p>
-				{#if battle.brief.mix}
+				<p class="eyebrow">
+					{battle.brief.mix
+						? 'The song · both systems took the vocal out of it'
+						: battle.brief.score
+							? 'The score · both systems were given it, played here plainly by MIB'
+							: 'The request · exactly what both systems were given'}
+				</p>
+				{#if source}
 					<div class="mix">
 						<Player
 							bind:this={playerMix}
 							bind:time={mixTime}
 							plain
-							label="Song"
-							src={battle.brief.mix.url}
-							duration={battle.brief.mix.durationS}
-							peaks={battle.brief.mix.peaks ?? []}
+							label={TRACK_LABEL.mix}
+							src={source.url}
+							duration={source.durationS}
+							peaks={source.peaks ?? []}
 							group={linked ? 'battle' : undefined}
 							muted={linked && together && active !== 'mix'}
 							ontoggle={linked ? () => toggleTrack('mix') : undefined}
 							onseek={linked ? (t) => seekTrack('mix', t) : undefined}
 						/>
+					</div>
+				{/if}
+				{#if battle.brief.score}
+					<div class="score-sheet">
+						<button class="link" onclick={() => (notationOpen = !notationOpen)} aria-expanded={notationOpen}>
+							{notationOpen ? 'Hide the notation' : 'Show the notation'}
+						</button>
+						{#if notationOpen}<ScoreNotation abc={battle.brief.score.abc} />{/if}
 					</div>
 				{/if}
 				{#if battle.brief.prompt}<p class="prompt"><MusicText text={battle.brief.prompt} /></p>{/if}
@@ -718,7 +734,7 @@
 				</div>
 			</div>
 			<p class="keys mono">
-				<kbd>Space</kbd> play/pause · {#if linked}<kbd>0</kbd> <kbd>1</kbd> <kbd>2</kbd> hear song/A/B{:else}<kbd>1</kbd> <kbd>2</kbd> play A/B{/if} · <kbd>←</kbd> <kbd>→</kbd> 5s · <kbd>⇧1</kbd> <kbd>⇧2</kbd> pick · <kbd>Enter</kbd> submit
+				<kbd>Space</kbd> play/pause · {#if linked}<kbd>0</kbd> <kbd>1</kbd> <kbd>2</kbd> hear {TRACK_LABEL.mix.toLowerCase()}/A/B{:else}<kbd>1</kbd> <kbd>2</kbd> play A/B{/if} · <kbd>←</kbd> <kbd>→</kbd> 5s · <kbd>⇧1</kbd> <kbd>⇧2</kbd> pick · <kbd>Enter</kbd> submit
 			</p>
 			{#if battle.protocol.guide}<JudgeGuide guide={battle.protocol.guide} kind={battle.task} />{/if}
 		{:else}
@@ -998,6 +1014,16 @@
 		.actions {
 			flex-shrink: 0;
 		}
+	}
+	.score-sheet {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 10px;
+		justify-items: start;
+		margin: 4px 0 10px;
+	}
+	.score-sheet > :global(.notation) {
+		justify-self: stretch;
 	}
 	/* Song · A · B: one switch for the three tracks playing in step; it stays in view while scrolling. */
 	.switch {

@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=../../packages/schemas/task.json
+# Score-to-music (spec: music generation, task tracks): render a supplied score
+# as audio. Each brief carries a score in ABC and the MIDI file MIB made from
+# it; systems get the MIDI ({{score_midi}}) or the ABC ({{score_abc}}) and a
+# short description of the instruments and style. Judged on the music and,
+# separately, on fidelity to the score.
+id: f1-score-to-music
+family: F1
+title: Score-to-music
+capability: render_score
+protocol: ab-score
+exercises: [midi-input, instrumental]
+inputs:
+  brief: scores@v1
+  supplied: [score, prompt]
+output:
+  max_duration_s: 180
+audio:
+  loudness_lufs: -16
+  peak_dbfs: -1
+  excerpt: full_song

@@ -1,0 +1,36 @@
+# yaml-language-server: $schema=../../../../packages/schemas/brief.json
+id: scores-0003
+title: Night Walk
+prompt: >-
+  A medium-tempo jazz blues for tenor saxophone, piano and double bass, with a relaxed swing feel, as a recording of a small band in a club. Play the notes in the score; swing the eighths.
+vocals: none
+genres: [ "jazz", "blues" ]
+constraints:
+  instruments: [ "tenor saxophone", "piano", "double bass" ]
+score:
+  abc: |
+    X:1
+    T:Night Walk
+    C:MIB editors
+    M:4/4
+    L:1/8
+    Q:1/4=112
+    K:F
+    V:1 clef=treble name="Tenor sax"
+    V:2 clef=treble name="Piano"
+    V:3 clef=bass name="Bass"
+    V:1
+    %%MIDI program 66
+    |: z2 A c d2 c A | _A2 F2 D4 | z2 A c d2 c A | F6 z2 | z2 d f g2 f d | _a2 f2 d4 | c2 A2 F2 A2 | ^F2 A2 c2 d2 |
+    B2 d2 f2 d2 | e2 g2 b2 g2 | f4 ^f4 |[1 g4 e4 :|[2 f8 |]
+    V:2
+    %%MIDI program 0
+    |: z2 [A_e]2 z2 [A_e]2 | z2 [_Ad]2 z2 [_Ad]2 | z2 [A_e]2 z2 [A_e]2 | z2 [A_e]2 z2 [A_e]2 | z2 [_Ad]2 z2 [_Ad]2 | z2 [_Ad]2 z2 [_Ad]2 | z2 [A_e]2 z2 [A_e]2 | z2 [^Fc]2 z2 [^Fc]2 |
+    z2 [FB]2 z2 [FB]2 | z2 [EB]2 z2 [EB]2 | z2 [A_e]2 z2 [^Fc]2 |[1 z2 [FB]2 z2 [EB]2 :|[2 [FA_e]8 |]
+    V:3
+    %%MIDI program 32
+    |: F,,2 A,,2 C,2 A,,2 | B,,2 D,2 F,2 D,2 | F,,2 A,,2 C,2 _E,2 | F,,2 A,,2 C,2 A,,2 | B,,2 D,2 F,2 D,2 | B,,2 D,2 F,2 D,2 | F,,2 A,,2 C,2 A,,2 | D,2 ^F,2 A,2 ^F,2 |
+    G,,2 B,,2 D,2 B,,2 | C,2 E,2 G,2 E,2 | F,,2 A,,2 D,2 ^F,2 |[1 G,,2 B,,2 C,2 E,2 :|[2 F,,8 |]
+  midi: { file: midi/scores-0003.mid, sha256: 7e17cb8b6dd074a57f4a5f6249b403f902bae5b70a4306270e2d4a67e544cbcf, duration_s: 51.43 }
+license: CC-BY-4.0
+author: mib-editors

@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, s
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import YAML from 'yaml';
-import { type Benchmark, load, releaseBriefs, sha256 } from './declarations.ts';
+import { type Benchmark, load, releaseBriefs, runSystems, runsIn, sha256 } from './declarations.ts';
 import { sync } from './catalog.ts';
 import { db, fail, mediaDir, rel, repoRoot } from './env.ts';
 
@@ -78,7 +78,7 @@ export function plan(experiment: string, quiet = false): string {
 	if (existsSync(path)) for (const o of readManifest(experiment).outputs ?? []) existing.set(`${o.system}|${o.brief}|${o.take}`, o);
 
 	const outputs: ManifestEntry[] = [];
-	for (const sid of e.systems)
+	for (const sid of runSystems(e))
 		for (const brief of briefs)
 			for (let take = 1; take <= takesFor(e, sid); take++)
 				outputs.push(
@@ -93,7 +93,7 @@ export function plan(experiment: string, quiet = false): string {
 		`Task: **${task.title}**. Generate ${e.outputs_per_brief} take(s) per brief per system, with default settings unless the system file says otherwise.`,
 		`Give each system exactly the fields below (${supplied.join(', ')}) and nothing else: no title, genre or reference of your own. Keep every take.`, ''
 	];
-	for (const sid of e.systems) {
+	for (const sid of runSystems(e)) {
 		const s = b.systems.get(sid)!;
 		md.push(`## ${s.name} (\`${sid}\`)`, '', `Access: ${s.access ?? 'see system file'}. Save to \`generation/${experiment}/${slug(sid)}/\`.`, '');
 		for (const brief of briefs) {
@@ -101,6 +101,12 @@ export function plan(experiment: string, quiet = false): string {
 			const d = brief.data;
 			md.push(`### ${brief.id}`, '');
 			for (const f of supplied) {
+				if (f === 'score') {
+					// The score: its MIDI file (pinned) and the ABC it was made from.
+					if (d.score?.midi) md.push(`Score (MIDI): \`benchmark/briefs/${brief.id.split('-')[0]}/${d.score.midi.file}\``);
+					md.push('Score (ABC):', '```abc', String(d.score?.abc ?? '').trim(), '```');
+					continue;
+				}
 				const v = f === 'genres' ? (d.genres ?? []).join(', ') : f === 'duration_s' ? d.constraints?.duration_s : d[f];
 				if (v == null || v === '') continue;
 				md.push(`${f[0].toUpperCase() + f.slice(1).replace('_', ' ')}:`, '```', String(v).trim(), '```');
@@ -109,7 +115,7 @@ export function plan(experiment: string, quiet = false): string {
 		}
 	}
 	writeFileSync(join(out, 'prompts.md'), md.join('\n'));
-	for (const sid of e.systems) mkdirSync(join(out, slug(sid)), { recursive: true });
+	for (const sid of runSystems(e)) mkdirSync(join(out, slug(sid)), { recursive: true });
 	if (!quiet) {
 		const todo = outputs.filter((o) => o.status !== 'done').length;
 		console.log(`planned ${outputs.length} outputs (${todo} to do) → ${rel(path)}`);
@@ -365,7 +371,7 @@ export async function importOutputs(experiment: string, only?: (o: ManifestEntry
 
 	for (const o of manifest.outputs) {
 		if (only && !only(o)) continue;
-		if (!e.systems.includes(o.system) || !allowed.has(o.brief)) {
+		if (!runsIn(e, o.system) || !allowed.has(o.brief)) {
 			console.log(`skip ${o.system} ${o.brief}: not part of ${experiment}`);
 			continue;
 		}

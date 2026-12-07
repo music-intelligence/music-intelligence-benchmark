@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../../packages/schemas/system.json
+id: taan/v1-preview
+name: Taan v1 preview
+model: taan/v1-preview
+provider: Taan
+weights: closed
+url: https://taan.ai/
+access: API
+description: >-
+  Taan's preview model for orchestral and cinematic scoring, which documents
+  MIDI as an input. Declared for score-to-music; its adapter is not written yet.
+configurations:
+  - id: default
+    description: Default settings; record the exact model version at generation time.
+output_policy:
+  policy: all
+verified: false            # set true once version, terms and output rights are checked

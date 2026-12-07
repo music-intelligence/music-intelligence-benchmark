@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../../packages/schemas/experiment.json
+# Score-to-music, first draft: five short scores (scores@v1). The reference,
+# MIB's plain FluidSynth rendering, is made and imported like a take but never
+# battled: voters hear it as the score. The two systems document MIDI input;
+# both still need their MIDI adapters checked before anything is generated.
+id: 2026-12-f1-score-to-music
+task: f1-score-to-music
+status: draft
+reference: fluidsynth/generaluser-gs
+systems:
+  - ace-music/v1.1-preview     # MIDI input in ACE Music; not yet in its MCP tools as far as MIB knows
+  - taan/v1-preview            # MIDI input in its API; adapter to write
+outputs_per_brief: 1
+selection: all

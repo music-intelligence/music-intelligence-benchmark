@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../packages/schemas/vendor.json
+id: becruily
+name: becruily
+url: https://huggingface.co/becruily
+description: >-
+  A community researcher who trains Mel-Band RoFormer models for vocals,
+  instrumentals and karaoke (lead vocal apart from backing vocals).

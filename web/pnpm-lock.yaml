@@ -32,6 +32,9 @@ importers:
       '@simplewebauthn/browser':
         specifier: ^14.0.0
         version: 14.0.0
+      abcjs:
+        specifier: 6.7.3
+        version: 6.7.3
       fuse.js:
         specifier: ^7.5.0
         version: 7.5.0
@@ -537,6 +540,9 @@ packages:
 
   '@zag-js/utils@1.49.0':
     resolution: {integrity: sha512-3iW5RiJ1GdlYuMdrPy41BYIh7tOj/WNcYECeUd8HtAv+wy8d24v/zk65o3TAjcvXwhYseZszQ+nwVwFxWbcQQQ==}
+
+  abcjs@6.7.3:
+    resolution: {integrity: sha512-yAf6kPrhwJuH4Amy1ZynX01rH74wWXJRULPpn4KpBur5aUr+NzZP9OZCNsN6thfH83NXJS00WB2mrg9hXNesbQ==}
 
   acorn@8.19.0:
     resolution: {integrity: sha512-oJlA3XiRm7Cyk6qFD2Jn8ak9B7jSy0qy00ADO3+8dpT0LSjFihQYv4C02LFCSYJV3Q37xYwwRy5m+IpIiUzqWw==}
@@ -1836,6 +1842,8 @@ snapshots:
       csstype: 3.2.3
 
   '@zag-js/utils@1.49.0': {}
+
+  abcjs@6.7.3: {}
 
   acorn@8.19.0: {}
 

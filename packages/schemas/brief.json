@@ -148,6 +148,46 @@
         "output",
         "sha256"
       ]
+    },
+    "score": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "For score-to-music: the score systems render, written in ABC notation (the source), with the MIDI file MIB derives from it (`mib score midi`), pinned by its SHA-256. Systems get the MIDI ({{score_midi}}) or the ABC ({{score_abc}}); voters can read the notation and hear MIB's plain rendering.",
+      "properties": {
+        "abc": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The score in ABC notation (abcnotation.com, standard 2.1), voices and General MIDI programs included."
+        },
+        "midi": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "file": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9._/-]*\\.mid$",
+              "description": "Path from the pool's folder"
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "duration_s": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "Length of the score at its tempo"
+            }
+          },
+          "required": [
+            "file",
+            "sha256",
+            "duration_s"
+          ]
+        }
+      },
+      "required": [
+        "abc"
+      ]
     }
   },
   "required": [

@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../../../packages/schemas/model.json
+id: fluidsynth/fluidsynth
+vendor: fluidsynth
+name: FluidSynth
+weights: open
+capabilities: [ F1 ]
+kind: library
+url: https://www.fluidsynth.org/
+description: A real-time software synthesizer that renders MIDI with SoundFont instruments,
+  without AI. MIB uses it to play scores plainly, as the reference beside score-to-music battles.
+licence: LGPL-2.1
+access: [ source ]
+links:
+  - label: Source
+    url: https://github.com/FluidSynth/fluidsynth
+    type: repo

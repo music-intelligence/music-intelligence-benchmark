@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../packages/schemas/vendor.json
+id: fluidsynth
+name: FluidSynth
+url: https://www.fluidsynth.org/
+description: >-
+  The open-source software synthesizer that plays MIDI with SoundFont
+  instruments, maintained by its community since 2002.

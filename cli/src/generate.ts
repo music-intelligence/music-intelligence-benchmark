@@ -16,7 +16,8 @@ import { SSEClientTransport } from '@modelcontextprotocol/sdk/client/sse.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { AUDIO_EXT, findFile, generationDir, importOutputs, type ManifestEntry, plan, readManifest, slug, writeManifest } from './audio.ts';
-import { type Benchmark, type Brief, type Data, load, releaseBriefs, sha256 } from './declarations.ts';
+import { type Benchmark, type Brief, type Data, load, releaseBriefs, runsIn, sha256 } from './declarations.ts';
+import { scoreFile } from './score.ts';
 import { fail, rel, repoRoot } from './env.ts';
 import { FileOAuthProvider, logout, waitForCode } from './oauth.ts';
 import { localMachine, provenance } from './provenance.ts';
@@ -200,6 +201,9 @@ function mixFile(brief: Brief): string {
 	return path;
 }
 
+/** The template names a supplied field gives: a score is {{score_midi}} and {{score_abc}}. */
+const expand = (supplied: string[]) => supplied.flatMap((k) => (k === 'score' ? ['score_midi', 'score_abc'] : [k]));
+
 /** Template variables a brief provides. */
 /**
  * What a model may receive from a brief: only the fields the task supplies
@@ -219,6 +223,12 @@ function briefVars(brief: Brief, supplied: string[]) {
 	if (supplied.includes('mix')) all.mix = mixFile(brief);
 	const vars: Record<string, unknown> = { id: brief.id };
 	for (const k of supplied) vars[k] = all[k];
+	// A supplied score (score-to-music): its pinned MIDI file, and the ABC it came from.
+	if (supplied.includes('score')) {
+		vars.score_midi = scoreFile(brief);
+		vars.score_abc = d.score.abc.trim();
+		delete vars.score;
+	}
 	if (supplied.includes('vocals')) vars.instrumental = d.vocals === 'none';
 	return vars;
 }
@@ -431,7 +441,7 @@ interface Target {
 function target(b: Benchmark, briefId: string, system: string, experiment?: string, take?: number, includeQueued = false): Target {
 	const candidates = [...b.experiments.values()].filter((e) => {
 		if (experiment ? e.id !== experiment : e.status === 'closed') return false;
-		if (!e.systems.includes(system)) return false;
+		if (!runsIn(e, system)) return false;
 		try {
 			return releaseBriefs(b, b.tasks.get(e.task)!.inputs.brief).some((x) => x.id === briefId);
 		} catch {
@@ -451,7 +461,7 @@ function target(b: Benchmark, briefId: string, system: string, experiment?: stri
 			const task = b.tasks.get(e.task)!;
 			const supplied: string[] = task.inputs?.supplied ?? [];
 			const cfg = b.systems.get(system)?.generate ? forTask(b.systems.get(system)!.generate, e.task) : undefined;
-			const needs = cfg ? placeholders([cfg.arguments, cfg.submit]).filter((k) => !['id', 'instrumental', ...supplied].includes(k)) : [];
+			const needs = cfg ? placeholders([cfg.arguments, cfg.submit]).filter((k) => !['id', 'instrumental', ...expand(supplied)].includes(k)) : [];
 			return `  ${e.id} (${task.title}, systems get: ${supplied.join(' + ')}): ${
 				needs.length
 					? `${system} needs ${needs.join(', ')}, which this task does not supply, so it cannot do ${task.title.toLowerCase()} on its own`
@@ -512,7 +522,7 @@ export async function generate(briefIds: string[], model: string, opts: Generate
 		if (cfg.kind === 'command' && !cfg.run) fail(`${system}: generate.run is not set for ${task} in ${s._path}`);
 		if (cfg.kind !== 'command' && !cfg.server) fail(`${system}: generate.server is not set in ${s._path}`);
 		// A system may only use what the task supplies; anything else would give it more information than the others.
-		const allowed = new Set(['id', 'instrumental', ...job.supplied, ...(job.max_duration_s != null ? ['max_duration_s'] : []), ...(job.duration_s != null ? ['duration_s'] : [])]);
+		const allowed = new Set(['id', 'instrumental', ...expand(job.supplied), ...(job.max_duration_s != null ? ['max_duration_s'] : []), ...(job.duration_s != null ? ['duration_s'] : [])]);
 		const extra = placeholders([cfg.arguments, cfg.submit, cfg.run?.command, cfg.poll?.arguments, cfg.download?.arguments, cfg.then?.map((t) => t.arguments)]).filter((k) => !allowed.has(k));
 		if (extra.length) fail(`${system} uses {{${extra.join('}}, {{')}}} for ${task}, which the task does not supply (supplies: ${job.supplied.join(', ')})`);
 	}
@@ -1341,7 +1351,7 @@ export function experimentsFor(model: string): string[] {
 	const system = systemId(model);
 	const b = load();
 	return [...b.experiments.values()]
-		.filter((e) => e.status !== 'closed' && ((e.systems ?? []) as string[]).includes(system))
+		.filter((e) => e.status !== 'closed' && runsIn(e, system))
 		.map((e) => e.id as string)
 		.sort();
 }

@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../../../packages/schemas/model.json
+id: unwa/mel-band-roformer-big-beta-6x
+vendor: unwa
+name: Mel-Band RoFormer Big Beta 6X
+weights: open
+capabilities: [ F5 ]
+kind: model
+url: https://huggingface.co/pcunwa/Mel-Band-Roformer-big
+description: A larger Mel-Band RoFormer trained by unwa to separate vocals, the sixth beta of
+  the "Big" series, built on Kimberley Jensen's vocal model. The repository states no licence.
+access: [ weights ]
+series: Mel-Band RoFormer
+features:
+  local-inference:
+    status: yes
+    source: https://huggingface.co/pcunwa/Mel-Band-Roformer-big
+  source-separation:
+    status: yes
+    source: https://huggingface.co/pcunwa/Mel-Band-Roformer-big
+links:
+  - label: Checkpoints
+    url: https://huggingface.co/pcunwa/Mel-Band-Roformer-big
+    type: weights
+  - label: Mel-Band RoFormer paper
+    url: https://arxiv.org/abs/2310.01809
+    type: paper

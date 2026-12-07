@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../packages/schemas/vendor.json
+id: unwa
+name: unwa
+url: https://huggingface.co/pcunwa
+description: >-
+  A community researcher who fine-tunes Mel-Band and BS-RoFormer separation
+  models (the "Big Beta" and "Kim FT" vocal models among them), widely used
+  through Ultimate Vocal Remover and audio-separator.
