@@ -2,5 +2,6 @@
 id: riffusion
 name: Riffusion
 url: https://github.com/riffusion
+logo: riffusion.png
 description: The team behind the original spectrogram-based Riffusion model and the product later
   called ProducerAI.

@@ -2,6 +2,7 @@
 id: soul-ai-lab
 name: Soul AI Lab
 url: https://github.com/Soul-AILab
+logo: soul-ai-lab.png
 description: >-
   The AI lab of the Chinese social app Soul, which publishes open speech and singing models such
   as SoulX-Singer.

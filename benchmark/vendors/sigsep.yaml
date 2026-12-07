@@ -2,6 +2,7 @@
 id: sigsep
 name: SigSep
 url: https://sigsep.github.io
+logo: sigsep.png
 description: >-
   The open source separation community behind the MUSDB18 dataset, the
   museval metrics and Open-Unmix, the reference baseline for music separation.

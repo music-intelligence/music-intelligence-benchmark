@@ -7,6 +7,11 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.91 · 7 December 2026
+
+**Catalog**
+- Sixteen more makers have their logo: AMAAI Lab, Audimee, AudioShake, ByteDance, Kyutai, NVIDIA, OpenAI, OpenMOSS, Riffusion, RVC Project, SigSep, Soul AI Lab, Soundverse, StepFun, Udio and Yamaha. Each is the mark from the maker's own website or its GitHub organisation. Makers still without one show their initial.
+
 ## v0.90 · 7 December 2026
 
 **Inference**

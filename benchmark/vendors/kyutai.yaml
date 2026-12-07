@@ -2,6 +2,7 @@
 id: kyutai
 name: Kyutai
 url: https://kyutai.org
+logo: kyutai.png
 description: >-
   A non-profit AI research lab in Paris that publishes its models openly; with
   Mirelo it made the MuScriptor transcription model.
