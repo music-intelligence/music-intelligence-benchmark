@@ -7,6 +7,11 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.76 · 7 December 2026
+
+**Generation**
+- The live line for a running take starts with a spinner, so it is plain that the take is still working while the engine is quiet. Keys typed while it runs are no longer echoed into the lines (which pushed them out of place and left them looking stuck); Ctrl-C still stops the run.
+
 ## v0.75 · 7 December 2026
 
 **Briefs**

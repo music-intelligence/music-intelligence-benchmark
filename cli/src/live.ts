@@ -3,6 +3,10 @@
  * redrawn in place a few times a second. Anything printed with console.log or
  * console.error while they are up goes above them. Off when stdout is not a
  * terminal (logs and pipes get the plain lines only).
+ *
+ * While they are up, keys typed are swallowed instead of echoed: an echoed key
+ * moves the cursor and the next redraw would land in the wrong rows. Ctrl-C
+ * still interrupts the whole run, as it does without the lines.
  */
 const tty = Boolean(process.stdout.isTTY) && !process.env.CI;
 const rows = new Map<number, () => string>();
@@ -28,12 +32,15 @@ function clear() {
 	shown = '';
 }
 
+const SPIN = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏';
+
 function frame() {
 	const w = width();
+	const spin = SPIN[Math.floor(Date.now() / 100) % SPIN.length];
 	return [...rows.values()].map((render) => {
 		let text = '';
 		try {
-			text = render().replace(ANSI, '').replace(/[\r\n\t]+/g, ' ');
+			text = spin + render().replace(ANSI, '').replace(/[\r\n\t]+/g, ' ');
 		} catch {}
 		return text.length > w ? text.slice(0, w - 1) + '…' : text;
 	});
@@ -59,12 +66,20 @@ function around<T extends (...a: any[]) => void>(f: T) {
 	};
 }
 
-const showCursor = () => process.stdout.write('\x1b[?25h');
+const keys = Boolean(process.stdin.isTTY);
+const restore = () => {
+	process.stdout.write(SYNC_OFF + '\x1b[?25h');
+	if (keys) process.stdin.setRawMode(false);
+};
 const onSigint = () => {
 	clear();
-	process.stdout.write(SYNC_OFF);
-	showCursor();
+	restore();
 	process.exit(130);
+};
+// Raw mode: keys reach us instead of the screen. Ctrl-C (0x03) is passed on as
+// SIGINT to the whole process group, so the running command stops too.
+const onKey = (d: Buffer) => {
+	if (d.includes(3)) process.kill(0, 'SIGINT');
 };
 
 /** Show a status line until the returned function is called. */
@@ -76,18 +91,26 @@ export function track(render: () => string): () => void {
 		console.log = around(orig.log);
 		console.error = around(orig.error);
 		process.stdout.write('\x1b[?25l');
-		process.on('exit', showCursor);
+		if (keys) {
+			process.stdin.setRawMode(true);
+			process.stdin.on('data', onKey);
+			process.stdin.resume();
+		}
+		process.on('exit', restore);
 		process.on('SIGINT', onSigint);
-		timer = setInterval(draw, 250);
+		timer = setInterval(draw, 100);
 	}
 	draw(true);
 	return () => {
 		if (!rows.delete(id)) return;
 		if (rows.size) return draw(true);
 		clear();
-		process.stdout.write(SYNC_OFF);
-		showCursor();
-		process.off('exit', showCursor);
+		restore();
+		if (keys) {
+			process.stdin.off('data', onKey);
+			process.stdin.pause();
+		}
+		process.off('exit', restore);
 		process.off('SIGINT', onSigint);
 		clearInterval(timer);
 		timer = undefined;
