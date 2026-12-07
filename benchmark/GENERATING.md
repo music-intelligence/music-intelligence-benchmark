@@ -491,6 +491,20 @@ instance still bills for its disk).
 - **Records.** The adapter's line (`MIB_AUDIOCPP`, `MIB_YUE2CPP`) becomes the
   record's `adapter` field: GPU, machine and Vast instance, peak GPU memory,
   stage timings, engine build, weights manifest, and for YuE2 the ABC score.
+  `ssh_worker.py`'s own line (`MIB_WORKER`, on stderr) becomes `worker`: seconds
+  spent waiting for the GPU, running, and copying the songs back.
+- **One take on the GPU, the next one queued.** Copying a run's songs home takes
+  about a minute (two 24-bit WAVs), with the GPU idle. Both systems set
+  `run.concurrency: 2`: mib starts the next brief while the last one's songs are
+  still coming back, and `ssh_worker.py` holds a lock on the worker
+  (`/tmp/mib-worker.lock`) around each run, so only one uses the GPU at a time
+  and its timings stay clean. The queued run waits on the worker
+  (`worker.gpu_wait_s`); the GPU stays busy between briefs.
+- **Live status.** While a take runs, mib keeps one line per take at the bottom
+  of the terminal: elapsed time, a bar when the log shows a step count or a
+  percentage, and the newest log line (downloads report GB and MB/s every few
+  seconds; a queued take says it is waiting for the GPU). Off when stdout is not
+  a terminal.
 - **Two takes per run (FTW).** yue2.cpp makes several songs from one prompt in
   one pass (`lm_batch_size`), so FTW's YAML asks for as many songs as the brief
   has takes open (`--batch {{takes}}`, at most `per_call: 2`): one run fills both
@@ -500,8 +514,9 @@ instance still bills for its disk).
   back. Two songs need about 13–14 GB of GPU memory for 5-minute songs.
 - **Speed and cost.** MiniMax BF16 runs at about 0.3× realtime on the RTX PRO
   4000 (a 2:12 song in 6 min 49 s); FTW at 1.8× realtime for one song (2:36 in
-  89 s); a batch of two is expected to take little longer than one (not yet
-  measured: check the first run's `generate_s`).
+  89 s); two songs in one run 2.5× realtime (4:40 of audio in 114 s of
+  generation, about 3 minutes per brief with setup and copying back, before
+  runs overlapped).
 
 ```bash
 MIB_WORKER=ssh://root@sshN.vast.ai:PORT ./mib brief generate --all --model minimax/music3-bf16 --experiment 2026-12-f1-lyrics-to-song

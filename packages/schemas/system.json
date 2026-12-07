@@ -254,6 +254,12 @@
               "type": "number",
               "exclusiveMinimum": 0,
               "description": "Default 3600"
+            },
+            "concurrency": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4,
+              "description": "Takes in flight at once, default 1. Only for a command that queues on its machine itself: ssh_worker.py lets one run at a time use the worker's GPU, so with 2 the next take starts while the last one's songs copy home."
             }
           }
         },
@@ -511,6 +517,12 @@
                     "type": "number",
                     "exclusiveMinimum": 0,
                     "description": "Default 3600"
+                  },
+                  "concurrency": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 4,
+                    "description": "Takes in flight at once, default 1. Only for a command that queues on its machine itself: ssh_worker.py lets one run at a time use the worker's GPU, so with 2 the next take starts while the last one's songs copy home."
                   }
                 }
               },

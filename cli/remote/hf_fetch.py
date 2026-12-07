@@ -22,6 +22,7 @@ import os
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -62,6 +63,7 @@ def main() -> None:
         url = f"{HF}/{repo}/resolve/{rev}/{f}"
         h = head(url)
         size = int(h.get("x-linked-size") or h.get("content-length") or -1)
+        sizes[f] = size
         # LFS files carry their sha256 (64 hex); small files a git blob sha1 (40 hex).
         tag = h.get("x-linked-etag") or h.get("etag") or ""
         info = {"size": size, **({"sha256": tag} if len(tag) == 64 else {"git_sha1": tag or None})}
@@ -100,9 +102,27 @@ def main() -> None:
             raise RuntimeError(f"{f}: got {dest.stat().st_size} bytes, expected {size}")
         return f, info
 
+    # A progress line every few seconds (mib shows the last one while it waits).
+    sizes: dict[str, int] = {}
+    done = threading.Event()
+
+    def progress() -> None:
+        last, t_last = None, time.time()
+        while not done.wait(5):
+            have = sum(x.stat().st_size for x in root.rglob("*") if x.is_file() and x.name != ".mib-manifest.json")
+            want = sum(v for v in sizes.values() if v > 0)
+            rate = (have - last) / (time.time() - t_last) / 1e6 if last is not None else 0
+            last, t_last = have, time.time()
+            pct = f" ({min(100, 100 * have / want):.0f}%)" if want else ""
+            print(f"hf_fetch: {repo} {have / 1e9:.1f}/{want / 1e9:.1f} GB{pct}, {rate:.0f} MB/s", file=sys.stderr, flush=True)
+
     t0 = time.time()
-    with ThreadPoolExecutor(max_workers=8) as pool:
-        got = dict(pool.map(one, files))
+    threading.Thread(target=progress, daemon=True).start()
+    try:
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            got = dict(pool.map(one, files))
+    finally:
+        done.set()
     total = sum(i["size"] for i in got.values())
     manifest = {"repo": repo, "revision": rev, "files": got, "total_bytes": total,
                 "fetched_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "fetch_s": round(time.time() - t0, 1)}

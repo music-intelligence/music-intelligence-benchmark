@@ -7,6 +7,12 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.73 · 7 December 2026
+
+**Generation**
+- On a rented GPU the next brief no longer waits for the last one's songs to copy home: mib starts it at once, and the worker lets one run at a time use the GPU, so the GPU stays busy between briefs and each take's timings are its own. Each record now also keeps the worker's timings: how long the take waited for the GPU, ran, and spent copying its songs back.
+- While a take runs, `mib brief generate` shows a live line for it at the bottom of the terminal: elapsed time, a progress bar when the engine reports steps or a percentage, and its newest log line. Weight downloads report their progress every few seconds, and a take waiting for the GPU says so.
+
 ## v0.72 · 7 December 2026
 
 **Generation**

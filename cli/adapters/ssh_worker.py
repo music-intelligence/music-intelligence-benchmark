@@ -26,6 +26,17 @@ COMMAND runs on the worker inside a fresh folder (removed afterwards), with the
 worker's own environment. Its output streams through unchanged, so the remote
 program's log ends up in mib's record. Exits with the remote exit code.
 
+One COMMAND at a time per worker: it runs holding a lock on the worker
+(/tmp/mib-worker.lock), so the GPU makes one song at a time and its timings
+stay clean, while copying a finished run's songs back happens outside the lock.
+That lets mib start the next take while the last one is still coming home
+(generate.run.concurrency: 2): the next run waits on the worker, not here.
+
+Last line on stderr (stdout is the remote program's, whose own MIB_* report
+mib keeps as `adapter`): MIB_WORKER {json}, the run's own timings (seconds spent
+waiting for the GPU lock, running, copying back; bytes copied back), which mib
+keeps in the record as `worker`.
+
 Settings (environment):
   MIB_WORKER          ssh://user@host[:port]  (required)
   MIB_WORKER_SSH_KEY  optional identity file
@@ -39,6 +50,7 @@ import os
 import shlex
 import subprocess
 import sys
+import time
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -79,8 +91,10 @@ def restore(ssh: list[str], d: str, env: dict) -> None:
     if not bundle.is_file():
         return
     q = shlex.quote(d)
+    # Two runs may start together on a fresh worker: only one unpacks.
+    unpack = f"if [ -f {q}/build.json ]; then exit 0; fi; mkdir -p {q} && tar xzf - -C {q} && echo restored"
     with open(bundle, "rb") as f:
-        r = subprocess.run([*ssh, f"if [ -f {q}/build.json ]; then exit 0; fi; mkdir -p {q} && tar xzf - -C {q} && echo restored"],
+        r = subprocess.run([*ssh, f"{{ {locked()} {unpack}; }} 9>/tmp/mib-cache.lock"],
                            stdin=f, capture_output=True, text=True, env=env)
     if "restored" in r.stdout:
         print(f"ssh_worker: restored {d} from {bundle} ({bundle.stat().st_size / 1e6:.0f} MB)", file=sys.stderr)
@@ -96,7 +110,7 @@ def keep(ssh: list[str], d: str, env: dict) -> None:
     if (local / "build.json").is_file() and (local / "build.json").read_text().strip() == r.stdout.strip():
         return
     local.mkdir(parents=True, exist_ok=True)
-    tmp = local / "bundle.tar.gz.partial"
+    tmp = local / f"bundle.tar.gz.{os.getpid()}.partial"
     with open(tmp, "wb") as f:
         t = subprocess.run([*ssh, f"tar czf - -C {q} ."], stdout=f, env=env)
     if t.returncode == 0 and tmp.stat().st_size > 0:
@@ -105,6 +119,11 @@ def keep(ssh: list[str], d: str, env: dict) -> None:
         print(f"ssh_worker: kept {d} in {local} ({(local / 'bundle.tar.gz').stat().st_size / 1e6:.0f} MB)", file=sys.stderr)
     else:
         tmp.unlink(missing_ok=True)
+
+
+def locked() -> str:
+    """Wait for fd 9's lock where flock exists (util-linux); without it, run unlocked."""
+    return "if command -v flock >/dev/null 2>&1; then flock 9; fi;"
 
 
 def main() -> None:
@@ -131,6 +150,7 @@ def main() -> None:
     if not command:
         sys.exit("no command after --")
 
+    t_start = time.monotonic()
     host, port = worker()
     ssh = ["ssh", *ssh_opts(port), host]
     TERM_ENV = {**os.environ, "TERM": "xterm-256color"}  # Vast's login shell rejects unknown terminals
@@ -156,16 +176,34 @@ def main() -> None:
         restore(ssh, d, TERM_ENV)
 
     cmd = [remote.get(a, a) for a in command]
-    script = f"cd {shlex.quote(work)} && {shlex.join(cmd)}"
+    # The worker's clock marks when the run asked for the GPU (.t0), got it (.t1)
+    # and gave it back (.t2); the lock goes when the brace group's shell exits.
+    wait = ("if command -v flock >/dev/null 2>&1; then flock -n 9 || { echo 'ssh_worker: waiting for the GPU "
+            "(another take is running on it)' >&2; flock 9; }; fi;")
+    script = (f"cd {shlex.quote(work)} && date +%s.%N > .t0 && {{ {wait} date +%s.%N > .t1; "
+              f"{shlex.join(cmd)}; rc=$?; date +%s.%N > .t2; exit $rc; }} 9>/tmp/mib-worker.lock")
+    t_run = time.monotonic()
     code = subprocess.run([*ssh, script], env=TERM_ENV).returncode
+    t_ran = time.monotonic()
+    report: dict = {"setup_s": round(t_run - t_start, 1), "ssh_run_s": round(t_ran - t_run, 1)}
+    marks = subprocess.run([*ssh, f"cat {shlex.quote(work)}/.t0 {shlex.quote(work)}/.t1 {shlex.quote(work)}/.t2"],
+                           capture_output=True, text=True, env=TERM_ENV).stdout.split()
+    try:
+        t0, t1, t2 = (float(x) for x in marks)
+        report.update(gpu_wait_s=round(t1 - t0, 1), run_s=round(t2 - t1, 1))
+    except ValueError:
+        pass
+    back: list[Path] = []
 
     try:
         if code == 0:
             for d in caches:
                 keep(ssh, d, TERM_ENV)
         if code == 0 and fetch:
+            print("ssh_worker: copying the result back", file=sys.stderr, flush=True)
             Path(fetch).parent.mkdir(parents=True, exist_ok=True)
             r = subprocess.run(["scp", "-q", *ssh_opts(port, scp=True), f"{host}:{remote[fetch]}", fetch], env=TERM_ENV)
+            back.append(Path(fetch))
             if r.returncode != 0:
                 code = r.returncode or 1
                 print(f"copying {remote[fetch]} back from the worker failed", file=sys.stderr)
@@ -175,13 +213,19 @@ def main() -> None:
                     code = 1
                     print(f"the receipt {fetch} names no files or a path outside its folder", file=sys.stderr)
                 else:
+                    print(f"ssh_worker: copying {len(names)} song{'s' if len(names) > 1 else ''} back", file=sys.stderr, flush=True)
                     r = subprocess.run(["scp", "-q", *ssh_opts(port, scp=True), *[f"{host}:{work}/{n}" for n in names],
                                         str(Path(fetch).parent) + "/"], env=TERM_ENV)
+                    back += [Path(fetch).parent / n for n in names]
                     if r.returncode != 0:
                         code = r.returncode or 1
                         print("copying the receipt's songs back from the worker failed", file=sys.stderr)
     finally:
         subprocess.run([*ssh, f"rm -rf {shlex.quote(work)}"], capture_output=True, env=TERM_ENV)
+    report.update(copy_back_s=round(time.monotonic() - t_ran, 1),
+                  bytes_back=sum(f.stat().st_size for f in back if f.is_file()),
+                  total_s=round(time.monotonic() - t_start, 1))
+    print("MIB_WORKER " + json.dumps(report), file=sys.stderr, flush=True)
     sys.exit(code)
 
 

@@ -60,6 +60,7 @@ generate:
     info:
       - [python3, "{{repo}}/cli/adapters/ssh_worker.py", --, sh, -c, "/app/audiocpp_cli --version; sha256sum /app/audiocpp_cli; nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader; cat /models/MiniMax-Music3-GGUF/.mib-manifest.json 2>/dev/null || echo 'weights not fetched yet'"]
     timeout_s: 3600
+    concurrency: 2           # the next brief queues on the worker while this one's song copies home
   by_task:
     f1-native-instrumental:   # its own instrumental switch
       run:

@@ -20,6 +20,7 @@ import { type Benchmark, type Brief, type Data, load, releaseBriefs, sha256 } fr
 import { fail, rel, repoRoot } from './env.ts';
 import { FileOAuthProvider, logout, waitForCode } from './oauth.ts';
 import { provenance } from './provenance.ts';
+import { bar, elapsed, progressOf, track } from './live.ts';
 
 interface Server {
 	url?: string;
@@ -49,6 +50,8 @@ interface Run {
 	/** Run in cwd before generating; their output goes into every record. */
 	info?: string[][];
 	timeout_s?: number;
+	/** Takes in flight at once (default 1). Only for a command that queues on its machine (ssh_worker.py). */
+	concurrency?: number;
 }
 
 interface GenerateConfig {
@@ -542,7 +545,13 @@ export async function generate(briefIds: string[], model: string, opts: Generate
 	const toGenerate = suno ? jobs.filter(job => job.entry.status !== 'generated') : jobs;
 	if (base.kind === 'command') {
 		const info = commandInfo(base.run!, system);
-		for (const job of jobs) await everyTake(job, (j) => generateCommand(info, s, j));
+		// concurrency 2: while one take's songs copy home from a GPU worker, the next
+		// is already queued there (ssh_worker.py lets one run at a time use the GPU).
+		const lanes = Math.max(1, Math.floor(base.run!.concurrency ?? 1));
+		const queue = [...jobs];
+		await Promise.all(Array.from({ length: Math.min(lanes, queue.length) }, async () => {
+			for (let job = queue.shift(); job; job = queue.shift()) await everyTake(job, (j) => generateCommand(info, s, j));
+		}));
 	} else if (base.kind === 'http') {
 		const server = await httpServer(base.server, system);
 		for (const job of jobs) await everyTake(job, (j) => generateHttp(server, s, j));
@@ -1121,6 +1130,22 @@ interface CommandInfo {
 const ANSI = /\x1b\[[0-9;?]*[ -/]*[@-~]/g;
 const clean = (t: string) => t.replace(ANSI, '').replace(/\r(?!\n)/g, '\n');
 
+/** A stream's whole text, passing each line (and an unfinished one) to onLine as it comes. */
+async function drain(stream: ReadableStream<Uint8Array>, onLine: (line: string) => void) {
+	const dec = new TextDecoder();
+	let all = '';
+	let buf = '';
+	for await (const chunk of stream) {
+		const t = dec.decode(chunk, { stream: true });
+		all += t;
+		const parts = (buf + t).split(/\r\n|\r|\n/);
+		buf = parts.pop() ?? '';
+		for (const l of parts) onLine(l);
+		if (buf.trim()) onLine(buf);
+	}
+	return all + dec.decode();
+}
+
 /** Resolve the folder and run the info commands once, before any take. */
 function commandInfo(run: Run, system: string): CommandInfo {
 	const cwd = run.cwd ? expandEnv(run.cwd, system) : process.cwd();
@@ -1187,24 +1212,48 @@ async function generateCommand(info: CommandInfo, s: Data, job: Job) {
 		const proc = Bun.spawn(command, { cwd: info.cwd, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe', env: { ...process.env, NO_COLOR: '1' } });
 		const timeout = (run.timeout_s ?? 3600) * 1000;
 		const timer = setTimeout(() => proc.kill(), timeout);
-		const tick = setInterval(() => process.stdout.isTTY && process.stdout.write(`\r  ${brief.id}: running (${Math.round((Date.now() - started.getTime()) / 1000)}s)   `), 1000);
-		const [stdout, stderr, code] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
-		clearTimeout(timer);
-		clearInterval(tick);
+		// Live: elapsed time, a bar when the log shows a step count or percentage,
+		// and the newest log line (cut to the terminal width).
+		let last = 'starting';
+		let progress: { f: number; at: number } | undefined;
+		const onLine = (l: string) => {
+			const t = clean(l).trim();
+			if (!t || /^MIB_[A-Z0-9_]+ \{/.test(t)) return;
+			last = t;
+			const f = progressOf(t);
+			if (f !== undefined) progress = { f, at: Date.now() };
+		};
+		const untrack = track(() => {
+			const p = progress && Date.now() - progress.at < 15000 ? `${bar(progress.f)} ${Math.round(progress.f * 100)}%  ` : '';
+			return `  ${brief.id} t${entry.take}  ${elapsed(Date.now() - started.getTime())}  ${p}${last}`;
+		});
+		let stdout: string, stderr: string, code: number;
+		try {
+			[stdout, stderr, code] = await Promise.all([drain(proc.stdout, onLine), drain(proc.stderr, onLine), proc.exited]);
+		} finally {
+			clearTimeout(timer);
+			untrack();
+		}
 		// The last lines are enough to trace a run; a long progress log would only fill the record.
 		// An adapter's own report (one "MIB_<NAME> {json}" line: GPU, timings, weights…)
-		// is kept as structured data rather than a line of text in stdout.
+		// is kept as structured data rather than a line of text in stdout; so is the
+		// GPU worker's (MIB_WORKER: lock wait, run, copy back).
 		const report = /^MIB_[A-Z0-9_]+ \{/;
-		const tail = (t: string) => clean(t).split('\n').filter((l) => l.trim() && !report.test(l)).slice(-80).join('\n');
-		const line = clean(stdout).split('\n').findLast((l) => report.test(l));
-		let adapter: unknown;
-		try {
-			adapter = line ? JSON.parse(line.slice(line.indexOf(' ') + 1)) : undefined;
-		} catch {
-			adapter = undefined;
-		}
-		Object.assign(record, { exit_code: code, signal: proc.signalCode ?? null, stdout: line && adapter === undefined ? clean(stdout).split('\n').filter((l) => l.trim()).slice(-80).join('\n') : tail(stdout), stderr: tail(stderr) });
+		const parse = (l: string | undefined) => {
+			try {
+				return l ? JSON.parse(l.slice(l.indexOf(' ') + 1)) : undefined;
+			} catch {
+				return undefined;
+			}
+		};
+		const lines = clean(stdout).split('\n');
+		const line = lines.findLast((l) => report.test(l) && !l.startsWith('MIB_WORKER '));
+		const adapter = parse(line);
+		const worker = parse(clean(stderr).split('\n').findLast((l) => l.startsWith('MIB_WORKER {')));
+		const tail = (t: string) => clean(t).split('\n').filter((l) => l.trim() && !(report.test(l) && parse(l) !== undefined)).slice(-80).join('\n');
+		Object.assign(record, { exit_code: code, signal: proc.signalCode ?? null, stdout: tail(stdout), stderr: tail(stderr) });
 		if (adapter !== undefined) record.adapter = adapter;
+		if (worker !== undefined) record.worker = worker;
 		save();
 		if (code !== 0) {
 			const reason = clean(stderr.trim() ? stderr : stdout).split('\n').filter((l) => l.trim()).pop() ?? '';
