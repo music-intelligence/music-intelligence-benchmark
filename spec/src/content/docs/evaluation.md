@@ -109,6 +109,8 @@ These rules hold in every arena task:
 
 - **Tie**, **both bad** and **cannot judge** are distinct responses. *Both bad* is an absolute-quality signal, not a vote for either side. *Cannot judge* is an abstention.
 - **Unlistenable** marks one side as broken: noise, damaged audio, or singing that cannot be made out. The other side wins without the usual minimum listening time, but only after the marked side was played for a few seconds. Marking both sides counts as *both bad*. Each mark is kept with the vote, so editors can find broken outputs.
+- **How to judge.** Each battle protocol declares a short guide in plain words (what the sides are, what good sounds like, each reason in a sentence), shown above the battle. It explains the question, never which side to prefer.
+- **Playing in step.** When both sides and the supplied input are the same length (separation), they play together and the listener switches which one is heard, from the same moment. Only the track being heard counts towards the minimum listening time.
 - **One vote is one observation.** A battle tagged with three genres may appear in three genre views, but counts once in the overall ranking.
 - **Optional reason tags explain preferences**; they never add weight to a vote.
 - **Comments** are optional for people: a few words on why they chose as they did. Only editors read them; they never change a vote's weight.

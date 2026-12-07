@@ -7,6 +7,18 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.94 · 8 December 2026
+
+**Battles**
+- Every battle has a short *How to judge* guide, in plain words for listeners who aren't musicians: what the two sides are, what good sounds like, and what each reason means. It is open for your first few battles of each kind, then folded away. In vocal separation it makes clear that the vocals are all of the singing, lead and backing together.
+- In vocal separation, the song, A and B now play in step: one *Song · A · B* switch changes which you hear while it plays, from the same moment (keys 0, 1, 2). Only the one you hear counts towards the listening time. The switch stays in view while you scroll.
+
+**Catalog**
+- The Models page no longer lists the latest additions above the catalog. The whole catalog, newest first, is still at [/models?sort=added](/models?sort=added).
+
+**Specification**
+- [Evaluation](/spec/evaluation#vote-semantics): the guide and playing in step.
+
 ## v0.93 · 7 December 2026
 
 **Technical checks**

@@ -9,6 +9,26 @@ question: Which song do you prefer overall?
 # asked briefly in December 2026 and taken out to keep a vote quick.
 choices: [a, b, tie, both_bad]
 reasons: [Composition, Groove, Vocals, Production, Structure]
+# Shown to listeners as "How to judge": plain words, no music theory.
+guide:
+  summary: >-
+    Two songs made by different AI systems from the same request, shown below.
+    Pick the one you would rather listen to. You don't need to know music: trust
+    your ears, and judge the song, not which system you think made it.
+  good:
+    - It sounds like a finished song you could hear on a playlist.
+    - The singing sounds human and in tune, and you can make out the words.
+    - It goes somewhere. It has parts, builds up and ends, instead of looping or stopping mid-phrase.
+    - It sounds clean, with no noise, distortion or glitches.
+  reasons:
+    Composition: The tune and the ideas. Which has the better melody, chords and hooks.
+    Groove: The rhythm and feel. Does it make you move, and is the timing tight.
+    Vocals: The singing. Tone, pitch, clear words, a voice that sounds real.
+    Production: The sound. Clear, balanced and polished, with no noise or distortion.
+    Structure: The shape over time. Intro, verses, chorus and a real ending.
+  tip: >-
+    Listen to more than the start. Jump to the middle of each song, where the
+    chorus usually is.
 rules:
   same_brief: true          # both outputs answer the same brief
   randomise_order: true

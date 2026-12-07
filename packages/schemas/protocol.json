@@ -75,6 +75,18 @@
         "minLength": 1
       }
     },
+    "guide": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "How to judge, in plain words for listeners who aren't musicians: shown above the battle.",
+      "required": ["summary"],
+      "properties": {
+        "summary": { "type": "string", "minLength": 1, "description": "What the two sides are and what the question asks." },
+        "good": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "What a good answer sounds like." },
+        "reasons": { "type": "object", "additionalProperties": { "type": "string", "minLength": 1 }, "description": "Each reason (by its label in reasons) in a sentence." },
+        "tip": { "type": "string", "minLength": 1 }
+      }
+    },
     "rules": {
       "type": "object",
       "additionalProperties": false,

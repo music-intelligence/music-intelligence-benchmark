@@ -405,10 +405,20 @@ export interface Battle {
 		question: string;
 		choices: string[];
 		reasons: string[];
+		/** How to judge, in plain words: shown above the battle. */
+		guide?: JudgeGuide;
 		/** Second required question, rated on its own (adherence to the request). */
 		secondary?: { id: string; question: string; choices: string[] };
 		rules: { require_listen_seconds: number; unlistenable_listen_seconds?: number };
 	};
+}
+
+/** A protocol's "How to judge": what the sides are, what good sounds like, each reason in a sentence. */
+export interface JudgeGuide {
+	summary: string;
+	good?: string[];
+	reasons?: Record<string, string>;
+	tip?: string;
 }
 
 export interface Reveal {

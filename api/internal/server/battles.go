@@ -35,6 +35,8 @@ type protocolConfig struct {
 	Question string   `json:"question"`
 	Choices  []string `json:"choices"`
 	Reasons  []string `json:"reasons"`
+	// How to judge, for listeners who aren't musicians: summary, good, reasons, tip.
+	Guide json.RawMessage `json:"guide,omitempty"`
 	// A second, required question rated as its own dimension (adherence).
 	Secondary *struct {
 		ID       string   `json:"id"`

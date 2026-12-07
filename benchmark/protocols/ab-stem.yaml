@@ -8,6 +8,25 @@ kind: pairwise
 question: Which vocal is cleaner and more usable on its own?
 choices: [a, b, tie, both_bad]
 reasons: [Bleed, Artefacts, Voice quality, Breaths & tails]
+# Shown to listeners as "How to judge": plain words, no audio jargon.
+guide:
+  summary: >-
+    Both versions are the vocals taken out of the same song (play it below): all of the singing,
+    lead and backing vocals together, with every instrument removed. Pick the one
+    that sounds more like the voices were recorded on their own.
+  good:
+    - Only voices. No drums, bass, guitar or keys underneath or between the lines.
+    - The voice sounds as full and natural as in the song, not thin, hollow or robotic.
+    - Backing vocals, harmonies and breaths are all still there.
+    - Where nobody sings, it is quiet.
+  reasons:
+    Bleed: Instruments you can still hear, behind the voice or between lines.
+    Artefacts: Sounds that weren't in the song, like warbling, metallic or underwater tones, clicks, or a "breathing" background.
+    Voice quality: The voice itself is damaged, like thin, muffled or with parts of words missing.
+    Breaths & tails: Breaths, the ends of notes and their echo are cut off, or backing vocals are missing.
+  tip: >-
+    Switch between Song, A and B while it plays: they stay at the same moment.
+    Listen to a loud, busy part of the song and to a quiet one.
 rules:
   same_brief: true          # both stems come from the same song
   randomise_order: true

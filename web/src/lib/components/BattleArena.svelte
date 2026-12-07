@@ -10,6 +10,7 @@
 	import GuestNotice from '#lib/components/GuestNotice.svelte';
 	import BattleIntro from '#lib/components/BattleIntro.svelte';
 	import Player from '#lib/components/Player.svelte';
+	import JudgeGuide from '#lib/components/JudgeGuide.svelte';
 	import WeightsBadge from '#lib/components/WeightsBadge.svelte';
 	import { Toggle } from '@ark-ui/svelte/toggle';
 	import { ToggleGroup } from '@ark-ui/svelte/toggle-group';
@@ -53,6 +54,7 @@
 	let startingGuest = $state(false);
 	let playerA: Player | undefined = $state();
 	let playerB: Player | undefined = $state();
+	let playerMix: Player | undefined = $state();
 	let lyricsOpen = $state(false);
 	let lastSide: 'a' | 'b' = 'a'; // the side Space and the arrows act on
 
@@ -121,6 +123,8 @@
 		timeA = timeB = 0;
 		flagA = flagB = false;
 		lastSide = 'a';
+		pauseTogether();
+		active = 'a';
 		lyricsOpen = false;
 		taste = null;
 		clearBattleState();
@@ -154,6 +158,7 @@
 			});
 			votesThisSession += 1;
 			announce(reveal.achievements);
+			pauseTogether();
 			playerA?.pause();
 			playerB?.pause();
 			invalidate('app:me');
@@ -181,7 +186,10 @@
 		else flagB = !flagB;
 		const implied = flagA && flagB ? 'both_bad' : flagA ? 'b' : flagB ? 'a' : null;
 		choice = implied;
-		if (side === 'a' ? flagA : flagB) (side === 'a' ? playerA : playerB)?.pause();
+		if (side === 'a' ? flagA : flagB) {
+			if (!linked) (side === 'a' ? playerA : playerB)?.pause();
+			else if (active === side) pauseTogether();
+		}
 		if (battle?.protocol.secondary) adherence = implied === 'both_bad' ? 'tie' : implied;
 	}
 
@@ -191,6 +199,7 @@
 	 * judge never gets this pair again. Neither counts as a vote.
 	 */
 	async function leave(how: 'put-back' | 'skip') {
+		pauseTogether();
 		playerA?.pause();
 		playerB?.pause();
 		if (battle && !reveal) {
@@ -204,12 +213,102 @@
 		next();
 	}
 
+	// ── Playing the song, A and B in step ─────────────────────
+	// In a separation battle the song and both sides are the same length, so all
+	// three play together and only the chosen one is heard: switching while it
+	// plays carries on from the same moment. Silent tracks don't count as listened.
+
+	type Track = 'mix' | 'a' | 'b';
+	const TRACKS: Track[] = ['mix', 'a', 'b'];
+	const TRACK_LABEL: Record<Track, string> = { mix: 'Song', a: 'A', b: 'B' };
+	const linked = $derived(
+		!!battle?.brief.mix && Math.abs(battle.a.durationS - battle.brief.mix.durationS) < 1 && Math.abs(battle.b.durationS - battle.brief.mix.durationS) < 1
+	);
+	let active = $state<Track>('a');
+	let together = $state(false); // the three are playing
+	let mixTime = $state(0);
+	let syncTimer: ReturnType<typeof setInterval> | undefined;
+	const el = (k: Track) => ({ mix: playerMix, a: playerA, b: playerB })[k]?.element();
+	const activeTime = () => el(active)?.currentTime ?? 0;
+	const shownTime = $derived(active === 'a' ? timeA : active === 'b' ? timeB : mixTime);
+
+	function playTogether() {
+		const t = activeTime();
+		for (const k of TRACKS) {
+			const a = el(k);
+			if (!a) continue;
+			a.preload = 'auto';
+			a.muted = k !== active; // now, not after the next render: never a moment of the wrong track
+			if (k !== active && Math.abs(a.currentTime - t) > 0.05) a.currentTime = t;
+			a.play().catch(() => {});
+		}
+		together = true;
+		clearInterval(syncTimer);
+		syncTimer = setInterval(keepInStep, 200);
+	}
+	function pauseTogether() {
+		clearInterval(syncTimer);
+		for (const k of TRACKS) el(k)?.pause();
+		together = false;
+	}
+	/** While they play: the silent tracks follow the one being heard; when it stops, all stop. */
+	function keepInStep() {
+		const m = el(active);
+		if (!m || m.ended || (m.paused && !m.seeking)) return pauseTogether();
+		for (const k of TRACKS) {
+			const a = el(k);
+			if (!a || a === m) continue;
+			if (Math.abs(a.currentTime - m.currentTime) > 0.08) a.currentTime = m.currentTime;
+			if (a.paused) a.play().catch(() => {});
+		}
+	}
+	/** Listen to another track: from the same moment, and playing. */
+	function listenTo(k: Track) {
+		const t = activeTime();
+		active = k;
+		if (k !== 'mix') lastSide = k;
+		const a = el(k);
+		if (a && Math.abs(a.currentTime - t) > 0.05) a.currentTime = t;
+		if (!together) return playTogether();
+		for (const o of TRACKS) {
+			const x = el(o);
+			if (x) x.muted = o !== k;
+		}
+	}
+	/** A track's own play button: listen to it, or pause when it's the one playing. */
+	function toggleTrack(k: Track) {
+		if (together && k === active) pauseTogether();
+		else listenTo(k);
+	}
+	/** The judge moved a playhead: that track is heard from there, the others follow. */
+	function seekTrack(k: Track, t: number) {
+		active = k;
+		if (k !== 'mix') lastSide = k;
+		for (const o of TRACKS) {
+			const a = el(o);
+			if (a && o !== k) a.currentTime = t;
+		}
+		if (!together) playTogether();
+	}
+	$effect(() => () => clearInterval(syncTimer));
+
 	/** Space plays or pauses, 1 and 2 switch sides, arrows seek, Enter submits. */
 	function onkeydown(e: KeyboardEvent) {
 		if (!battle || e.metaKey || e.ctrlKey || e.altKey) return;
 		const t = e.target as HTMLElement;
 		if (t.closest('input, textarea, select, [contenteditable]')) return;
 		const current = lastSide === 'b' ? playerB : playerA;
+		// In step: Space plays all three, 0 1 2 switch which is heard, arrows move all three.
+		if (linked && !e.shiftKey) {
+			const k = e.key.toLowerCase();
+			const arrow = (k === 'arrowleft' || k === 'arrowright') && !t.closest('[role=slider]');
+			if (k === ' ') together ? pauseTogether() : playTogether();
+			else if (k === '0') listenTo('mix');
+			else if (k === '1' || k === 'a') listenTo('a');
+			else if (k === '2' || k === 'b') listenTo('b');
+			else if (arrow) seekTrack(active, Math.max(0, activeTime() + (k === 'arrowright' ? 5 : -5)));
+			if (k === ' ' || k === '0' || k === '1' || k === '2' || k === 'a' || k === 'b' || arrow) return e.preventDefault();
+		}
 		if (e.key === ' ') {
 			// Space always plays or pauses, even with a pick button focused.
 			current?.toggle();
@@ -434,12 +533,25 @@
 			{#if !isDefault(prefs, categories)}<button class="btn" onclick={() => setPrefs({ ...DEFAULT_PREFS })}>Reset preferences</button>{/if}
 		</div>
 	{:else if battle}
+		{#if battle.protocol.guide && !reveal}<JudgeGuide guide={battle.protocol.guide} kind={battle.task} />{/if}
 		<div class="brief card">
 			<div class="ask">
 				<p class="eyebrow">{battle.brief.mix ? 'The song · both systems took the vocal out of it' : 'The request · exactly what both systems were given'}</p>
 				{#if battle.brief.mix}
 					<div class="mix">
-						<Player plain label="Song" src={battle.brief.mix.url} duration={battle.brief.mix.durationS} peaks={battle.brief.mix.peaks ?? []} />
+						<Player
+							bind:this={playerMix}
+							bind:time={mixTime}
+							plain
+							label="Song"
+							src={battle.brief.mix.url}
+							duration={battle.brief.mix.durationS}
+							peaks={battle.brief.mix.peaks ?? []}
+							group={linked ? 'battle' : undefined}
+							muted={linked && together && active !== 'mix'}
+							ontoggle={linked ? () => toggleTrack('mix') : undefined}
+							onseek={linked ? (t) => seekTrack('mix', t) : undefined}
+						/>
 					</div>
 				{/if}
 				{#if battle.brief.prompt}<p class="prompt"><MusicText text={battle.brief.prompt} /></p>{/if}
@@ -462,6 +574,25 @@
 			{/if}
 		</div>
 
+		{#if linked}
+			<div class="switch" role="group" aria-label="Listen to">
+				<button class="sw-play" onclick={() => (together ? pauseTogether() : playTogether())} aria-label={together ? 'Pause' : `Play ${TRACK_LABEL[active]}`}>
+					{#if together}
+						<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor" /><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor" /></svg>
+					{:else}
+						<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" fill="currentColor" /></svg>
+					{/if}
+				</button>
+				<ToggleGroup.Root class="sw" aria-label="Which one you hear" value={[active]} onValueChange={(d) => d.value[0] && listenTo(d.value[0] as Track)}>
+					{#each TRACKS as k, i (k)}
+						<ToggleGroup.Item class="sw-item" value={k}>{TRACK_LABEL[k]}<kbd class="sw-key">{i}</kbd></ToggleGroup.Item>
+					{/each}
+				</ToggleGroup.Root>
+				<span class="sw-time mono">{Math.floor(shownTime / 60)}:{String(Math.floor(shownTime % 60)).padStart(2, '0')}</span>
+				<span class="sw-hint">Switch while it plays: it carries on from the same moment.</span>
+			</div>
+		{/if}
+
 		{#key battle.id}
 			<div class="duel">
 				<Player
@@ -480,7 +611,12 @@
 					flagAfter={flagAfter ?? 0}
 					locked={!!reveal}
 					onpick={() => pick('a')}
+					group={linked ? 'battle' : undefined}
+					muted={linked && together && active !== 'a'}
+					ontoggle={linked ? () => toggleTrack('a') : undefined}
+					onseek={linked ? (t) => seekTrack('a', t) : undefined}
 					onplay={() => {
+						if (linked) return;
 						lastSide = 'a';
 						playerB?.pause();
 						playerB?.warm(); // the judge will switch: have B ready
@@ -511,7 +647,12 @@
 					flagAfter={flagAfter ?? 0}
 					locked={!!reveal}
 					onpick={() => pick('b')}
+					group={linked ? 'battle' : undefined}
+					muted={linked && together && active !== 'b'}
+					ontoggle={linked ? () => toggleTrack('b') : undefined}
+					onseek={linked ? (t) => seekTrack('b', t) : undefined}
 					onplay={() => {
+						if (linked) return;
 						lastSide = 'b';
 						playerA?.pause();
 						playerA?.warm();
@@ -555,7 +696,7 @@
 				<p class="hint">Optional: what made the difference?</p>
 				<ToggleGroup.Root class="chips" aria-label="What made the difference" multiple value={reasons} onValueChange={(d) => (reasons = d.value)}>
 					{#each battle.protocol.reasons as r (r)}
-						<ToggleGroup.Item class="chip" value={r}>{r}</ToggleGroup.Item>
+						<ToggleGroup.Item class="chip" value={r} title={battle.protocol.guide?.reasons?.[r]}>{r}</ToggleGroup.Item>
 					{/each}
 				</ToggleGroup.Root>
 			</div>
@@ -578,7 +719,7 @@
 				</div>
 			</div>
 			<p class="keys mono">
-				<kbd>Space</kbd> play/pause · <kbd>1</kbd> <kbd>2</kbd> play A/B · <kbd>←</kbd> <kbd>→</kbd> 5s · <kbd>⇧1</kbd> <kbd>⇧2</kbd> pick · <kbd>Enter</kbd> submit
+				<kbd>Space</kbd> play/pause · {#if linked}<kbd>0</kbd> <kbd>1</kbd> <kbd>2</kbd> hear song/A/B{:else}<kbd>1</kbd> <kbd>2</kbd> play A/B{/if} · <kbd>←</kbd> <kbd>→</kbd> 5s · <kbd>⇧1</kbd> <kbd>⇧2</kbd> pick · <kbd>Enter</kbd> submit
 			</p>
 		{:else}
 			<div class="after card">
@@ -856,6 +997,112 @@
 		}
 		.actions {
 			flex-shrink: 0;
+		}
+	}
+	/* Song · A · B: one switch for the three tracks playing in step; it stays in view while scrolling. */
+	.switch {
+		position: sticky;
+		top: 71px; /* under the site's header (62 px) */
+		z-index: 4; /* below the phone's submit bar where they meet */
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		margin: 14px 0;
+		padding: 7px 16px 7px 7px;
+		border: 1px solid var(--line-strong);
+		border-radius: 999px;
+		background: color-mix(in srgb, var(--surface) 92%, transparent);
+		backdrop-filter: blur(10px);
+	}
+	.sw-play {
+		width: 40px;
+		height: 40px;
+		border-radius: 50%;
+		border: 0;
+		background: var(--signal);
+		color: #fff;
+		display: grid;
+		place-items: center;
+		cursor: pointer;
+		flex: none;
+	}
+	.sw-play:hover {
+		background: var(--signal-ink);
+	}
+	.switch :global(.sw) {
+		display: inline-flex;
+		padding: 3px;
+		gap: 2px;
+		border-radius: 999px;
+		background: var(--bg);
+		border: 1px solid var(--line);
+	}
+	.switch :global(.sw-item) {
+		font: inherit;
+		font-weight: 600;
+		min-width: 64px;
+		padding: 7px 14px;
+		border: 0;
+		border-radius: 999px;
+		background: transparent;
+		color: var(--muted);
+		cursor: pointer;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 7px;
+	}
+	.switch :global(.sw-item:hover) {
+		color: var(--ink);
+	}
+	.switch :global(.sw-item[data-state='on']) {
+		background: var(--ink);
+		color: var(--bg);
+	}
+	.sw-key {
+		font-family: var(--font-mono);
+		font-size: 0.68rem;
+		font-weight: 400;
+		padding: 0 4px;
+		border-color: currentColor;
+		opacity: 0.55;
+	}
+	.sw-time {
+		font-size: 0.85rem;
+		color: var(--ink-2);
+	}
+	.sw-hint {
+		font-size: 0.82rem;
+		color: var(--muted);
+		flex: 1;
+		min-width: 0;
+	}
+	@media (hover: none) and (pointer: coarse) {
+		.sw-key {
+			display: none;
+		}
+	}
+	/* Small screens: the site header scrolls away, so the switch keeps to the top. */
+	@media (max-width: 520px) {
+		.switch {
+			top: 8px;
+		}
+	}
+	@media (max-width: 640px) {
+		.switch {
+			gap: 8px;
+			padding-right: 12px;
+		}
+		.switch :global(.sw) {
+			flex: 1;
+		}
+		.switch :global(.sw-item) {
+			flex: 1;
+			min-width: 0;
+			padding: 9px 6px;
+		}
+		.sw-hint {
+			display: none;
 		}
 	}
 	kbd {

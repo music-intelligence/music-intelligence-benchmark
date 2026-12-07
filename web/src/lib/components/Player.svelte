@@ -1,6 +1,7 @@
 <script module lang="ts">
-	/** The player sounding now: starting another pauses it, so two songs never play at once on any page. */
-	let sounding: HTMLAudioElement | null = null;
+	/** The player sounding now: starting another pauses it, so two songs never play at once on any page.
+	 *  Players of one group (a battle's song, A and B played in step) don't pause each other. */
+	let sounding: { audio: HTMLAudioElement; group?: string } | null = null;
 </script>
 
 <script lang="ts">
@@ -28,7 +29,11 @@
 		plain = false,
 		flagged = false,
 		onflag,
-		flagAfter = 0
+		flagAfter = 0,
+		muted = false,
+		group,
+		ontoggle,
+		onseek
 	}: {
 		label: string;
 		src: string;
@@ -52,6 +57,14 @@
 		/** Shows the Unlistenable button; it unlocks after flagAfter seconds of this side were played. */
 		onflag?: () => void;
 		flagAfter?: number;
+		/** Playing but silent: one of several tracks played in step, not the one being listened to. Silent time isn't counted as heard. */
+		muted?: boolean;
+		/** Players that play together in step (see sounding). */
+		group?: string;
+		/** Replaces the play button's own play/pause (tracks played in step). */
+		ontoggle?: () => void;
+		/** The judge moved the playhead (waveform or arrow keys), to the given second. */
+		onseek?: (t: number) => void;
 	} = $props();
 
 	let audio: HTMLAudioElement | undefined = $state();
@@ -84,8 +97,12 @@
 		else audio.pause();
 	}
 	export function seekBy(seconds: number) {
-		if (audio) audio.currentTime = Math.max(0, Math.min(length, audio.currentTime + seconds));
+		if (!audio) return;
+		audio.currentTime = Math.max(0, Math.min(length, audio.currentTime + seconds));
+		onseek?.(audio.currentTime);
 	}
+	/** The audio element itself, for playing several tracks in step. */
+	export const element = () => audio;
 	export const isPlaying = () => playing;
 	/** Start downloading this side now (the judge is listening to the other one, and will switch). */
 	export function warm() {
@@ -117,12 +134,15 @@
 		if (!audio) return;
 		const t = audio.currentTime;
 		time = t;
-		if (!audio.paused && !audio.seeking && last !== null && t > last && t - last < 1) addHeard(last, t);
+		if (!audio.paused && !audio.seeking && !audio.muted && last !== null && t > last && t - last < 1) addHeard(last, t);
 		last = audio.paused || audio.seeking ? null : t;
 		if (!audio.paused) frame = requestAnimationFrame(tick);
 	}
 
 	$effect(() => () => cancelAnimationFrame(frame));
+	$effect(() => {
+		if (audio) audio.muted = muted;
+	});
 
 	const ratio = (e: PointerEvent) => {
 		const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
@@ -136,13 +156,15 @@
 		last = null;
 		audio.currentTime = ratio(e) * length;
 		time = audio.currentTime;
-		audio.play();
+		if (onseek) onseek(audio.currentTime);
+		else audio.play();
 	}
 	function onpointermove(e: PointerEvent) {
 		hover = ratio(e);
 		if (audio && e.buttons === 1 && length) {
 			audio.currentTime = hover * length;
 			time = audio.currentTime;
+			onseek?.(audio.currentTime);
 		}
 	}
 
@@ -156,7 +178,7 @@
 	}
 </script>
 
-<section class="side" class:playing class:picked class:flagged aria-label="Version {label}">
+<section class="side" class:playing={playing && !muted} class:picked class:flagged aria-label="Version {label}">
 	{#if !plain}
 	<header>
 		<span class="letter">{label}</span>
@@ -196,8 +218,8 @@
 		{src}
 		preload="metadata"
 		onplay={() => {
-			if (sounding && sounding !== audio) sounding.pause();
-			sounding = audio ?? null;
+			if (sounding && sounding.audio !== audio && !(group && sounding.group === group)) sounding.audio.pause();
+			sounding = audio ? { audio, group } : null;
 			playing = true;
 			last = audio?.currentTime ?? null;
 			cancelAnimationFrame(frame);
@@ -234,9 +256,9 @@
 	></audio>
 
 	<div class="deck">
-		<button class="play" class:waiting onclick={toggle} aria-label={playing ? `Pause ${label}` : `Play ${label}`} aria-busy={waiting}>
+		<button class="play" class:waiting onclick={() => (ontoggle ? ontoggle() : toggle())} aria-label={playing && !muted ? `Pause ${label}` : `Play ${label}`} aria-busy={waiting}>
 			{#if waiting}<span class="ring" aria-hidden="true"></span>{/if}
-			{#if playing}
+			{#if playing && !muted}
 				<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor" /><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor" /></svg>
 			{:else}
 				<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" fill="currentColor" /></svg>
