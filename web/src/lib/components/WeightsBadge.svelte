@@ -6,18 +6,24 @@
 	 * A system's variant ("BF16", "Q8_0") as a tag of its own, then its weights: open
 	 * weights get a download icon, closed ones nothing. A family's "mixed" lists what
 	 * its models have in a tooltip.
-	 * `full` spells "Open weights" out, for page headers.
+	 * `full` spells "Open weights" out, for page headers. `planned`: open weights the
+	 * maker has announced but not released yet (the model is still to come).
 	 */
 	let {
 		weights,
 		members = [],
 		variant = null,
-		full = false
-	}: { weights: FamilyWeights; members?: Weights[]; variant?: string | null; full?: boolean } = $props();
+		full = false,
+		planned = false
+	}: { weights: FamilyWeights; members?: Weights[]; variant?: string | null; full?: boolean; planned?: boolean } = $props();
 </script>
 
 <!-- The variant as its own tag, then the weights tag. -->
-{#if weights === 'open'}<span class="tags"
+{#if weights === 'open' && planned}<span class="tags"
+		><Tip text="Open weights planned: the maker says anyone will be able to download and run it once it is out"
+			><span class="badge w-open w-planned"><OpenIcon aria-hidden="true" />{full ? 'Open weights planned' : 'Planned'}</span></Tip
+		></span
+	>{:else if weights === 'open'}<span class="tags"
 		>{#if variant}<span class="badge variant">{variant}</span>{/if}<Tip text="Open weights: anyone can download and run this model"
 			><span class="badge w-open" class:icon-only={!full} aria-label="Open weights"><OpenIcon aria-hidden="true" />{#if full}Open weights{/if}</span></Tip
 		></span
@@ -51,6 +57,10 @@
 	}
 	.icon-only {
 		padding: 3px;
+	}
+	.w-planned {
+		border-style: dashed;
+		cursor: help;
 	}
 	.w-mixed {
 		color: var(--ink-2);

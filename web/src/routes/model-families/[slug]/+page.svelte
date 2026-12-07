@@ -303,7 +303,7 @@
 						{#if r}<span class="mr mono">{Math.round(r.rating!)}{#if r.rank}<span class="muted rk">#{r.rank}</span>{/if}</span>{/if}
 					</span>
 					<span class="mb">
-						{#if m.entry.weights !== 'announced'}<WeightsBadge weights={m.entry.weights} />{/if}
+						{#if m.entry.weights !== 'announced'}<WeightsBadge weights={m.entry.weights} planned={m.entry.status === 'announced'} />{/if}
 						<span class="muted small">
 							{STATUS_LABEL[m.entry.status]}{m.entry.status === 'announced'
 								? m.entry.meta.expected

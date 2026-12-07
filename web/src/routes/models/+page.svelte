@@ -296,7 +296,7 @@
 									</td>
 									<td class="c-kind muted">{KINDS[e.kind] ?? e.kind}</td>
 									<td>
-										{#if e.weights === 'announced'}<span class="muted">Not out yet</span>{:else}<WeightsBadge weights={e.weights} />{/if}
+										{#if e.weights === 'announced'}<span class="muted">Not out yet</span>{:else}<WeightsBadge weights={e.weights} planned={e.status === 'announced'} />{/if}
 									</td>
 									<td class="date mono">
 										{#if e.status === 'announced'}

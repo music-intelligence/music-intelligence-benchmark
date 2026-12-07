@@ -21,6 +21,8 @@ The registry, described in [Systems & access](/spec/systems-and-access#the-regis
 
 The layers are shown separately and never merged. A community count does not change a rating, and a maker's claim does not count as a result.
 
+An entry's **weights** are open (anyone can download and run it) or closed. A model its maker has announced for an open release counts as open weights from the announcement, marked *planned* until it is out, so the open-weights filter shows what is coming as well as what is here.
+
 ## The capability registry
 
 Features and specs come from one registry (`benchmark/capabilities.yaml`). Model pages, the catalog and the compare page all use it, so *"writes its own lyrics"* means the same thing everywhere. Each capability has:

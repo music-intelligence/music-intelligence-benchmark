@@ -7,6 +7,14 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.89 · 7 December 2026
+
+**Catalog**
+- A model announced as open weights now counts as open weights: it shows a dashed *Planned* open-weights badge until it is out, and the Open weights filter includes it. ACE Music v1 Flash and AethrMusik, both announced for an open release, were listed as "not out yet" with no weights at all.
+
+**Specification**
+- [Catalog](/spec/catalog): how open weights are counted for a model not yet out.
+
 ## v0.88 · 7 December 2026
 
 **Catalog**

@@ -3,7 +3,7 @@ id: ace-studio/ace-music-v1-flash
 vendor: ace-studio
 name: ACE Music v1 Flash
 series: ACE Music v1
-weights: announced
+weights: open # planned: the open release is the point of it; status stays announced until it is out
 capabilities: [ F1 ] # what it does: benchmark family codes
 status: announced
 expected: "2026" # ACE Music v1 announcement says late 2026
