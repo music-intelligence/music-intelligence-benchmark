@@ -185,7 +185,7 @@ def main() -> None:
     # The worker's clock marks when the run asked for the GPU (.t0), got it (.t1)
     # and gave it back (.t2); the lock goes when the brace group's shell exits.
     wait = "" if not lock else ("if command -v flock >/dev/null 2>&1; then flock -n 9 || { echo 'ssh_worker: waiting for the GPU "
-            "(another take is running on it)' >&2; flock 9; }; fi;")
+            "(another take is running on it)' >&2; flock 9; echo 'ssh_worker: got the GPU' >&2; }; fi;")
     script = (f"cd {shlex.quote(work)} && date +%s.%N > .t0 && {{ {wait} date +%s.%N > .t1; "
               f"{shlex.join(cmd)}; rc=$?; date +%s.%N > .t2; exit $rc; }} 9>/tmp/mib-worker.lock")
     t_run = time.monotonic()

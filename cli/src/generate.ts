@@ -690,7 +690,10 @@ function keepSongs(songs: Song[], record: Record<string, any>, save: () => void,
 	process.stdout.write('\r');
 	for (const f of files)
 		console.log(`  ✓ ${rel(join(dir, f.name as string))} (${((f.bytes as number) / 1e6).toFixed(1)} MB)${f.extra ? ' · extra, not used in battles' : ''}`);
-	console.log(`    ${songs.length} song${songs.length > 1 ? 's' : ''} in ${Math.round(record.duration_ms / 1000)}s`);
+	// On a GPU worker, the time on the GPU, apart from waiting for it and copying back.
+	const w = record.worker as { run_s?: number; gpu_wait_s?: number; copy_back_s?: number } | undefined;
+	const parts = w?.run_s != null ? [`${Math.round(w.run_s)}s on the GPU`, w.gpu_wait_s ? `${Math.round(w.gpu_wait_s)}s waiting for it` : '', w.copy_back_s ? `${Math.round(w.copy_back_s)}s copying back` : ''].filter(Boolean) : [];
+	console.log(`    ${songs.length} song${songs.length > 1 ? 's' : ''} in ${parts.length ? parts.join(', ') : `${Math.round(record.duration_ms / 1000)}s`}`);
 	return files.filter((f) => f.take !== null).map((f) => f.take as number);
 }
 
@@ -1222,16 +1225,29 @@ async function generateCommand(info: CommandInfo, s: Data, job: Job) {
 		// and the newest log line (cut to the terminal width).
 		let last = 'starting';
 		let progress: { f: number; at: number } | undefined;
+		// The clock shows the current phase: waiting for a GPU worker, then the run itself.
+		let phase = started.getTime();
+		let waiting = false;
 		const onLine = (l: string) => {
 			const t = clean(l).trim();
 			if (!t || /^MIB_[A-Z0-9_]+ \{/.test(t)) return;
+			if (t.startsWith('ssh_worker: waiting for the GPU')) {
+				waiting = true;
+				phase = Date.now();
+			} else if (t === 'ssh_worker: got the GPU') {
+				waiting = false;
+				phase = Date.now();
+				last = 'on the GPU';
+				return;
+			}
 			last = t;
 			const f = progressOf(t);
 			if (f !== undefined) progress = { f, at: Date.now() };
 		};
 		const untrack = track(() => {
 			const p = progress && Date.now() - progress.at < 15000 ? `${bar(progress.f)} ${Math.round(progress.f * 100)}%  ` : '';
-			return `  ${brief.id} ${label}  ${elapsed(Date.now() - started.getTime())}  ${p}${last}`;
+			if (waiting) return `  ${brief.id} ${label}  queued ${elapsed(Date.now() - phase)}  waiting for the GPU (another take is on it)`;
+			return `  ${brief.id} ${label}  ${elapsed(Date.now() - phase)}  ${p}${last}`;
 		});
 		let stdout: string, stderr: string, code: number;
 		try {

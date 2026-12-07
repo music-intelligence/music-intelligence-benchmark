@@ -7,6 +7,12 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.78 · 7 December 2026
+
+**Generation**
+- New system **MiniMax Music 3 (Q8_0)** in lyrics-to-song and native instrumental: the same audio.cpp conversion, commit and settings as the BF16 entry, with its three large components at 8 bits. It runs on the rented GPU like BF16 and is a separate entry, so the two show what 8-bit quantization changes in sound and in speed.
+- On a rented GPU, a take waiting for the GPU now shows "queued" and its own waiting time; the clock restarts when it gets the GPU. A finished take reports its time on the GPU, apart from waiting for it and copying back, instead of one total.
+
 ## v0.77 · 7 December 2026
 
 **Generation**
