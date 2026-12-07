@@ -24,6 +24,7 @@ export async function GET({ fetch }) {
 	page('Rules', '/rules', 'How voting works and what counts', 'guidelines');
 	page('Settings', '/settings', 'Your account and preferences', 'account profile');
 	page('Home', '/', 'Leaderboards, latest results and how MIB works', 'start front main');
+	page('Inference', '/inference', 'Running the open models: speed, hardware, GPU memory', 'speed fast time realtime gpu memory vram hardware open weights local inference performance');
 	page('Data', '/data', 'Open data: votes, results and downloads', 'statistics stats numbers csv json download open aggregates');
 	page('Your battles', '/battles', 'Every battle you voted in', 'history votes my');
 	page('Your XP', '/xp', 'Your level, achievements and rewards', 'experience level achievements points');

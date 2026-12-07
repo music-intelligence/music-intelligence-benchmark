@@ -158,7 +158,7 @@
 <div class="wrap page">
 	<p class="eyebrow">Models</p>
 	<h1>What's out there</h1>
-	<p class="lede">Explore existing and upcoming models, tools and technologies across music and audio intelligence.</p>
+	<p class="lede">Explore existing and upcoming models, tools and technologies across music and audio intelligence. How fast the open ones run, and on what: <a href="/inference">Inference</a>.</p>
 
 	<nav class="types" aria-label="What it does">
 		<ToggleGroup.Root

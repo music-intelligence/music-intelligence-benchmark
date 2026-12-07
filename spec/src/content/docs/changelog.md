@@ -7,6 +7,11 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.80 · 7 December 2026
+
+**Inference**
+- New page, [Inference](https://musicintelligence.xyz/inference): how the open-weights models in the benchmark run. For each one, how long a song takes and how that compares with the song's own length, on what machine (a Mac, or which rented NVIDIA GPU) and engine, at what precision, its peak GPU memory and the size of its weights, from every take generated for the benchmark. A model that makes two songs per run counts half the run for each. On a rented GPU only the GPU's time counts, not waiting for it or copying songs back. Hosted services are listed below for reference, with only what can be measured from outside: how long a request took. Linked from the Models page, the footer and search.
+
 ## v0.79 · 7 December 2026
 
 **Generation**
