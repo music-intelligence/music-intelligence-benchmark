@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Tip from '#lib/components/ui/Tip.svelte';
 	import MakerLogo from '#lib/components/MakerLogo.svelte';
-	import { LANGUAGE_LABEL, genreLabel, systemHref, systemLabel, takeHref } from '#lib/api.ts';
+	import { LANGUAGE_LABEL, genreLabel, systemHref, systemName, takeHref } from '#lib/api.ts';
 	import WeightsBadge from '#lib/components/WeightsBadge.svelte';
 
 	let { data } = $props();
@@ -90,8 +90,8 @@
 							<tr class="sys-row">
 								<th colspan="5" scope="rowgroup">
 									<div class="sys-head">
-										<span class="who"><MakerLogo logo={s?.logo} name={s?.provider ?? g.system} size={18} /><a href={systemHref(s, g.system)}>{systemLabel(s, g.system)}</a></span>
-										{#if s}<WeightsBadge weights={s.weights} />{/if}
+										<span class="who"><MakerLogo logo={s?.logo} name={s?.provider ?? g.system} size={18} /><a href={systemHref(s, g.system)}>{systemName(s, g.system)}</a></span>
+										{#if s}<WeightsBadge weights={s.weights} variant={s.variant} />{/if}
 										{#if g.version}<span class="version mono muted small" title={g.version}>{g.version}</span>{/if}
 									</div>
 								</th>
@@ -132,6 +132,8 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 8px;
+		vertical-align: middle; /* in line with the weights tags beside it */
+		margin-right: 4px;
 	}
 	.page {
 		padding-top: 20px;

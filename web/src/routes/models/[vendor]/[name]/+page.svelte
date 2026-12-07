@@ -263,7 +263,7 @@
 		<h1>{m.name}</h1>
 	</div>
 	<div class="badges">
-		<WeightsBadge weights={m.weights} />
+		<WeightsBadge weights={m.weights} full />
 		{#if status !== 'available'}<span class="badge st-{status}">{STATUS_LABEL[status] ?? status}</span>{/if}
 		{#if fixedLength}<Tip text={FIXED_LENGTH}><span class="badge">Fixed length</span></Tip>{/if}
 		<span class="badge ev-{evaluation.key}">{evaluation.text}</span>

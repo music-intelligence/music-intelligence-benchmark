@@ -248,7 +248,7 @@
 	</div>
 	<div class="badges">
 		<span class="badge">{members.length} model{members.length === 1 ? '' : 's'}</span>
-		<WeightsBadge weights={familyWeights(memberWeights)} members={memberWeights} />
+		<WeightsBadge weights={familyWeights(memberWeights)} members={memberWeights} full />
 		{#if upcoming.length}<span class="badge st-announced">{upcoming.length} announced</span>{/if}
 	</div>
 	<p class="lede">{summary}</p>

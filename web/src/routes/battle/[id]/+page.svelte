@@ -98,7 +98,7 @@
 							{#if pb.reveal}
 								<div class="reveal" class:win={pb.choice === side}>
 									<strong class="who"><MakerLogo logo={pb.reveal[side].logo} name={pb.reveal[side].name} size={22} />{pb.reveal[side].name}</strong>
-									<WeightsBadge weights={pb.reveal[side].weights} />
+									<WeightsBadge weights={pb.reveal[side].weights} variant={pb.reveal[side].variant} />
 								</div>
 							{/if}
 						{/snippet}

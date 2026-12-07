@@ -12,7 +12,7 @@
 	import MakerLogo from '#lib/components/MakerLogo.svelte';
 	// One judge's own rankings, one per benchmark: which systems won their
 	// battles. Only that person's taste: no rating model, no uncertainty.
-	import type { Preference, TasteBoard } from '#lib/api.ts';
+	import { withVariant, type Preference, type TasteBoard } from '#lib/api.ts';
 
 	import WeightsBadge from '#lib/components/WeightsBadge.svelte';
 
@@ -76,7 +76,7 @@
 		(c.isNew ? ' · new' : c.moved > 0 ? ` · ▲${c.moved}` : c.moved < 0 ? ` · ▼${-c.moved}` : '');
 
 	const tip = (p: Preference) =>
-		`${p.name}: won ${p.wins}, tied ${p.ties}, lost ${lost(p)}${p.bothBad ? ` (${p.bothBad} both bad)` : ''} of ${plural(p.battles, 'battle')}`;
+		`${withVariant(p.name, p.variant)}: won ${p.wins}, tied ${p.ties}, lost ${lost(p)}${p.bothBad ? ` (${p.bothBad} both bad)` : ''} of ${plural(p.battles, 'battle')}`;
 </script>
 
 {#if boards.length === 0}
@@ -105,7 +105,7 @@
 					<span class="rank mono">{b.systems.indexOf(p) + 1}</span>
 					<span class="sys">
 						<MakerLogo logo={p.logo} name={p.name} size={20} /><span class="name">{p.name}</span>
-						<WeightsBadge weights={p.weights} />
+						<WeightsBadge weights={p.weights} variant={p.variant} />
 						{#if c}
 							<Tip text="This vote: {c.result}{c.moved ? `, ${Math.abs(c.moved)} place${Math.abs(c.moved) === 1 ? '' : 's'} ${c.moved > 0 ? 'up' : 'down'}` : ''}"><span class="delta mono">
 								{badge(c)}

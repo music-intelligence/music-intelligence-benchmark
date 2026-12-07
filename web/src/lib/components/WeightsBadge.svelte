@@ -1,19 +1,56 @@
 <script lang="ts">
 	import { WEIGHTS_LABEL, mixedText, type FamilyWeights, type Weights } from '#lib/api.ts';
 	import Tip from '#lib/components/ui/Tip.svelte';
-	/** One model's weights, or a family's: "mixed" lists what its models have in a tooltip. */
-	let { weights, members = [] }: { weights: FamilyWeights; members?: Weights[] } = $props();
+	import OpenIcon from '~icons/iconoir/download';
+	/**
+	 * A system's variant ("BF16", "Q8_0") as a tag of its own, then its weights: open
+	 * weights get a download icon, closed ones nothing. A family's "mixed" lists what
+	 * its models have in a tooltip.
+	 * `full` spells "Open weights" out, for page headers.
+	 */
+	let {
+		weights,
+		members = [],
+		variant = null,
+		full = false
+	}: { weights: FamilyWeights; members?: Weights[]; variant?: string | null; full?: boolean } = $props();
 </script>
 
-{#if weights === 'mixed'}<Tip text={mixedText(members)}><span class="badge w-mixed">Mixed</span></Tip>{:else}<span class="badge w-{weights}">{WEIGHTS_LABEL[weights] ?? weights}</span>{/if}
+<!-- The variant as its own tag, then the weights tag. -->
+{#if weights === 'open'}<span class="tags"
+		>{#if variant}<span class="badge variant">{variant}</span>{/if}<Tip text="Open weights: anyone can download and run this model"
+			><span class="badge w-open" class:icon-only={!full} aria-label="Open weights"><OpenIcon aria-hidden="true" />{#if full}Open weights{/if}</span></Tip
+		></span
+	>{:else if weights === 'mixed'}<span class="tags"><Tip text={mixedText(members)}><span class="badge w-mixed"><OpenIcon aria-hidden="true" />Mixed</span></Tip></span
+	>{:else if weights === 'closed'}{#if variant}<span class="tags"><span class="badge variant">{variant}</span></span>{/if}{:else}<span class="tags"
+		><span class="badge w-{weights}">{WEIGHTS_LABEL[weights] ?? weights}</span>{#if variant}<span class="badge variant">{variant}</span>{/if}</span
+	>{/if}
 
 <style>
+	.badge :global(svg) {
+		width: 1.1em;
+		height: 1.1em;
+		flex: none;
+	}
+	.badge {
+		gap: 4px;
+	}
 	.w-open {
 		color: var(--ok);
 		border-color: color-mix(in srgb, var(--ok) 40%, transparent);
 	}
-	.w-closed {
-		color: var(--muted);
+	.tags {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		vertical-align: middle;
+	}
+	.variant {
+		color: var(--ink-2);
+		text-transform: none;
+	}
+	.icon-only {
+		padding: 3px;
 	}
 	.w-mixed {
 		color: var(--ink-2);

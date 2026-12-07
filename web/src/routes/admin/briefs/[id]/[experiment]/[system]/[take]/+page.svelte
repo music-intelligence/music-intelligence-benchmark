@@ -64,7 +64,7 @@
 	<h1>{label} <span class="muted">· take {data.take}</span></h1>
 	<div class="badges">
 		<span class="badge st-{data.status}">{{ imported: 'Imported', generated: 'Generated, not imported', failed: 'Failed', missing: 'Not generated' }[data.status]}</span>
-		{#if data.system}<WeightsBadge weights={data.system.weights} />{/if}
+		{#if data.system}<WeightsBadge weights={data.system.weights} variant={data.system.variant} full />{/if}
 		<span class="badge">{data.experiment.task} · {data.experiment.status}</span>
 		<a class="badge" href={systemHref(data.system, data.systemId)}>Model page</a>
 		{#if o?.unlistenable}

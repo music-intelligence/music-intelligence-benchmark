@@ -7,6 +7,12 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.81 · 7 December 2026
+
+**Website**
+- Open-weights models are marked by a small download icon instead of an "Open weights" label, and the "Closed" label is gone: a model without the icon is closed. The variant (BF16, Q8_0, MLX 4-bit) is now a tag of its own beside the model's name, before the icon, instead of in brackets after the name. This applies on leaderboards, battle results, your votes and taste, vendor pages and the Inference page. Model pages, family pages and the comparison still spell out "Open weights" in full.
+- The [Vendors](https://musicintelligence.xyz/vendors) page lists each maker on a full-width row instead of a grid of cards: its name, how many models it has (how many with open weights, how many rated), its website and description, and its models themselves. Each model links to its page and shows whether it has open weights, its status if not yet generally available, and its best rating where MIB has rated it.
+
 ## v0.80 · 7 December 2026
 
 **Inference**

@@ -260,7 +260,7 @@
 					<tr class="band"><th colspan={n + 1} scope="colgroup">Overview</th></tr>
 					<tr>
 						<th scope="row">Weights</th>
-						{#each picked as p (p.model.id)}<td><WeightsBadge weights={p.model.weights} /></td>{/each}
+						{#each picked as p (p.model.id)}<td>{#if p.model.weights === 'closed'}<span class="muted">Closed</span>{:else}<WeightsBadge weights={p.model.weights} full />{/if}</td>{/each}
 					</tr>
 					<tr>
 						<th scope="row">Status</th>

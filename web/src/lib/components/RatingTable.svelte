@@ -3,7 +3,7 @@
 	import type { LeaderboardRow, System } from '#lib/api.ts';
 	import MakerLogo from '#lib/components/MakerLogo.svelte';
 	import WeightsBadge from '#lib/components/WeightsBadge.svelte';
-	import { FIXED_LENGTH, familyWeights, seriesHref, systemHref, systemLabel } from '#lib/api.ts';
+	import { FIXED_LENGTH, familyWeights, seriesHref, systemHref, systemLabel, systemName } from '#lib/api.ts';
 	import { SegmentGroup } from '@ark-ui/svelte/segment-group';
 	import { boardView, restoreBoardView, setBoardView, type BoardView } from '#lib/boardView.svelte.ts';
 
@@ -53,7 +53,7 @@
 
 <!-- In the Families view a family's weights are those of all its models, not only the best one. -->
 {#snippet weightsOf(it: Row, s: System)}
-	{#if it.family && s.seriesWeights?.length}<WeightsBadge weights={familyWeights(s.seriesWeights)} members={s.seriesWeights} />{:else}<WeightsBadge weights={s.weights} />{/if}
+	{#if it.family && s.seriesWeights?.length}<WeightsBadge weights={familyWeights(s.seriesWeights)} members={s.seriesWeights} />{:else}<WeightsBadge weights={s.weights} variant={s.variant} />{/if}
 {/snippet}
 
 {#if grouped}
@@ -72,7 +72,6 @@
 			<tr>
 				<th class="num">Rank</th>
 				<th>{families ? 'Family' : 'System'}</th>
-				{#if !compact}<th>Weights</th>{/if}
 				<th class="num">Rating</th>
 				<th class="ci">95% interval</th>
 				{#if !compact}<th class="num">Win rate</th>{/if}
@@ -90,6 +89,7 @@
 								>{/if}{:else}–{/if}
 					</td>
 					<td>
+						<div class="cell">
 						{#if it.family}
 							<span class="sys"
 								><MakerLogo logo={s?.logo} name={s?.provider ?? r.system} size={compact ? 18 : 20} /><span class="fam"
@@ -99,12 +99,12 @@
 								></span
 							>
 						{:else}
-							<span class="sys"><MakerLogo logo={s?.logo} name={s?.provider ?? r.system} size={compact ? 18 : 20} /><a href={systemHref(s, r.system)}>{systemLabel(s, r.system)}</a></span>
+							<span class="sys"><MakerLogo logo={s?.logo} name={s?.provider ?? r.system} size={compact ? 18 : 20} /><a href={systemHref(s, r.system)}>{systemName(s, r.system)}</a></span>
 						{/if}
-						{#if compact && s}{@render weightsOf(it, s)}{/if}
+						{#if s}{@render weightsOf(it, s)}{/if}
 						{#if s?.meta?.duration === 'requested'}<Tip text={FIXED_LENGTH}><span class="badge">Fixed length</span></Tip>{/if}
+						</div>
 					</td>
-					{#if !compact}<td>{#if s}{@render weightsOf(it, s)}{/if}</td>{/if}
 					<td class="num mono strong">{r.rating != null ? Math.round(r.rating) : '–'}</td>
 					<td class="ci">
 						{#if r.rating != null && r.ci_low != null && r.ci_high != null}
@@ -169,6 +169,12 @@
 	}
 	.fam .sub a {
 		color: inherit;
+	}
+	.cell {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 6px;
 	}
 	.sys {
 		display: inline-flex;

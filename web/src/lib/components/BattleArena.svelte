@@ -472,7 +472,7 @@
 						{#if reveal}
 							<div class="reveal" class:win={choice === 'a'}>
 								<strong class="who"><MakerLogo logo={reveal.a.logo} name={reveal.a.name} size={22} />{reveal.a.name}</strong>
-								<WeightsBadge weights={reveal.a.weights} />
+								<WeightsBadge weights={reveal.a.weights} variant={reveal.a.variant} />
 							</div>
 						{/if}
 					{/snippet}
@@ -502,7 +502,7 @@
 						{#if reveal}
 							<div class="reveal" class:win={choice === 'b'}>
 								<strong class="who"><MakerLogo logo={reveal.b.logo} name={reveal.b.name} size={22} />{reveal.b.name}</strong>
-								<WeightsBadge weights={reveal.b.weights} />
+								<WeightsBadge weights={reveal.b.weights} variant={reveal.b.variant} />
 							</div>
 						{/if}
 					{/snippet}

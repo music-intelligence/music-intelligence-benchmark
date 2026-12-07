@@ -5,7 +5,7 @@
 	import WeightsBadge from '#lib/components/WeightsBadge.svelte';
 	import FamilyChip from '#lib/components/FamilyChip.svelte';
 	import ProgressChart from '#lib/components/ProgressChart.svelte';
-	import { STATUS_LABEL, seriesHref, systemLabel, type CatalogEntry, type Family, type Model } from '#lib/api.ts';
+	import { STATUS_LABEL, seriesHref, systemLabel, systemName, type CatalogEntry, type Family, type Model } from '#lib/api.ts';
 
 	let { data } = $props();
 	const v = $derived(data.vendor);
@@ -173,7 +173,7 @@
 								{@const s = board.board.systems[r.system]}
 								<tr>
 									<td class="num mono">{r.rank ?? '–'}</td>
-									<td><a class="who" href={s?.model ? `/models/${s.model}` : undefined}><MakerLogo logo={s?.logo} name={systemLabel(s, r.system)} size={18} />{systemLabel(s, r.system)}</a></td>
+									<td><a class="who" href={s?.model ? `/models/${s.model}` : undefined}><MakerLogo logo={s?.logo} name={systemLabel(s, r.system)} size={18} />{systemName(s, r.system)}</a>{#if s}<WeightsBadge weights={s.weights} variant={s.variant} />{/if}</td>
 									<td class="num mono">{fmt(r.rating)}</td>
 									<td class="num mono hide-s">{r.ci_low != null ? `${fmt(r.ci_low)}–${fmt(r.ci_high)}` : '–'}</td>
 									<td class="num mono">{r.battles}</td>
@@ -417,6 +417,8 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 8px;
+		vertical-align: middle; /* in line with the weights tags beside it */
+		margin-right: 4px;
 		color: inherit;
 		white-space: nowrap;
 	}

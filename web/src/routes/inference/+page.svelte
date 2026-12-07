@@ -1,7 +1,8 @@
 <script lang="ts">
 	import Tip from '#lib/components/ui/Tip.svelte';
 	import MakerLogo from '#lib/components/MakerLogo.svelte';
-	import { systemHref, systemLabel } from '#lib/api.ts';
+	import { systemHref, systemLabel, systemName } from '#lib/api.ts';
+	import WeightsBadge from '#lib/components/WeightsBadge.svelte';
 	import type { SpeedRow } from './+page.ts';
 
 	let { data } = $props();
@@ -24,7 +25,6 @@
 	const fmtGB = (b?: number) => (b ? `${(b / 1e9).toFixed(1)} GB` : '–');
 	const fmtMem = (m?: number) => (m ? `${(m / 1024).toFixed(1)} GB` : '–');
 	const machine = (r: SpeedRow) => (r.where === 'remote-gpu' ? (r.gpu?.replace(/^NVIDIA /, '') ?? 'rented GPU') : 'Mac (Apple silicon)');
-	const precision = (r: SpeedRow) => r.variant ?? '';
 	const sentence = (r: SpeedRow) =>
 		`${systemLabel(r, r.id)}: ${fmtX(r.realtime)} realtime — a typical ${fmtSong(r.songSeconds)} song in ${fmtTime(r.secondsPerSong)} on ${machine(r)}` +
 		`${r.songsPerRun > 1 ? `, ${r.songsPerRun} songs per run` : ''}; median of ${r.takes} take${r.takes === 1 ? '' : 's'}`;
@@ -60,7 +60,7 @@
 			<div class="bars" role="list">
 				{#each open as r (r.id)}
 					<div class="bar-row" role="listitem">
-						<span class="who"><MakerLogo logo={r.logo} name={r.provider} size={16} /><a href={systemHref(r, r.id)}>{systemLabel(r, r.id)}</a></span>
+						<span class="who"><MakerLogo logo={r.logo} name={r.provider} size={16} /><a href={systemHref(r, r.id)}>{systemName(r, r.id)}</a><WeightsBadge weights={r.weights} variant={r.variant} /></span>
 						<Tip text={sentence(r)}>
 							<span class="track" aria-label={sentence(r)}>
 								<span class="one" style:left={pct(1)}></span>
@@ -99,7 +99,7 @@
 						<tr>
 							<td>
 								<span class="who"><MakerLogo logo={r.logo} name={r.provider} size={16} /><a href={systemHref(r, r.id)}>{r.modelName ?? r.name}</a></span>
-								{#if precision(r)}<span class="badge mono">{precision(r)}</span>{/if}
+								<WeightsBadge weights={r.weights} variant={r.variant} />
 							</td>
 							<td class="small">{machine(r)}{#if r.engine}<span class="muted"> · {r.engine}</span>{/if}</td>
 							<td class="num mono">
@@ -133,7 +133,7 @@
 				<tbody>
 					{#each hosted as r (r.id)}
 						<tr>
-							<td><span class="who"><MakerLogo logo={r.logo} name={r.provider} size={16} /><a href={systemHref(r, r.id)}>{systemLabel(r, r.id)}</a></span></td>
+							<td><span class="who"><MakerLogo logo={r.logo} name={r.provider} size={16} /><a href={systemHref(r, r.id)}>{systemName(r, r.id)}</a></span> <WeightsBadge weights={r.weights} variant={r.variant} /></td>
 							<td class="num mono">{fmtTime(r.secondsPerRun)}</td>
 							<td class="num mono">{r.songsPerRun}</td>
 							<td class="num mono">{fmtTime(r.secondsPerSong)}</td>
@@ -213,12 +213,14 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 8px;
+		vertical-align: middle; /* in line with the weights tags beside it */
+		margin-right: 4px;
 		white-space: nowrap;
 	}
 	.bars .who {
 		font-size: 0.88rem;
 	}
-	.bars :global(.tip-trigger) {
+	.bar-row > :global(.tip-trigger) {
 		display: block;
 		width: 100%;
 		padding: 0;

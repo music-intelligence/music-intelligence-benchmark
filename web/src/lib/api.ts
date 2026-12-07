@@ -82,7 +82,15 @@ export interface FamilyPlacement {
 	row: LeaderboardRow;
 }
 
-/** "YuE2-3B (Q8_0)": the model's name with the variant label in brackets, as leaderboards show it. */
+/** "YuE2-3B": the model's name alone, for places that show the variant as a tag beside it (WeightsBadge). */
+export function systemName(s: System | undefined, fallback = ''): string {
+	return s ? (s.modelName ?? s.name) : fallback;
+}
+
+/** "YuE2-3B (Q8_0)": a name with its variant label in brackets, for plain text (titles, tooltips, share text). */
+export const withVariant = (name: string, variant?: string | null) => (variant ? `${name} (${variant})` : name);
+
+/** "YuE2-3B (Q8_0)": the model's name with the variant label in brackets, for plain text. */
 export function systemLabel(s: System | undefined, fallback = ''): string {
 	if (!s) return fallback;
 	if (!s.modelName) return s.name;
@@ -392,8 +400,9 @@ export interface Battle {
 }
 
 export interface Reveal {
-	a: { id: string; name: string; weights: Weights; logo?: string | null };
-	b: { id: string; name: string; weights: Weights; logo?: string | null };
+	/** name is the model's; variant the label that tells this system apart ("Q8_0"). */
+	a: { id: string; name: string; weights: Weights; logo?: string | null; variant?: string | null };
+	b: { id: string; name: string; weights: Weights; logo?: string | null; variant?: string | null };
 	/** Achievements the vote earned (only in the vote's response). */
 	achievements?: Achievement[];
 }
@@ -768,6 +777,7 @@ export interface Preference {
 	name: string;
 	weights: Weights;
 	logo?: string | null;
+	variant?: string | null;
 	battles: number;
 	wins: number;
 	ties: number;
