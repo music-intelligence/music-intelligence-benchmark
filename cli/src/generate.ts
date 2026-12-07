@@ -1183,7 +1183,10 @@ async function generateCommand(info: CommandInfo, s: Data, job: Job) {
 	// (this one and later ones not yet taken), at most per_call. A batching engine
 	// asks for exactly that many, so a brief with one take left gets one song.
 	const perCall = Number((s.output_policy as { per_call?: number } | undefined)?.per_call ?? 1);
-	const takes = Math.max(1, Math.min(perCall, openTakes(system, experiment, brief.id, entry.take).length));
+	const open = openTakes(system, experiment, brief.id, entry.take);
+	const takes = Math.max(1, Math.min(perCall, open.length));
+	// The takes this call fills, for the screen: t1, or t1+t2 for a batch.
+	const label = takes > 1 ? open.slice(0, takes).map((o) => `t${o.take}`).join('+') : `t${entry.take}`;
 	const command = (fill(run.command, { ...jobVars(job), seed, take: entry.take, takes, experiment, out, repo: repoRoot() }) as unknown[]).map((a) => String(a ?? ''));
 	const started = new Date();
 	const record: Record<string, any> = {
@@ -1206,7 +1209,7 @@ async function generateCommand(info: CommandInfo, s: Data, job: Job) {
 	const save = () => writeFileSync(stem + '.json', JSON.stringify(record, null, 2) + '\n');
 	save();
 
-	console.log(`${brief.id} t${entry.take} · ${system} → ${command[0]}${job.duration_s != null ? ` (${job.duration_s}s)` : ''}`);
+	console.log(`${brief.id} ${label} · ${system} → ${command[0]}${job.duration_s != null ? ` (${job.duration_s}s)` : ''}`);
 	try {
 		rmSync(out, { force: true });
 		const proc = Bun.spawn(command, { cwd: info.cwd, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe', env: { ...process.env, NO_COLOR: '1' } });
@@ -1225,7 +1228,7 @@ async function generateCommand(info: CommandInfo, s: Data, job: Job) {
 		};
 		const untrack = track(() => {
 			const p = progress && Date.now() - progress.at < 15000 ? `${bar(progress.f)} ${Math.round(progress.f * 100)}%  ` : '';
-			return `  ${brief.id} t${entry.take}  ${elapsed(Date.now() - started.getTime())}  ${p}${last}`;
+			return `  ${brief.id} ${label}  ${elapsed(Date.now() - started.getTime())}  ${p}${last}`;
 		});
 		let stdout: string, stderr: string, code: number;
 		try {
