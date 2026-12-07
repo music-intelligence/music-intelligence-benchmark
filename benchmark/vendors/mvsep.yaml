@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../packages/schemas/vendor.json
+id: mvsep
+name: MVSEP
+url: https://mvsep.com
+description: >-
+  A music and voice separation service that runs over a hundred separation models, from
+  BS-RoFormer and Mel-Band RoFormer to its own ensembles, on the web, in apps and through an API.

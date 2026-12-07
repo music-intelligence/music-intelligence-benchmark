@@ -51,3 +51,6 @@ specs:
     source: https://aslp-lab.github.io/DiffRhythm2.github.io/
 released: "2025-10-30" # Authors’ release log dates code and weights to 2025-10-30
 licence: Apache-2.0
+relations:
+  - type: succeeds
+    model: aslp-lab/diffrhythm

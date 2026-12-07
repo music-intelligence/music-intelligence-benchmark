@@ -90,3 +90,6 @@ events:
   - date: 2026-08-13
     title: Open weights released on Hugging Face
     url: https://huggingface.co/MiniMaxAI/MiniMax-Music3
+relations:
+  - type: succeeds
+    model: minimax/music-2.6

@@ -7,6 +7,17 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.90 · 7 December 2026
+
+**Inference**
+- Systems are grouped by their job, each with its own speed chart and table: music generation, then source separation. A separator works on a song that already exists and runs far faster than a model making one, so the two are no longer ranked on one scale. The headline speed is song generation's.
+
+**Catalog**
+- New: the hosted separators MVSEP and AudioShake; SoulX-Singer and SoulX-Singer-SVC from Soul AI Lab, open models that sing lyrics, or re-sing a recording, in a reference voice; and earlier versions of models already listed: MiniMax Music 2.5 and 2.6, Stable Audio 2.5 and DiffRhythm. MVSEP, AudioShake and Soul AI Lab join the vendors.
+
+**Specification**
+- [Systems and access](/spec/systems-and-access): the Inference page groups systems by their job.
+
 ## v0.89 · 7 December 2026
 
 **Catalog**

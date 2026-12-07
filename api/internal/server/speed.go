@@ -15,14 +15,19 @@ var nvidiaSMI = regexp.MustCompile(`(NVIDIA [^,\n"\\]+), (\d+) MiB`)
 // imported with them (outputs.meta.generation).
 type systemSpeed struct {
 	system
-	Where  string `json:"where"` // hosted | local | remote-gpu
-	Access string `json:"access,omitempty"`
-	GPU    string `json:"gpu,omitempty"`
+	Where string `json:"where"` // hosted | local | remote-gpu
+	// What its takes did: the benchmark family of their task (F1 music generation,
+	// F5 source separation…), so the page compares like with like.
+	Family      string `json:"family"`
+	FamilyTitle string `json:"familyTitle"`
+	FamilySort  int    `json:"familySort"`
+	Access      string `json:"access,omitempty"`
+	GPU         string `json:"gpu,omitempty"`
 	// The GPU's own memory (VRAM), in MiB, as nvidia-smi reports it.
 	GPUMemoryMiB float64 `json:"gpuMemoryMib,omitempty"`
 	// The machine a local run used ("Mac mini (Apple M4, 16 GB)"), when its records say.
 	Machine string `json:"machine,omitempty"`
-	Engine string `json:"engine,omitempty"`
+	Engine  string `json:"engine,omitempty"`
 	// Size of the weights the engine loaded, from their download manifest.
 	WeightsBytes float64 `json:"weightsBytes,omitempty"`
 	Takes        int     `json:"takes"`
@@ -66,8 +71,10 @@ func (s *Server) speed(w http.ResponseWriter, r *http.Request) {
 			coalesce(g->>'method', ''),
 			coalesce(s.meta->>'access', ''),
 			coalesce(g->'adapter'->>'engine', ''),
-			coalesce((g->'adapter'->'weights'->>'total_bytes')::float8, 0) + coalesce((g->'adapter'->'vae_weights'->>'total_bytes')::float8, 0)
-		FROM outputs o JOIN systems s ON s.id = o.system_id,
+			coalesce((g->'adapter'->'weights'->>'total_bytes')::float8, 0) + coalesce((g->'adapter'->'vae_weights'->>'total_bytes')::float8, 0),
+			f.code, f.title, f.sort
+		FROM outputs o JOIN systems s ON s.id = o.system_id
+			JOIN experiments e ON e.id = o.experiment_id JOIN tasks t ON t.id = e.task_id JOIN families f ON f.code = t.family_code,
 			LATERAL (SELECT o.meta->'generation' AS g) x
 		WHERE g ? 'duration_ms' AND o.duration_s > 0 AND NOT coalesce((g ? 'error'), false)`)
 	if err != nil {
@@ -84,25 +91,33 @@ func (s *Server) speed(w http.ResponseWriter, r *http.Request) {
 		peak, weights                   float64
 		gpuTimed                        int
 		method, access                  string
+		families                        map[string]int
+		familyTitle                     map[string]string
+		familySort                      map[string]int
 	}
 	by := map[string]*acc{}
 	for rows.Next() {
 		var (
 			id, gpu, method, access, engine string
 			info, machine                   string
+			fam, famTitle                   string
+			famSort                         int
 			dur, wall, weights, gpuMem      float64
 			songs                           int
 			run, peak                       *float64
 		)
-		if err := rows.Scan(&id, &dur, &wall, &songs, &run, &gpu, &gpuMem, &info, &machine, &peak, &method, &access, &engine, &weights); err != nil {
+		if err := rows.Scan(&id, &dur, &wall, &songs, &run, &gpu, &gpuMem, &info, &machine, &peak, &method, &access, &engine, &weights, &fam, &famTitle, &famSort); err != nil {
 			s.internal(w, err)
 			return
 		}
 		a := by[id]
 		if a == nil {
-			a = &acc{songs: map[int]int{}, gpus: map[string]int{}, machines: map[string]int{}, gpuMem: map[string]float64{}, method: method, access: access}
+			a = &acc{songs: map[int]int{}, gpus: map[string]int{}, machines: map[string]int{}, gpuMem: map[string]float64{}, method: method, access: access,
+				families: map[string]int{}, familyTitle: map[string]string{}, familySort: map[string]int{}}
 			by[id] = a
 		}
+		a.families[fam]++
+		a.familyTitle[fam], a.familySort[fam] = famTitle, famSort
 		t := wall
 		if run != nil && *run > 0 {
 			t = *run
@@ -173,7 +188,12 @@ func (s *Server) speed(w http.ResponseWriter, r *http.Request) {
 		case a.method == "mcp" || strings.Contains(strings.ToLower(a.access), "api") || x.Weights != "open":
 			where = "hosted"
 		}
-		mostSongs, mostGPU, mostMachine := 1, "", ""
+		mostSongs, mostGPU, mostMachine, mostFamily := 1, "", "", ""
+		for f, c := range a.families {
+			if c > a.families[mostFamily] || (c == a.families[mostFamily] && f < mostFamily) {
+				mostFamily = f
+			}
+		}
 		for m, c := range a.machines {
 			if c > a.machines[mostMachine] {
 				mostMachine = m
@@ -189,7 +209,7 @@ func (s *Server) speed(w http.ResponseWriter, r *http.Request) {
 				mostGPU = g
 			}
 		}
-		out = append(out, systemSpeed{system: x, Where: where, Access: a.access, GPU: mostGPU, GPUMemoryMiB: a.gpuMem[mostGPU], Machine: mostMachine, Engine: a.engine, WeightsBytes: a.weights, Takes: len(a.perSong),
+		out = append(out, systemSpeed{system: x, Where: where, Family: mostFamily, FamilyTitle: a.familyTitle[mostFamily], FamilySort: a.familySort[mostFamily], Access: a.access, GPU: mostGPU, GPUMemoryMiB: a.gpuMem[mostGPU], Machine: mostMachine, Engine: a.engine, WeightsBytes: a.weights, Takes: len(a.perSong),
 			SecondsPerSong: median(a.perSong), SecondsPerRun: median(a.perRun), SongsPerRun: mostSongs,
 			SongSeconds: median(a.song), Realtime: median(a.realtime), PeakGPUMiB: a.peak, GPUTimed: a.gpuTimed})
 	}

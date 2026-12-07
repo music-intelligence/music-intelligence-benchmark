@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=../../../packages/schemas/model.json
+id: minimax/music-2.6
+vendor: minimax
+name: MiniMax Music 2.6
+series: MiniMax Music 2
+weights: closed
+capabilities: [ F1 ]
+url: https://platform.minimax.io/docs/api-reference/music-generation
+description: >-
+  MiniMax's song model from April 2026, through its API (music-2.6), with cover songs and stronger
+  bass. Succeeded by Music 3; since 20 August 2026 the paid API takes no new users.
+access: [ api ]
+features:
+  custom-lyrics:
+    status: yes
+    source: https://platform.minimax.io/docs/api-reference/music-generation
+  cover:
+    status: yes
+    source: https://platform.minimax.io/docs/release-notes/models
+relations:
+  - type: succeeds
+    model: minimax/music-2.5
+links:
+  - label: Music generation API
+    url: https://platform.minimax.io/docs/api-reference/music-generation
+    type: docs
+  - label: API release log
+    url: https://platform.minimax.io/docs/release-notes/models
+    type: docs

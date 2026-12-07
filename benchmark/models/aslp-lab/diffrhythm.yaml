@@ -1,0 +1,49 @@
+# yaml-language-server: $schema=../../../packages/schemas/model.json
+id: aslp-lab/diffrhythm
+vendor: aslp-lab
+name: DiffRhythm
+series: DiffRhythm
+weights: open
+capabilities: [ F1 ]
+released: "2025-03-04" # README news: paper and demo; Apache-2.0 licence from 2025-03-07
+url: https://github.com/ASLP-lab/DiffRhythm
+licence: Apache-2.0
+description: >-
+  A latent-diffusion song generator from ASLP Lab that makes a whole song with vocals at once from
+  lyrics and a style prompt or reference: 1 min 35 s with the base model, 4 min 45 s with the full
+  one. Version 1.2 followed in May 2025.
+access: [ weights, source ]
+features:
+  custom-lyrics:
+    status: yes
+    source: https://github.com/ASLP-lab/DiffRhythm
+  full-song:
+    status: yes
+    source: https://github.com/ASLP-lab/DiffRhythm
+  reference-audio:
+    status: yes
+    source: https://github.com/ASLP-lab/DiffRhythm
+  local-inference:
+    status: yes
+    source: https://github.com/ASLP-lab/DiffRhythm
+specs:
+  max-duration:
+    value: 285
+    note: DiffRhythm-full; the base model makes 95 s.
+    source: https://github.com/ASLP-lab/DiffRhythm
+  hardware:
+    value: At least 8 GB of GPU memory for the base model (chunked decoding).
+    source: https://github.com/ASLP-lab/DiffRhythm
+links:
+  - label: Code
+    url: https://github.com/ASLP-lab/DiffRhythm
+    type: repo
+  - label: Weights (full)
+    url: https://huggingface.co/ASLP-lab/DiffRhythm-full
+    type: weights
+  - label: Technical paper
+    url: https://arxiv.org/abs/2503.01183
+    type: paper
+  - label: Demo
+    url: https://huggingface.co/spaces/ASLP-lab/DiffRhythm
+    type: demo

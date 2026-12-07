@@ -3,6 +3,10 @@ import { api, type System } from '#lib/api.ts';
 /** One system's measured generation speed, from the records imported with its takes. */
 export type SpeedRow = System & {
 	where: 'hosted' | 'local' | 'remote-gpu';
+	/** The benchmark family of its takes (F1 music generation, F5 source separation…), with its title and order. */
+	family: string;
+	familyTitle: string;
+	familySort: number;
 	access?: string;
 	gpu?: string;
 	/** The GPU's own memory (VRAM), in MiB. */

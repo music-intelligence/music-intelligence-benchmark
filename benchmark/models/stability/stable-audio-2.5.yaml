@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=../../../packages/schemas/model.json
+id: stability/stable-audio-2.5
+vendor: stability
+name: Stable Audio 2.5
+weights: closed
+capabilities: [ F1, F4, F6 ]
+released: "2025-09-10" # Stability AI announcement
+url: https://stability.ai/news-updates/stability-ai-introduces-stable-audio-25-the-first-audio-model-built-for-enterprise-sound-production-at-scale
+description: >-
+  Stability AI's audio model for businesses: instrumental tracks up to three minutes in seconds,
+  from text or from audio, with inpainting of a chosen part. Trained on licensed data; through
+  Stability's API, StableAudio.com and partners, or on premises under an enterprise licence.
+access: [ web, api ]
+features:
+  text-prompt:
+    status: yes
+    source: https://stability.ai/news-updates/stability-ai-introduces-stable-audio-25-the-first-audio-model-built-for-enterprise-sound-production-at-scale
+  instrumental:
+    status: yes
+    source: https://stability.ai/news-updates/stability-ai-introduces-stable-audio-25-the-first-audio-model-built-for-enterprise-sound-production-at-scale
+  reference-audio:
+    status: yes
+    source: https://stability.ai/news-updates/stability-ai-introduces-stable-audio-25-the-first-audio-model-built-for-enterprise-sound-production-at-scale
+  inpaint:
+    status: yes
+    source: https://stability.ai/news-updates/stability-ai-introduces-stable-audio-25-the-first-audio-model-built-for-enterprise-sound-production-at-scale
+specs:
+  max-duration:
+    value: 180
+    source: https://stability.ai/news-updates/stability-ai-introduces-stable-audio-25-the-first-audio-model-built-for-enterprise-sound-production-at-scale
+links:
+  - label: Announcement
+    url: https://stability.ai/news-updates/stability-ai-introduces-stable-audio-25-the-first-audio-model-built-for-enterprise-sound-production-at-scale
+    type: docs

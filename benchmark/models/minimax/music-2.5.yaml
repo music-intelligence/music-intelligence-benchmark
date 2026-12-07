@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../../../packages/schemas/model.json
+id: minimax/music-2.5
+vendor: minimax
+name: MiniMax Music 2.5
+series: MiniMax Music 2
+weights: closed
+capabilities: [ F1 ]
+status: discontinued
+released: "2026-01-16" # MiniMax API release log: Music-2.5
+url: https://platform.minimax.io/docs/release-notes/models
+description: >-
+  MiniMax's song model from January 2026, through its API, with more detailed control of style
+  and sound; an update in March (Music 2.5+) added instrumentals. No longer offered in the API,
+  which now serves Music 2.6 and Music 3.
+access: [ api ]
+links:
+  - label: API release log
+    url: https://platform.minimax.io/docs/release-notes/models
+    type: docs

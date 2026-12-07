@@ -1,0 +1,43 @@
+# yaml-language-server: $schema=../../../packages/schemas/model.json
+id: mvsep/mvsep
+vendor: mvsep
+name: MVSEP
+weights: closed
+capabilities: [ F5 ]
+kind: app
+url: https://mvsep.com
+description: >-
+  A separation service with over a hundred models: vocals and instrumental, bass, drums, guitar,
+  piano and many single instruments, lead and backing vocals, drum kits split into parts, and its
+  own ensembles of RoFormer, SCNet and Demucs models. Also removes reverb and noise, and transcribes
+  to MIDI.
+access: [ web, mobile, api ]
+features:
+  source-separation:
+    status: yes
+    source: https://mvsep.com/en/algorithms
+  target-extraction:
+    status: yes
+    source: https://mvsep.com/en/algorithms
+  lossless:
+    status: yes
+    note: WAV and FLAC for registered users; 24-bit FLAC and 32-bit WAV with Premium.
+    source: https://mvsep.com/en/plans
+pricing:
+  free: true
+  summary: 50 free separations a day with an account; Premium credits from US$3, about 1 credit a minute of audio
+  source: https://mvsep.com/en/plans
+  as_of: "2026-12-07"
+relations:
+  - type: alternative-to
+    model: lalal/lalal-ai
+links:
+  - label: Models and their scores
+    url: https://mvsep.com/en/algorithms
+    type: docs
+  - label: API
+    url: https://mvsep.com/en/full_api
+    type: docs
+  - label: Plans
+    url: https://mvsep.com/en/plans
+    type: pricing

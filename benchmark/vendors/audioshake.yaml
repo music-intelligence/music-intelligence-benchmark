@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../packages/schemas/vendor.json
+id: audioshake
+name: AudioShake
+url: https://www.audioshake.ai
+description: >-
+  A company that separates audio for music, film and TV: instrument stems, dialogue and effects,
+  speakers, and lyric transcription, through a web studio, an API and an on-device SDK.

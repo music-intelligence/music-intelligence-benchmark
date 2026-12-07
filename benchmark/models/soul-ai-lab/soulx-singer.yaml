@@ -1,0 +1,51 @@
+# yaml-language-server: $schema=../../../packages/schemas/model.json
+id: soul-ai-lab/soulx-singer
+vendor: soul-ai-lab
+name: SoulX-Singer
+series: SoulX-Singer
+weights: open
+capabilities: [ F3 ]
+released: "2026-02-06" # README news: code and models released
+url: https://github.com/Soul-AILab/SoulX-Singer
+licence: Apache-2.0
+description: >-
+  Zero-shot singing voice synthesis: sings given lyrics in the voice of a short reference
+  recording, following MIDI notes or the melody of a reference performance. Mandarin, English and
+  Cantonese, trained on over 42,000 hours of singing.
+access: [ weights, source ]
+features:
+  custom-lyrics:
+    status: yes
+    source: https://github.com/Soul-AILab/SoulX-Singer
+  voice-reference:
+    status: yes
+    source: https://github.com/Soul-AILab/SoulX-Singer
+  midi-input:
+    status: yes
+    source: https://github.com/Soul-AILab/SoulX-Singer
+  melody-input:
+    status: yes
+    source: https://github.com/Soul-AILab/SoulX-Singer
+  local-inference:
+    status: yes
+    source: https://github.com/Soul-AILab/SoulX-Singer
+specs:
+  languages:
+    value: [ Mandarin, English, Cantonese ]
+    source: https://arxiv.org/abs/2602.07803
+  architecture:
+    value: A non-autoregressive flow-matching model with a DiT decoder that predicts mel spectrograms, then a neural vocoder.
+    source: https://arxiv.org/abs/2602.07803
+links:
+  - label: Code
+    url: https://github.com/Soul-AILab/SoulX-Singer
+    type: repo
+  - label: Weights
+    url: https://huggingface.co/Soul-AILab/SoulX-Singer
+    type: weights
+  - label: Technical paper
+    url: https://arxiv.org/abs/2602.07803
+    type: paper
+  - label: Demos
+    url: https://soul-ailab.github.io/soulx-singer/
+    type: demo

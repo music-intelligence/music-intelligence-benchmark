@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../../../packages/schemas/model.json
+id: soul-ai-lab/soulx-singer-svc
+vendor: soul-ai-lab
+name: SoulX-Singer-SVC
+series: SoulX-Singer
+weights: open
+capabilities: [ F3 ]
+released: "2026-03-16" # README news: SVC model released
+url: https://github.com/Soul-AILab/SoulX-Singer
+licence: Apache-2.0
+description: >-
+  Singing voice conversion fine-tuned from SoulX-Singer: re-sings a recording in the voice of a
+  short reference, keeping its melody and words, with no lyrics or MIDI needed.
+access: [ weights, source ]
+features:
+  voice-conversion:
+    status: yes
+    source: https://github.com/Soul-AILab/SoulX-Singer
+  voice-reference:
+    status: yes
+    source: https://github.com/Soul-AILab/SoulX-Singer
+  local-inference:
+    status: yes
+    source: https://github.com/Soul-AILab/SoulX-Singer
+relations:
+  - type: based-on
+    model: soul-ai-lab/soulx-singer
+    note: Fine-tuned from SoulX-Singer.
+  - type: alternative-to
+    model: rvc-project/rvc-webui
+links:
+  - label: Code
+    url: https://github.com/Soul-AILab/SoulX-Singer
+    type: repo
+  - label: Weights (model-svc.pt)
+    url: https://huggingface.co/Soul-AILab/SoulX-Singer
+    type: weights
+  - label: Technical paper
+    url: https://arxiv.org/abs/2602.07803
+    type: paper
