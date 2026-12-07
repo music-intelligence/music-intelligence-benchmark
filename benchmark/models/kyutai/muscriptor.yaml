@@ -1,0 +1,64 @@
+# yaml-language-server: $schema=../../../packages/schemas/model.json
+id: kyutai/muscriptor
+vendor: kyutai
+name: MuScriptor
+weights: open
+capabilities: [ F8 ]
+kind: model
+url: https://github.com/muscriptor/muscriptor
+licence: MIT code; CC BY-NC 4.0 weights
+description: >-
+  A multi-instrument transcription model by Kyutai and Mirelo: it writes a recording of any genre out
+  as MIDI notes with pitch, timing and instrument (36 instrument groups; drums as onsets), and marks
+  beats, bars and time signature. Released in three sizes, small, medium and large.
+access: [ weights, source ]
+released: "2026-07-10" # Kyutai's announcement; the paper's first version is dated 2026-07-09
+features:
+  music-transcription:
+    status: yes
+    source: https://github.com/muscriptor/muscriptor
+  symbolic-midi-output:
+    status: yes
+    source: https://github.com/muscriptor/muscriptor
+  local-inference:
+    status: yes
+    source: https://github.com/muscriptor/muscriptor
+specs:
+  parameters:
+    value: 103M (small), 307M (medium, the default), 1.4B (large)
+    source: https://github.com/muscriptor/muscriptor
+  architecture:
+    value: A decoder-only transformer that reads 5-second mel spectrograms of 16 kHz mono audio and writes note tokens, optionally told which instruments are present.
+    source: https://arxiv.org/abs/2607.08168
+  hardware:
+    value: Small runs on a CPU; large needs a GPU. Runs on Apple silicon through Metal.
+    source: https://github.com/muscriptor/muscriptor
+rights:
+  commercial: no
+  note: The weights are licensed CC BY-NC 4.0, for non-commercial use only.
+  source: https://huggingface.co/MuScriptor/muscriptor-medium
+  as_of: "2026-12-07"
+pricing:
+  free: true
+  summary: Free and open (non-commercial weights)
+  as_of: "2026-12-07"
+relations:
+  - type: alternative-to
+    model: spotify/basic-pitch
+    note: Basic Pitch transcribes one instrument at a time; MuScriptor a whole mix.
+links:
+  - label: Inference code
+    url: https://github.com/muscriptor/muscriptor
+    type: repo
+  - label: Weights (small, medium, large)
+    url: https://huggingface.co/MuScriptor
+    type: weights
+  - label: Technical paper
+    url: https://arxiv.org/abs/2607.08168
+    type: paper
+  - label: Announcement
+    url: https://kyutai.org/blog/2026-07-10-muscriptor/
+    type: docs
+  - label: Online demo
+    url: https://muscriptor.kyutai.org
+    type: demo

@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../packages/schemas/vendor.json
+id: kyutai
+name: Kyutai
+url: https://kyutai.org
+description: >-
+  A non-profit AI research lab in Paris that publishes its models openly; with
+  Mirelo it made the MuScriptor transcription model.

@@ -7,6 +7,14 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.88 · 7 December 2026
+
+**Catalog**
+- New: MuScriptor by Kyutai (with Mirelo), an open multi-instrument transcription model that writes a recording of any genre out as MIDI, with instruments, beats and bars, in three sizes. Its weights are for non-commercial use only. Kyutai joins the vendors.
+
+**Specification**
+- [Music understanding](/spec/understanding): MuScriptor is a candidate for multi-instrument transcription.
+
 ## v0.87 · 7 December 2026
 
 **Benchmarks**
