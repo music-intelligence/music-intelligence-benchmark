@@ -69,7 +69,7 @@
 	<h1>{f.title}</h1>
 	<p class="lede">{f.summary}</p>
 
-	{#if f.status !== 'active'}
+	{#if f.status !== 'active' && !live}
 		<div class="notice prep">
 			<h3>This benchmark is in preparation</h3>
 			<p>
@@ -82,23 +82,37 @@
 			</div>
 		</div>
 	{:else}
+		{#if f.status !== 'active'}
+			<!-- In preparation, but a pilot task is collecting votes: its results are shown, marked as a pilot. -->
+			<div class="notice prep">
+				<h3>A pilot is collecting votes</h3>
+				<p>
+					This benchmark is still in preparation (planned for <strong>{f.phase}</strong>), but a first pilot task is open for voting. Its
+					results are below. They come from a small pool and few votes, so read them as early signs, not the benchmark's ranking.
+				</p>
+				<div class="actions">
+					<a class="btn btn-primary" href="/battle">Listen & vote</a>
+					<a class="btn" href={specUrl}>Read the specification →</a>
+				</div>
+			</div>
+		{/if}
 		<section id="leaderboard" class="board">
 			<div class="board-head">
 				<div>
-					<h2>Leaderboard</h2>
+					<h2>{f.status === 'active' ? 'Leaderboard' : 'Pilot results'}</h2>
 					<p class="mono muted">
 						{#if board}{board.votesRated} votes rated · {experiments.length}
 							{experiments.length === 1 ? 'task' : 'tasks'} · updated <Ago at={board.computedAt} />{:else}No votes rated yet{/if}
 					</p>
 				</div>
 				<div class="board-actions">
-					{#if board && board.rows.filter((r) => r.rating != null).length >= 2}
+					{#if f.status === 'active' && board && board.rows.filter((r) => r.rating != null).length >= 2}
 						<ShareBoard
 							slug={f.slug}
 							input={{ code: f.code, title: f.title, url: page.url.origin + page.url.pathname, votesRated: board.votesRated, computedAt: board.computedAt, rows: board.rows, systems }}
 						/>
 					{/if}
-					{#if live}<a class="btn btn-signal" href="/battle">Listen & vote</a>{/if}
+					{#if live && f.status === 'active'}<a class="btn btn-signal" href="/battle">Listen & vote</a>{/if}
 				</div>
 			</div>
 			<p class="intro">

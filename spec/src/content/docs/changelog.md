@@ -7,6 +7,14 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.87 · 7 December 2026
+
+**Benchmarks**
+- A benchmark still in preparation shows the results of a pilot task once one is collecting votes, headed *Pilot results* and marked as early signs from a small pool. Before, its page said it was not collecting results, even while the vocal-separation pilot was. The Source separation page now shows the vocal pilot's ratings.
+
+**Specification**
+- [Music separation](/spec/separation): where the pilot's results are shown.
+
 ## v0.86 · 7 December 2026
 
 **Vocal separation (F5)**
