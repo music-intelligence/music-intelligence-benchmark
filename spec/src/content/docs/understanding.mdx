@@ -67,6 +67,23 @@ Controlled items cover intervals, inversions, meter, syncopation, polyrhythm, mo
 > [!MVP]
 > The paired symbolic/audio test is cheap, fully automatic, has known answers and needs no listeners. It runs as a pilot in Phase 1, alongside the flagship.
 
+#### The first pilot (f8-pairs v1)
+
+The pilot is the first MIB task scored against an answer key rather than by votes. Once answers are in, its results are shown on the [benchmark page](/benchmarks/understanding) as accuracies with intervals, not ratings.
+
+| | |
+| --- | --- |
+| **Items** | 116 generated items: 84 public and 32 hidden. Five question types (transposition yes/no, interval size, meter, syncopation, motif recurrence) plus control items |
+| **Variation** | Eight GM instruments, all twelve keys, major and minor, and a range of tempi. Answers are balanced within each type, so a constant guess scores at chance |
+| **Distractors** | A transposition with one note changed, a diatonic (in-key) shift that keeps the contour, an unrelated phrase in the same rhythm, and a motif bar with one note off |
+| **Controls** | Items where only an unpitched click plays: the right answer is to abstain. The *blind* condition asks the question with no music at all |
+| **Audio** | Rendered from the note events with FluidSynth and GeneralUser GS 2.0.3 to lossless FLAC, with no reverb or chorus |
+| **Conditions** | Symbolic (the note events as a table, times in seconds, with no key or time signature), audio (the FLAC only), tool (the FLAC plus Basic Pitch 0.4.0 notes and librosa 0.11.0 tempo, beats and onsets), blind |
+| **Answers** | One choice per item, or abstain. Each answer is stored with the model version the endpoint reports, the reasoning setting, how the audio was sent, the toolkit versions and a hash of the prompt |
+| **Scoring** | Accuracy over the non-control items, with a 95% bootstrap interval over items. An abstention on an answerable item counts as wrong and is also reported as a rate. The gap and the uplift are paired differences on the same items |
+
+The hidden items come from a seed kept outside the repository: only their totals are published, so a gap between public and hidden accuracy would show that the public items leaked into training. The generator, the public seed and the answer key of the public items are open.
+
 ## Candidates
 
 Both tables are sorted by expected capability. The order is an editorial prior, not a result.

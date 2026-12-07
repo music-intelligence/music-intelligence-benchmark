@@ -6,11 +6,17 @@
 	import { AREA_LABEL, type LeaderboardRow } from '#lib/api.ts';
 	import ProgressChart from '#lib/components/ProgressChart.svelte';
 	import RatingTable from '#lib/components/RatingTable.svelte';
+	import ReferenceTable from '#lib/components/ReferenceTable.svelte';
 	import ShareBoard from '#lib/components/ShareBoard.svelte';
 
 	let { data } = $props();
 	const f = $derived(data.family);
-	const experiments = $derived(data.experiments);
+	/** Experiments rated from votes; reference-scored ones (F8: answers checked against a key) are shown apart. */
+	const experiments = $derived(data.experiments.filter((e) => e.kind !== 'reference'));
+	const referenceExps = $derived(data.experiments.filter((e) => e.kind === 'reference'));
+	const referenceBoards = $derived(data.lb.reference ?? []);
+	/** A reference-scored pilot with results: shown even while the family is in preparation. */
+	const scoredPilot = $derived(referenceBoards.some((r) => r.rows.length > 0));
 	const board = $derived(data.lb.board);
 	/** AI judges' ranking: same method, their votes only, never pooled with people's. */
 	const aiBoard = $derived(data.lb.aiBoard?.votesRated ? data.lb.aiBoard : null);
@@ -69,7 +75,42 @@
 	<h1>{f.title}</h1>
 	<p class="lede">{f.summary}</p>
 
-	{#if f.status !== 'active' && !live}
+	{#snippet scored()}
+		{#each referenceBoards.filter((r) => r.rows.length) as rb (rb.experiment)}
+			{@const e = referenceExps.find((x) => x.id === rb.experiment)}
+			<section id={rb.experiment} class="board">
+				<div class="board-head">
+					<div>
+						<h2>{f.status === 'active' ? e?.task : 'Pilot results'}</h2>
+						<p class="mono muted">
+							{e?.task} · {rb.rows.length} systems{#if rb.computedAt} · scored <Ago at={rb.computedAt} />{/if}
+						</p>
+					</div>
+				</div>
+				<p class="intro">
+					The same musical question asked three ways: as note events, as audio, and as audio with a fixed analysis toolkit's
+					output. Every item has a known answer, so these are accuracies against an answer key, not ratings from votes. The gap
+					between symbolic and audio accuracy shows how much a model loses when it has to hear the music.
+				</p>
+				<ReferenceTable board={rb} />
+			</section>
+		{/each}
+	{/snippet}
+
+	{#if f.status !== 'active' && !live && scoredPilot}
+		<div class="notice prep">
+			<h3>A pilot is being scored</h3>
+			<p>
+				This benchmark is still in preparation (planned for <strong>{f.phase}</strong>), but its first pilot is running: generated
+				questions with known answers, scored automatically with no listeners. It is a small item set and a few systems, so read the
+				results as early signs, not the benchmark's ranking.
+			</p>
+			<div class="actions">
+				<a class="btn btn-primary" href="{specUrl}#the-paired-perceptionreasoning-experiment">How the pilot works →</a>
+			</div>
+		</div>
+		{@render scored()}
+	{:else if f.status !== 'active' && !live}
 		<div class="notice prep">
 			<h3>This benchmark is in preparation</h3>
 			<p>
@@ -184,6 +225,7 @@
 			<a href={PUBLIC_SPEC_URL + '/evaluation#statistics'}>Statistics in the specification</a> ·
 			<a href={specUrl}>{f.title} in the specification</a>.
 		</p>
+		{@render scored()}
 	{/if}
 
 	{#if f.tracks.length}

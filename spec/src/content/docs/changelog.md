@@ -7,6 +7,16 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.95 · 8 December 2026
+
+**Music understanding**
+- The first [Music understanding](/benchmarks/understanding) pilot is set up: f8-pairs v1, 116 generated questions on transposition, intervals, meter, syncopation and motif recurrence, each asked from the note events, from the audio alone, from the audio with a fixed toolkit, and with no music at all.
+- It is the first MIB test scored against an answer key rather than by votes. Once answers are in, the benchmark page shows accuracy per condition with a 95% interval, the symbolic–audio gap and the tool uplift, marked as a pilot. Gemini 3.8 Flash and Gemini 3.1 Pro are enrolled; no results are published yet.
+- Reference experiments never enter battles.
+
+**Specification**
+- [Music understanding](/spec/understanding#the-first-pilot-f8-pairs-v1): new *The first pilot (f8-pairs v1)*, with how the items, distractors, controls, audio, conditions, answers and scoring work.
+
 ## v0.94 · 8 December 2026
 
 **Battles**

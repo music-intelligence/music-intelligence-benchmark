@@ -113,10 +113,6 @@ func (s *Server) getFamilyLeaderboard(w http.ResponseWriter, r *http.Request) {
 		s.internal(w, err)
 		return
 	}
-	type expBoard struct {
-		Experiment experimentSummary `json:"experiment"`
-		Rows       json.RawMessage   `json:"rows"`
-	}
 	exps := []expBoard{}
 	for rows.Next() {
 		e, err := scanExperiment(rows)
@@ -188,5 +184,63 @@ func (s *Server) getFamilyLeaderboard(w http.ResponseWriter, r *http.Request) {
 		judges = append(judges, j)
 	}
 	jrows.Close()
-	writeJSON(w, http.StatusOK, map[string]any{"family": f, "board": b, "experiments": exps, "aiBoard": ai, "judges": judges})
+	reference, err := s.referenceScores(ctx, exps)
+	if err != nil {
+		s.internal(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"family": f, "board": b, "experiments": exps, "aiBoard": ai, "judges": judges, "reference": reference})
+}
+
+// expBoard is one experiment of a family and its latest leaderboard rows.
+type expBoard struct {
+	Experiment experimentSummary `json:"experiment"`
+	Rows       json.RawMessage   `json:"rows"`
+}
+
+// referenceBoard is a reference-scored experiment's results (F8): accuracy against an
+// answer key per system and condition, written by `mib score`. Not a rating.
+type referenceBoard struct {
+	Experiment string            `json:"experiment"`
+	ComputedAt *time.Time        `json:"computedAt"`
+	Rows       []referenceRow    `json:"rows"`
+	Systems    map[string]system `json:"systems"`
+}
+
+type referenceRow struct {
+	System  string          `json:"system"`
+	Results json.RawMessage `json:"results"`
+}
+
+func (s *Server) referenceScores(ctx context.Context, exps []expBoard) ([]referenceBoard, error) {
+	out := []referenceBoard{}
+	for _, e := range exps {
+		if e.Experiment.Kind != "reference" {
+			continue
+		}
+		rb := referenceBoard{Experiment: e.Experiment.ID, Rows: []referenceRow{}}
+		rows, err := s.db.Query(ctx, `SELECT system_id, results, computed_at FROM reference_scores
+			WHERE experiment_id = $1 AND system_id = ANY($2) ORDER BY system_id`, e.Experiment.ID, e.Experiment.Systems)
+		if err != nil {
+			return nil, err
+		}
+		for rows.Next() {
+			var r referenceRow
+			var at time.Time
+			if err := rows.Scan(&r.System, &r.Results, &at); err != nil {
+				rows.Close()
+				return nil, err
+			}
+			if rb.ComputedAt == nil || at.After(*rb.ComputedAt) {
+				rb.ComputedAt = &at
+			}
+			rb.Rows = append(rb.Rows, r)
+		}
+		rows.Close()
+		if rb.Systems, err = s.systemsByID(ctx, e.Experiment.Systems); err != nil {
+			return nil, err
+		}
+		out = append(out, rb)
+	}
+	return out, nil
 }

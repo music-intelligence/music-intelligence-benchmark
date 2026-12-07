@@ -79,6 +79,20 @@
         }
       }
     },
+    "answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "How the system answers reference-scored questions (F8): the endpoint, the exact model id and settings, and the conditions it can take. Conditions it cannot take are shown as unsupported.",
+      "required": ["kind", "model", "conditions"],
+      "properties": {
+        "kind": { "enum": ["gemini"] },
+        "model": { "type": "string", "minLength": 1, "description": "The model id sent to the endpoint" },
+        "conditions": { "type": "array", "uniqueItems": true, "minItems": 1, "items": { "enum": ["symbolic", "audio", "tool", "blind"] } },
+        "reasoning": { "type": "string", "description": "Reasoning mode as sent, e.g. a thinking level" },
+        "temperature": { "type": "number", "minimum": 0 },
+        "audio": { "type": "string", "description": "How audio is sent: format and any conversion" }
+      }
+    },
     "verified": {
       "type": "boolean",
       "description": "version, terms and output rights checked"

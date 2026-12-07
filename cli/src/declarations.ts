@@ -275,6 +275,15 @@ class Loader {
 		for (const t of b.tasks.values()) {
 			if (!b.families.has(t.family)) err(`${t._path}: unknown family ${t.family}`);
 			if (!b.protocols.has(t.protocol)) err(`${t._path}: unknown protocol ${t.protocol}`);
+			// Reference-scored tasks (F8) answer generated items with known answers; every other
+			// protocol compares outputs made from briefs.
+			if (b.protocols.get(t.protocol)?.kind === 'reference') {
+				if (!t.items || !t.conditions) err(`${t._path}: a reference-scored task needs items and conditions`);
+				if (t.inputs) err(`${t._path}: a reference-scored task uses items, not briefs (inputs)`);
+				continue;
+			}
+			if (!t.inputs) err(`${t._path}: needs inputs (the brief release and what systems get)`);
+			if (t.items || t.conditions) err(`${t._path}: items and conditions belong to reference-scored tasks`);
 			// Every brief must carry what the task supplies, and lyrics decide the track:
 			// supplied lyrics make it lyrics-to-song, briefs with lyrics cannot feed a task that withholds them.
 			const ref: string | undefined = t.inputs?.brief;
@@ -305,10 +314,18 @@ class Loader {
 				continue;
 			}
 			const policies = new Map<string, string[]>();
+			const reference = b.protocols.get(task.protocol)?.kind === 'reference';
 			for (const sid of e.systems) {
 				const s = b.systems.get(sid);
 				if (!s) {
 					err(`${e._path}: unknown system ${sid}`);
+					continue;
+				}
+				if (reference) {
+					// Answers, not audio: the system needs an answer adapter that takes at least one of the task's conditions.
+					const can: string[] = s.answer?.conditions ?? [];
+					if (!s.answer) err(`${e._path}: ${sid} has no answer adapter (answer:) for a reference-scored task`);
+					else if (!can.some((c) => task.conditions?.includes(c))) err(`${e._path}: ${sid} takes none of the task's conditions`);
 					continue;
 				}
 				// A system that cannot choose its length is told one; the task decides it, the same for all.

@@ -102,13 +102,42 @@
       },
       "description": "Features (benchmark/capabilities.yaml) every system in this task must use to produce its outputs. A model whose variant has outputs in an experiment of this task shows these features as verified by MIB."
     }
+,
+    "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Reference-scored tasks (protocol kind reference): the generated item set with known answers, used instead of briefs.",
+      "required": ["set", "generator", "seed", "types"],
+      "properties": {
+        "set": { "type": "string", "pattern": "^[a-z0-9-]+@v[0-9]+$", "description": "item set @ version" },
+        "generator": { "type": "string", "description": "The script that makes the items, relative to the repository" },
+        "seed": { "type": "string", "description": "Seed of the public split. The hidden split's seed stays outside the repository." },
+        "soundfont": { "type": "string", "description": "The SoundFont the audio is rendered with: file name, version and licence" },
+        "per_type": { "type": "integer", "minimum": 1 },
+        "controls": { "type": "integer", "minimum": 0 },
+        "hidden_per_type": { "type": "integer", "minimum": 0 },
+        "hidden_controls": { "type": "integer", "minimum": 0 },
+        "types": { "type": "array", "uniqueItems": true, "minItems": 1, "items": { "type": "string", "pattern": "^[a-z][a-z-]*$" } }
+      }
+    },
+    "conditions": {
+      "type": "array",
+      "uniqueItems": true,
+      "minItems": 1,
+      "description": "How the same item reaches a system. symbolic: note events only; audio: the rendered audio only; tool: the audio plus the fixed toolkit's output; blind: the question alone, a control for answering without the music.",
+      "items": { "enum": ["symbolic", "audio", "tool", "blind"] }
+    },
+    "toolkit": {
+      "type": "array",
+      "description": "The pinned components whose output the tool condition adds",
+      "items": { "type": "string", "minLength": 1 }
+    }
   },
   "required": [
     "id",
     "family",
     "title",
     "capability",
-    "protocol",
-    "inputs"
+    "protocol"
   ]
 }

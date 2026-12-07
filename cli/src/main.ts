@@ -9,6 +9,7 @@ import { server } from './server.ts';
 import { web } from './web.ts';
 import { judgeMcp, judgePrompt } from './judge.ts';
 import { deploy, remote } from './remote.ts';
+import { ask, makeItems, score } from './understand.ts';
 import { randomBytes, createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
@@ -47,6 +48,15 @@ Generation
 
 Results
   ratings [experiment]             recompute leaderboards now (the API does this after votes)
+
+Understanding (reference-scored tasks, F8)
+  items <experiment>               make the task's items with known answers (FluidSynth to FLAC)
+                                   and run the fixed toolkit on them, under generation/
+  ask <experiment> --model <system> [--condition <c>] [--split public|hidden] [--limit <n>] [--dry-run]
+                                   ask a system every item it has not answered, in each condition
+                                   it takes; answers and provenance go to generation/<exp>/answers
+  score <experiment> [--no-write]  accuracy per system and condition with 95% intervals, the
+                                   symbolic-audio gap and tool uplift; written to the database
 
 AI judges
   judge-mcp [username] [--url <site>] [--print]
@@ -93,6 +103,9 @@ async function main(argv: string[]) {
 			url: { type: 'string' },
 			'open-only': { type: 'boolean' },
 			print: { type: 'boolean' },
+			condition: { type: 'string' },
+			split: { type: 'string' },
+			'no-write': { type: 'boolean' },
 			help: { type: 'boolean', short: 'h' }
 		}
 	});
@@ -163,6 +176,14 @@ async function main(argv: string[]) {
 			return console.log(HELP);
 		case 'ratings':
 			return ratings(rest[0]);
+		case 'items':
+			return makeItems(need(rest[0], '<experiment>'));
+		case 'ask': {
+			const model = need(o.model, '--model <system>').replace('__', '/');
+			return ask(need(rest[0], '<experiment>'), model, { condition: o.condition, split: o.split, limit: o.limit ? Number(o.limit) : undefined, dryRun: o['dry-run'] });
+		}
+		case 'score':
+			return score(need(rest[0], '<experiment>'), !o['no-write']);
 		case 'admin':
 			return admin(rest[0], !!o.revoke);
 		case 'login-link':

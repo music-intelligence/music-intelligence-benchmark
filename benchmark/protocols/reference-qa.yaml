@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../../packages/schemas/protocol.json
+# Reference-scored questions: every item has a known answer, so a system's answers
+# are scored automatically against the answer key. No listeners, no battles and no
+# ratings: the result is an accuracy with a 95% interval.
+id: reference-qa
+title: Known-answer questions
+kind: reference
+question: Answer the multiple-choice question about the music, or abstain.
+answer:
+  format: choice
+  abstain: true               # every item offers "cannot tell"
+scoring:
+  metric: accuracy
+  abstain: wrong              # on an answerable item; the abstain rate is reported too
+  excluded: [control]         # controls (nothing to hear) are scored on their own: abstaining is right
+  interval:
+    method: bootstrap
+    unit: item                # items resampled with replacement
+    level: 0.95
+    resamples: 2000

@@ -26,6 +26,8 @@ export interface Experiment {
 	question: string;
 	family: string;
 	familySlug: string;
+	/** pairwise: rated from votes; reference: answers scored against an answer key (F8). */
+	kind: 'pairwise' | 'reference';
 }
 
 export interface System {
@@ -152,6 +154,51 @@ export interface FamilyLeaderboard {
 	/** The same ranking from AI judges' votes only; never pooled with people's. */
 	aiBoard: FamilyBoard | null;
 	judges: { username: string; note: string; votes: number }[];
+	/** Reference-scored experiments (F8): accuracy against an answer key, not ratings. */
+	reference: ReferenceBoard[];
+}
+
+/** One condition of a reference-scored experiment for one system (written by `mib score`). */
+export interface ReferenceCondition {
+	supported: boolean;
+	/** Items answered; 0 or missing: not run yet. */
+	n?: number;
+	estimate?: number;
+	lo?: number;
+	hi?: number;
+	correct?: number;
+	of?: number;
+	abstained?: number;
+	invalid?: number;
+	by_type?: Record<string, { n: number; correct: number }>;
+	by_split?: Record<string, { n: number; correct: number }>;
+	controls?: { n: number; abstained: number };
+}
+
+export interface Interval {
+	estimate: number;
+	lo: number;
+	hi: number;
+	n: number;
+}
+
+export interface ReferenceBoard {
+	experiment: string;
+	computedAt: string | null;
+	rows: {
+		system: string;
+		results: {
+			conditions: Record<string, ReferenceCondition>;
+			gap: Interval | null;
+			uplift: Interval | null;
+			model: string | null;
+			model_versions: string[];
+			reasoning: string | null;
+			chance: number;
+			items: { main: number; controls: number; public: number; hidden: number };
+		};
+	}[];
+	systems: Record<string, System>;
 }
 
 export interface Me {

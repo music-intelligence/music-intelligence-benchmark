@@ -110,6 +110,37 @@
           "description": "When set, a listener may mark a side unlistenable after playing this many seconds of it: the other side wins (both marked: both_bad) without the require_listen_seconds rule."
         }
       }
+    },
+    "answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "kind reference: the form of an answer.",
+      "required": ["format"],
+      "properties": {
+        "format": { "enum": ["choice"] },
+        "abstain": { "type": "boolean", "description": "Every item offers an abstain choice." }
+      }
+    },
+    "scoring": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "kind reference: how answers are scored against the answer key.",
+      "required": ["metric"],
+      "properties": {
+        "metric": { "enum": ["accuracy"] },
+        "abstain": { "enum": ["wrong"], "description": "How an abstention on an answerable item counts; its rate is also reported. On a control item, abstaining is the right answer." },
+        "excluded": { "type": "array", "items": { "type": "string" }, "description": "Item types left out of the main accuracy and reported on their own, e.g. control" },
+        "interval": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "method": { "enum": ["bootstrap"] },
+            "unit": { "enum": ["item"] },
+            "level": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1 },
+            "resamples": { "type": "integer", "minimum": 100 }
+          }
+        }
+      }
     }
   },
   "required": [

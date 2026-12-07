@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../packages/schemas/experiment.json
+# F8 pilot: the paired perception-reasoning test. 116 generated items with known
+# answers (84 public, 32 hidden), each asked in every condition a system takes.
+# Scored by `mib score`, not by votes. Items: `mib items`; answers: `mib ask`.
+id: 2026-12-f8-perception
+task: f8-perception-pairs
+status: active             # scored, not voted on: never dealt as battles
+systems:
+  - google/gemini-3.8-flash
+  - google/gemini-3.1-pro
+outputs_per_brief: 1       # one answer per item and condition

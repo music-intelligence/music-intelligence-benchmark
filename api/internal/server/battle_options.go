@@ -59,7 +59,7 @@ func (s *Server) battleOptions(w http.ResponseWriter, r *http.Request) {
 
 	rows, err := s.db.Query(ctx, `SELECT e.id, e.task_id, t.title, f.code, f.title, e.status = 'active' FROM experiments e
 		JOIN tasks t ON t.id = e.task_id JOIN families f ON f.code = t.family_code
-		WHERE e.status IN ('active', 'draft') ORDER BY f.code, t.title, e.id`)
+		WHERE e.status IN ('active', 'draft') AND `+votable("e")+` ORDER BY f.code, t.title, e.id`)
 	if err != nil {
 		s.internal(w, err)
 		return
@@ -125,7 +125,7 @@ func (s *Server) battleOptions(w http.ResponseWriter, r *http.Request) {
 	if len(body.Tasks) == 1 {
 		rows, err := s.db.Query(ctx, `SELECT DISTINCT ON (sys.id) sys.id, `+systemName("sys", "m")+`, sys.variant, sys.weights, `+systemLogo("sys", "m")+`
 			FROM experiments e JOIN systems sys ON sys.id = ANY(e.systems) LEFT JOIN models m ON m.id = sys.model_id
-			WHERE e.status = 'active' AND e.task_id = $1 AND (NOT $2 OR sys.weights = 'open')`, body.Tasks[0], openOnly)
+			WHERE e.status = 'active' AND `+votable("e")+` AND e.task_id = $1 AND (NOT $2 OR sys.weights = 'open')`, body.Tasks[0], openOnly)
 		if err != nil {
 			s.internal(w, err)
 			return

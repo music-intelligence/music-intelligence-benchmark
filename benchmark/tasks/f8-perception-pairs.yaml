@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../../packages/schemas/task.json
+# The paired perception-reasoning test (spec: understanding, "The paired
+# perception-reasoning experiment"). One generated item, one question with a known
+# answer, presented in each condition a system can take: note events only, the
+# rendered audio only, or the audio plus the fixed toolkit's output. The blind
+# condition gives the question alone, to show what a system gets right without
+# the music. The symbolic-audio gap and the tool uplift come from the same items.
+id: f8-perception-pairs
+family: F8
+title: Paired perception-reasoning
+capability: answer_music_questions
+protocol: reference-qa
+items:
+  set: f8-pairs@v1
+  generator: cli/adapters/f8_items.py
+  seed: f8-pairs-v1
+  soundfont: GeneralUser GS 2.0.3 (S. Christian Collins, GeneralUser GS License v2.0)
+  per_type: 16                # public split, answers balanced within each type
+  controls: 4                 # only an unpitched click: the right answer is to abstain
+  hidden_per_type: 6          # hidden split from a secret seed: only its totals are published
+  hidden_controls: 2
+  types: [transposition, interval, meter, syncopation, motif]
+conditions: [symbolic, audio, tool, blind]
+toolkit:
+  - basic-pitch 0.4.0 (ONNX, ICASSP 2022 model)
+  - librosa 0.11.0 (beat_track, onset_detect)

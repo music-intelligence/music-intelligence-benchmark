@@ -68,7 +68,7 @@
 		categoriesLoaded ??= api<{ experiment: Experiment }[]>('/experiments')
 			.then((list) => {
 				const seen = new Map<string, string>();
-				for (const { experiment: e } of list) if (e.status === 'active' && !seen.has(e.taskId)) seen.set(e.taskId, e.task);
+				for (const { experiment: e } of list) if (e.status === 'active' && e.kind !== 'reference' && !seen.has(e.taskId)) seen.set(e.taskId, e.task);
 				categories = [...seen].map(([id, title]) => ({ id, title }));
 			})
 			.catch(() => {});
@@ -533,7 +533,6 @@
 			{#if !isDefault(prefs, categories)}<button class="btn" onclick={() => setPrefs({ ...DEFAULT_PREFS })}>Reset preferences</button>{/if}
 		</div>
 	{:else if battle}
-		{#if battle.protocol.guide && !reveal}<JudgeGuide guide={battle.protocol.guide} kind={battle.task} />{/if}
 		<div class="brief card">
 			<div class="ask">
 				<p class="eyebrow">{battle.brief.mix ? 'The song · both systems took the vocal out of it' : 'The request · exactly what both systems were given'}</p>
@@ -721,6 +720,7 @@
 			<p class="keys mono">
 				<kbd>Space</kbd> play/pause · {#if linked}<kbd>0</kbd> <kbd>1</kbd> <kbd>2</kbd> hear song/A/B{:else}<kbd>1</kbd> <kbd>2</kbd> play A/B{/if} · <kbd>←</kbd> <kbd>→</kbd> 5s · <kbd>⇧1</kbd> <kbd>⇧2</kbd> pick · <kbd>Enter</kbd> submit
 			</p>
+			{#if battle.protocol.guide}<JudgeGuide guide={battle.protocol.guide} kind={battle.task} />{/if}
 		{:else}
 			<div class="after card">
 				<p>

@@ -32,6 +32,7 @@ const maxComment = 2000
 const pendingBattleTTL = time.Hour
 
 type protocolConfig struct {
+	Kind     string   `json:"kind"`
 	Question string   `json:"question"`
 	Choices  []string `json:"choices"`
 	Reasons  []string `json:"reasons"`
@@ -182,7 +183,7 @@ func (s *Server) nextBattle(w http.ResponseWriter, r *http.Request) {
 	// Which experiments may deal: the chosen one, or every active one.
 	var exps []string
 	if body.Experiment != "" {
-		_, status, err := s.loadProtocol(r, body.Experiment)
+		pc, status, err := s.loadProtocol(r, body.Experiment)
 		if isNotFound(err) {
 			writeErr(w, http.StatusNotFound, "not_found", "No such experiment.")
 			return
@@ -190,13 +191,13 @@ func (s *Server) nextBattle(w http.ResponseWriter, r *http.Request) {
 			s.internal(w, err)
 			return
 		}
-		if status != "active" {
+		if status != "active" || pc.Kind == "reference" {
 			writeErr(w, http.StatusConflict, "not_active", "This experiment is not collecting votes.")
 			return
 		}
 		exps = []string{body.Experiment}
 	} else {
-		rows, err := s.db.Query(ctx, `SELECT id FROM experiments WHERE status = 'active'
+		rows, err := s.db.Query(ctx, `SELECT id FROM experiments WHERE status = 'active' AND `+votable("experiments")+`
 			AND (coalesce(cardinality($1::text[]), 0) = 0 OR task_id = ANY($1))`, body.Tasks)
 		if err != nil {
 			s.internal(w, err)
@@ -774,4 +775,11 @@ func (s *Server) getBattle(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	writeJSON(w, http.StatusOK, b)
+}
+
+// votable is a SQL condition that keeps an experiment (table alias e) only when its
+// protocol is decided by votes. Reference-scored experiments (F8: answers checked
+// against a key) are never dealt as battles.
+func votable(e string) string {
+	return `(SELECT p.config->>'kind' FROM tasks vt JOIN protocols p ON p.id = vt.protocol WHERE vt.id = ` + e + `.task_id) IS DISTINCT FROM 'reference'`
 }

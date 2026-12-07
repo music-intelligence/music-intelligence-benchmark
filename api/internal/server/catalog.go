@@ -56,6 +56,8 @@ type experimentSummary struct {
 	Question   string   `json:"question"`
 	Family     string   `json:"family"`
 	FamilySlug string   `json:"familySlug"`
+	// The protocol's kind: pairwise (rated from votes) or reference (scored against an answer key).
+	Kind string `json:"kind"`
 }
 
 const experimentSelect = `SELECT e.id, e.task_id, t.title, e.status, e.systems,
@@ -64,13 +66,13 @@ const experimentSelect = `SELECT e.id, e.task_id, t.title, e.status, e.systems,
 		JOIN users vu ON vu.id = b.user_id
 		WHERE b.experiment_id = e.id AND b.voted_at IS NOT NULL AND vu.kind <> 'guest'
 		AND oa.system_id = ANY(e.systems) AND ob.system_id = ANY(e.systems)),
-	coalesce(p.config->>'question', ''), f.code, f.slug
+	coalesce(p.config->>'question', ''), f.code, f.slug, coalesce(p.config->>'kind', 'pairwise')
 	FROM experiments e JOIN tasks t ON t.id = e.task_id JOIN families f ON f.code = t.family_code
 	LEFT JOIN protocols p ON p.id = t.protocol`
 
 func scanExperiment(row interface{ Scan(...any) error }) (experimentSummary, error) {
 	var e experimentSummary
-	err := row.Scan(&e.ID, &e.TaskID, &e.Task, &e.Status, &e.Systems, &e.Outputs, &e.Votes, &e.Question, &e.Family, &e.FamilySlug)
+	err := row.Scan(&e.ID, &e.TaskID, &e.Task, &e.Status, &e.Systems, &e.Outputs, &e.Votes, &e.Question, &e.Family, &e.FamilySlug, &e.Kind)
 	return e, err
 }
 
