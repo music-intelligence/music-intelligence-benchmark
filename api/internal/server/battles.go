@@ -192,6 +192,7 @@ func (s *Server) nextBattle(w http.ResponseWriter, r *http.Request) {
 		Weights    string   `json:"weights"`    // optional: "open" deals only pairs of open-weight systems
 		Tasks      []string `json:"tasks"`      // optional: only active experiments of these tasks (categories); empty is every one
 		Systems    []string `json:"systems"`    // optional: only battles with one of these systems on a side, against anyone
+		Versus     []string `json:"versus"`     // optional, with systems: the other side is one of these
 	}
 	_ = readJSON(r, &body)
 	if need, err := s.needsRules(r, u); err != nil {
@@ -206,7 +207,10 @@ func (s *Server) nextBattle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	openOnly := body.Weights == "open"
-	focus := focusSet(body.Systems)
+	match := pairFilter(body.Systems, body.Versus)
+	if len(body.Systems) == 0 {
+		body.Versus = nil // versus means against the systems under test
+	}
 
 	// Which experiments may deal: the chosen one, or every active one.
 	var exps []string
@@ -259,9 +263,10 @@ func (s *Server) nextBattle(w http.ResponseWriter, r *http.Request) {
 		WHERE b.user_id = $1 AND b.experiment_id = ANY($2)
 		AND b.voted_at IS NULL AND b.skipped_at IS NULL AND b.put_back_at IS NULL AND b.created_at > $3
 		AND (NOT $4 OR (sa.weights = 'open' AND sb.weights = 'open'))
-		AND (coalesce(cardinality($5::text[]), 0) = 0 OR sa.id = ANY($5) OR sb.id = ANY($5))
+		AND (coalesce(cardinality($5::text[]), 0) = 0 OR (coalesce(cardinality($6::text[]), 0) = 0 AND (sa.id = ANY($5) OR sb.id = ANY($5)))
+			OR (sa.id = ANY($5) AND sb.id = ANY($6)) OR (sb.id = ANY($5) AND sa.id = ANY($6)))
 		ORDER BY b.created_at DESC LIMIT 1`,
-		u.ID, exps, time.Now().Add(-pendingBattleTTL), openOnly, body.Systems).Scan(&pending)
+		u.ID, exps, time.Now().Add(-pendingBattleTTL), openOnly, body.Systems, body.Versus).Scan(&pending)
 	if err == nil {
 		s.sendBattle(w, r, pending, http.StatusOK)
 		return
@@ -284,7 +289,7 @@ func (s *Server) nextBattle(w http.ResponseWriter, r *http.Request) {
 		var pools []dealPool
 		var total float64
 		for _, exp := range exps {
-			p, err := s.dealOptions(ctx, u.ID, exp, openOnly, focus, recent, fresh)
+			p, err := s.dealOptions(ctx, u.ID, exp, openOnly, match, recent, fresh)
 			if err != nil {
 				s.internal(w, err)
 				return
@@ -313,7 +318,7 @@ func (s *Server) nextBattle(w http.ResponseWriter, r *http.Request) {
 		s.sendBattle(w, r, id, http.StatusCreated)
 		return
 	}
-	if openOnly || len(body.Tasks) > 0 || len(focus) > 0 {
+	if openOnly || len(body.Tasks) > 0 || match != nil {
 		writeErr(w, http.StatusNotFound, "exhausted", "You have heard every pair your battle preferences allow for now. Thank you! Change them for more.")
 		return
 	}
@@ -384,7 +389,7 @@ type dealPool struct {
 // the more recent the less likely. A pair's weight favours system pairs with
 // fewer votes, so comparisons stay connected, and songs with fewer votes, so new
 // songs are heard soon after they arrive.
-func (s *Server) dealOptions(ctx context.Context, userID, experiment string, openOnly bool, focus map[string]bool, recent map[string]int, fresh bool) (dealPool, error) {
+func (s *Server) dealOptions(ctx context.Context, userID, experiment string, openOnly bool, match func(a, b string) bool, recent map[string]int, fresh bool) (dealPool, error) {
 	pool := dealPool{experiment: experiment}
 	// Candidate outputs, grouped by brief. Only systems the experiment lists:
 	// outputs of a system that was taken out (kept for the record) are never offered.
@@ -461,8 +466,8 @@ func (s *Server) dealOptions(ctx context.Context, userID, experiment string, ope
 				if cs[i].system == cs[j].system || seen[sysPair(cs[i].id, cs[j].id)] {
 					continue
 				}
-				// Focus: one of the chosen systems against anyone in the pool.
-				if len(focus) > 0 && !focus[cs[i].system] && !focus[cs[j].system] {
+				// The listener's focus: a system under test on a side (against a versus system, if chosen).
+				if match != nil && !match(cs[i].system, cs[j].system) {
 					continue
 				}
 				wgt := 1 / float64(1+pairVotes[sysPair(cs[i].system, cs[j].system)])

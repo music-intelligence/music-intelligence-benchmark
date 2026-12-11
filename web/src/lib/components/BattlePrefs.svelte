@@ -23,6 +23,7 @@
 		toRequest,
 		liveSystems,
 		liveTasks,
+		liveVersus,
 		samePrefs,
 		type BattleOptions,
 		type BattlePrefs,
@@ -40,6 +41,7 @@
 	const task = $derived(liveTasks(prefs, categories)[0]);
 	const taskTitle = $derived(categories.find((c) => c.id === task)?.title);
 	const testing = $derived(liveSystems(prefs, categories));
+	const against = $derived(liveVersus(prefs, categories));
 
 	let open = $state(false);
 	let draft = $state<BattlePrefs>({ ...DEFAULT_PREFS });
@@ -49,7 +51,7 @@
 
 	function openDialog() {
 		// Start from what is in effect, so a stale saved choice doesn't linger in the form.
-		draft = { weights: prefs.weights, tasks: task ? [task] : [], systems: [...testing], stems: prefs.stems };
+		draft = { weights: prefs.weights, tasks: task ? [task] : [], systems: [...testing], versus: [...against], stems: prefs.stems };
 		copied = false;
 		options = null;
 		open = true;
@@ -70,6 +72,7 @@
 					// Systems hidden by the weights filter can't be tested.
 					const ids = new Set(o.systems.map((s) => s.id));
 					if (draft.systems.some((s) => !ids.has(s.id))) draft.systems = draft.systems.filter((s) => ids.has(s.id));
+					if (draft.versus.some((s) => !ids.has(s.id))) draft.versus = draft.versus.filter((s) => ids.has(s.id));
 				})
 				.catch(() => n === seq && (loadError = true));
 		}, 120);
@@ -99,7 +102,7 @@
 		setTimeout(() => (copied = false), 2000);
 	}
 	const draftTask = $derived(draft.tasks[0] ?? 'all');
-	const changed = $derived(!samePrefs(draft, { weights: prefs.weights, tasks: task ? [task] : [], systems: testing, stems: prefs.stems }));
+	const changed = $derived(!samePrefs(draft, { weights: prefs.weights, tasks: task ? [task] : [], systems: testing, versus: against, stems: prefs.stems }));
 
 	const fmt = (n: number) => n.toLocaleString('en');
 	const battles = (n: number) => `${fmt(n)} ${n === 1 ? 'battle' : 'battles'}`;
@@ -107,31 +110,94 @@
 	function pickTask(id: string) {
 		const tasks = id === 'all' ? [] : [id];
 		if (tasks.join() !== draft.tasks.join()) {
-			draft = { ...draft, tasks, systems: [] };
-			query = '';
+			draft = { ...draft, tasks, systems: [], versus: [] };
+			queries.systems = queries.versus = '';
 		}
 	}
-	function toggleSystem(s: BattleOptions['systems'][number], on: boolean) {
-		const rest = draft.systems.filter((x) => x.id !== s.id);
-		draft = { ...draft, systems: on ? [...rest, { id: s.id, name: s.name, variant: s.variant }] : rest };
+	/** The two lists: systems to test, and (once there are some) the opponents they face. */
+	type Side = 'systems' | 'versus';
+	function toggleSystem(s: BattleOptions['systems'][number], on: boolean, side: Side = 'systems') {
+		const rest = draft[side].filter((x) => x.id !== s.id);
+		const list = on ? [...rest, { id: s.id, name: s.name, variant: s.variant }] : rest;
+		// Nothing left to test: no opponents either.
+		draft = side === 'systems' && !list.length ? { ...draft, systems: [], versus: [] } : { ...draft, [side]: list };
 	}
-	// Find a system to test: a search over the category's systems not yet picked.
+	// Find a system: a search over the category's systems not yet in that list.
 	type Sys = BattleOptions['systems'][number];
-	let query = $state('');
+	const queries = $state<Record<Side, string>>({ systems: '', versus: '' });
 	const fold = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-	const matches = $derived.by(() => {
-		const q = fold(query.trim());
-		return (options?.systems ?? []).filter((s) => !draft.systems.some((x) => x.id === s.id) && (!q || fold(withVariant(s.name, s.variant)).includes(q)));
-	});
-	const collection = $derived(createListCollection<Sys>({ items: matches, itemToValue: (s) => s.id, itemToString: (s) => withVariant(s.name, s.variant) }));
+	const matchesFor = (side: Side) => {
+		const q = fold(queries[side].trim());
+		return (options?.systems ?? []).filter((s) => !draft[side].some((x) => x.id === s.id) && (!q || fold(withVariant(s.name, s.variant)).includes(q)));
+	};
+	const collectionFor = (items: Sys[]) => createListCollection<Sys>({ items, itemToValue: (s) => s.id, itemToString: (s) => withVariant(s.name, s.variant) });
+	/** What a system holds in that list: battles with it on a side, or against the systems under test. */
+	const countFor = (s: Sys, side: Side) => (side === 'versus' ? s.versus : s.pairs);
 	const sysById = $derived(new Map((options?.systems ?? []).map((s) => [s.id, s])));
 	let listOpen = $state(false);
 
 	function save() {
 		open = false;
-		onsave({ ...draft, systems: [...draft.systems] });
+		onsave({ ...draft, systems: [...draft.systems], versus: [...draft.versus] });
 	}
 </script>
+
+{#snippet picker(side: 'systems' | 'versus')}
+	{@const picked = draft[side]}
+	{@const matches = matchesFor(side)}
+	{#if picked.length}
+		<ul class="bp-picked" aria-label={side === 'versus' ? 'Opponents' : 'Systems under test'}>
+			{#each picked as p (p.id)}
+				{@const s = sysById.get(p.id)}
+				<li>
+					<button type="button" class="bp-chip" onclick={() => s && toggleSystem(s, false, side)} aria-label="Remove {withVariant(p.name, p.variant)}" title="Remove">
+						{#if s}<MakerLogo logo={s.logo} name={s.name} size={16} />{/if}
+						{withVariant(p.name, p.variant)}
+						{#if s}<span class="bp-count">{fmt(countFor(s, side))}</span>{/if}
+						<XIcon aria-hidden="true" />
+					</button>
+				</li>
+			{/each}
+		</ul>
+	{/if}
+	<Combobox.Root
+		collection={collectionFor(matches)}
+		bind:inputValue={queries[side]}
+		value={[]}
+		openOnClick
+		inputBehavior="autohighlight"
+		selectionBehavior="clear"
+		positioning={{ sameWidth: true }}
+		onValueChange={(d) => {
+			const s = d.value[0] && sysById.get(d.value[0]);
+			if (s) toggleSystem(s, true, side);
+		}}
+	>
+		<Combobox.Label class="visually-hidden">{side === 'versus' ? 'Find an opponent' : 'Find a system to test'}</Combobox.Label>
+		<Combobox.Control>
+			<Combobox.Input
+				class="bp-find"
+				placeholder={picked.length ? 'Add another system…' : side === 'versus' ? 'Find an opponent…' : 'Find a system to test…'}
+			/>
+		</Combobox.Control>
+		<Portal>
+			<Combobox.Positioner>
+				<Combobox.Content class="bp-options">
+					{#each matches as s (s.id)}
+						<Combobox.Item item={s}>
+							<MakerLogo logo={s.logo} name={s.name} size={18} />
+							<Combobox.ItemText class="bp-opt-name">{s.name}</Combobox.ItemText>
+							<WeightsBadge weights={s.weights === 'open' ? 'open' : 'closed'} variant={s.variant} />
+							<span class="bp-count">{battles(countFor(s, side))}</span>
+						</Combobox.Item>
+					{:else}
+						<Combobox.Empty>{options ? (queries[side] ? `Nothing matches “${queries[side]}”.` : 'Every system is picked.') : 'Loading…'}</Combobox.Empty>
+					{/each}
+				</Combobox.Content>
+			</Combobox.Positioner>
+		</Portal>
+	</Combobox.Root>
+{/snippet}
 
 <Dialog.Root {open} onOpenChange={(d) => (d.open ? openDialog() : (open = false))} lazyMount unmountOnExit>
 	<Dialog.Trigger class="prefs-bar" {disabled} aria-label="Battle preferences: change which battles you get">
@@ -142,6 +208,12 @@
 			<span class="item testing">
 				<span class="k">Testing</span>
 				<span class="v">{testing.map((s) => withVariant(s.name, s.variant)).join(', ')}</span>
+			</span>
+		{/if}
+		{#if against.length}
+			<span class="item testing">
+				<span class="k">Versus</span>
+				<span class="v">{against.map((s) => withVariant(s.name, s.variant)).join(', ')}</span>
 			</span>
 		{/if}
 		<span class="edit">Change</span>
@@ -216,55 +288,7 @@
 							<p class="bp-hint">Pick one category to test specific systems in it.</p>
 						{:else}
 							<p class="bp-hint">Each battle puts one of the systems you pick against any other in the pool. Pick none for no focus.</p>
-							{#if draft.systems.length}
-								<ul class="bp-picked" aria-label="Systems under test">
-									{#each draft.systems as p (p.id)}
-										{@const s = sysById.get(p.id)}
-										<li>
-											<button type="button" class="bp-chip" onclick={() => s && toggleSystem(s, false)} aria-label="Stop testing {withVariant(p.name, p.variant)}" title="Remove">
-												{#if s}<MakerLogo logo={s.logo} name={s.name} size={16} />{/if}
-												{withVariant(p.name, p.variant)}
-												{#if s}<span class="bp-count">{fmt(s.pairs)}</span>{/if}
-												<XIcon aria-hidden="true" />
-											</button>
-										</li>
-									{/each}
-								</ul>
-							{/if}
-							<Combobox.Root
-								{collection}
-								bind:inputValue={query}
-								value={[]}
-								openOnClick
-								inputBehavior="autohighlight"
-								selectionBehavior="clear"
-								positioning={{ sameWidth: true }}
-								onValueChange={(d) => {
-									const s = d.value[0] && sysById.get(d.value[0]);
-									if (s) toggleSystem(s, true);
-								}}
-							>
-								<Combobox.Label class="visually-hidden">Find a system to test</Combobox.Label>
-								<Combobox.Control>
-									<Combobox.Input class="bp-find" placeholder={draft.systems.length ? 'Add another system…' : 'Find a system to test…'} />
-								</Combobox.Control>
-								<Portal>
-									<Combobox.Positioner>
-										<Combobox.Content class="bp-options">
-											{#each matches as s (s.id)}
-												<Combobox.Item item={s}>
-													<MakerLogo logo={s.logo} name={s.name} size={18} />
-													<Combobox.ItemText class="bp-opt-name">{s.name}</Combobox.ItemText>
-													<WeightsBadge weights={s.weights === 'open' ? 'open' : 'closed'} variant={s.variant} />
-													<span class="bp-count">{battles(s.pairs)}</span>
-												</Combobox.Item>
-											{:else}
-												<Combobox.Empty>{options ? (query ? `Nothing matches “${query}”.` : 'Every system is picked.') : 'Loading…'}</Combobox.Empty>
-											{/each}
-										</Combobox.Content>
-									</Combobox.Positioner>
-								</Portal>
-							</Combobox.Root>
+							{@render picker('systems')}
 
 							<!-- The whole list, to browse instead of search: closed unless asked for. -->
 							<Collapsible.Root open={listOpen} onOpenChange={(d) => (listOpen = d.open)}>
@@ -290,6 +314,14 @@
 							</Collapsible.Root>
 						{/if}
 					</section>
+
+					{#if draft.tasks.length && draft.systems.length}
+						<section>
+							<h3>Versus</h3>
+							<p class="bp-hint">Pick who they face: each battle puts a system you test against one of these. Pick none to face anyone in the pool.</p>
+							{@render picker('versus')}
+						</section>
+					{/if}
 				</div>
 
 				<div class="bp-foot">

@@ -21,11 +21,13 @@ export interface BattlePrefs {
 	tasks: string[];
 	/** Systems to test, each against any other in the pool; only with one category chosen. Empty: no focus. */
 	systems: FocusSystem[];
+	/** Their opponents: with systems to test, the other side is one of these. Empty: anyone in the pool. */
+	versus: FocusSystem[];
 	/** With every category mixed: include stem separation too. Off unless the judge turns it on. */
 	stems: boolean;
 }
 
-export const DEFAULT_PREFS: BattlePrefs = { weights: 'all', tasks: [], systems: [], stems: false };
+export const DEFAULT_PREFS: BattlePrefs = { weights: 'all', tasks: [], systems: [], versus: [], stems: false };
 
 /** Benchmarks left out of the mixed battles unless the judge asks for them (or picks one of their categories). */
 export const OPT_IN_FAMILIES = ['F5'];
@@ -41,7 +43,7 @@ export interface Category {
 /** What POST /api/battles/options answers: the choices, and the battles each still holds for this judge. */
 export interface BattleOptions {
 	categories: { id: string; title: string; family: string; familyTitle: string; open: boolean; pairs: number }[];
-	systems: { id: string; name: string; variant: string | null; weights: string; logo: string | null; model: string | null; pairs: number }[];
+	systems: { id: string; name: string; variant: string | null; weights: string; logo: string | null; model: string | null; pairs: number; versus: number }[];
 	/** Battles the whole choice holds. */
 	pairs: number;
 }
@@ -58,14 +60,19 @@ export function loadPrefs(): BattlePrefs {
 		if (saved.weights === 'all' || saved.weights === 'open') prefs.weights = saved.weights;
 		if (saved.stems === true) prefs.stems = true;
 		if (Array.isArray(saved.tasks)) prefs.tasks = saved.tasks.filter((t): t is string => typeof t === 'string');
-		if (Array.isArray(saved.systems))
-			prefs.systems = saved.systems
-				.filter((s): s is FocusSystem => !!s && typeof s.id === 'string' && typeof s.name === 'string')
-				.map((s) => ({ id: s.id, name: s.name, variant: typeof s.variant === 'string' ? s.variant : null }));
+		prefs.systems = savedSystems(saved.systems);
+		prefs.versus = savedSystems(saved.versus);
 	} catch {
 		/* private window or bad JSON: defaults */
 	}
 	return prefs;
+}
+
+function savedSystems(list: unknown): FocusSystem[] {
+	if (!Array.isArray(list)) return [];
+	return list
+		.filter((s): s is FocusSystem => !!s && typeof s.id === 'string' && typeof s.name === 'string')
+		.map((s) => ({ id: s.id, name: s.name, variant: typeof s.variant === 'string' ? s.variant : null }));
 }
 
 export function savePrefs(prefs: BattlePrefs) {
@@ -85,6 +92,11 @@ export function liveTasks(prefs: BattlePrefs, categories: Category[]): string[] 
 /** The systems under test: only while their one category is live. */
 export const liveSystems = (prefs: BattlePrefs, categories: Category[]) => (liveTasks(prefs, categories).length ? prefs.systems : []);
 
+/** Their opponents: only while there are systems under test. */
+export const liveVersus = (prefs: BattlePrefs, categories: Category[]) => (liveSystems(prefs, categories).length ? prefs.versus : []);
+
+const ids = (list: FocusSystem[]) => list.map((s) => s.id).sort().join();
+
 export const isDefault = (prefs: BattlePrefs, categories: Category[] = []) =>
 	prefs.weights === DEFAULT_PREFS.weights && liveTasks(prefs, categories).length === 0 && !prefs.stems;
 
@@ -92,14 +104,8 @@ export const samePrefs = (a: BattlePrefs, b: BattlePrefs) =>
 	a.weights === b.weights &&
 	a.stems === b.stems &&
 	a.tasks.join() === b.tasks.join() &&
-	a.systems
-		.map((s) => s.id)
-		.sort()
-		.join() ===
-		b.systems
-			.map((s) => s.id)
-			.sort()
-			.join();
+	ids(a.systems) === ids(b.systems) &&
+	ids(a.versus) === ids(b.versus);
 
 /** The part of the POST /api/battles body that the preferences decide (also the body of /api/battles/options). */
 export function toRequest(prefs: BattlePrefs, categories: Category[] = []): Record<string, unknown> {
@@ -110,7 +116,13 @@ export function toRequest(prefs: BattlePrefs, categories: Category[] = []): Reco
 		if (kept.length && kept.length < categories.length) tasks = kept.map((c) => c.id);
 	}
 	const systems = liveSystems(prefs, categories).map((s) => s.id);
-	return { ...(prefs.weights === 'open' ? { weights: 'open' } : {}), ...(tasks.length ? { tasks } : {}), ...(systems.length ? { systems } : {}) };
+	const versus = liveVersus(prefs, categories).map((s) => s.id);
+	return {
+		...(prefs.weights === 'open' ? { weights: 'open' } : {}),
+		...(tasks.length ? { tasks } : {}),
+		...(systems.length ? { systems } : {}),
+		...(versus.length ? { versus } : {})
+	};
 }
 
 /**
@@ -119,6 +131,7 @@ export function toRequest(prefs: BattlePrefs, categories: Category[] = []): Reco
  *   task     one category (task id)
  *   model    test every variant of this model (vendor/name) in that category
  *   systems  or test these systems (ids, comma-separated)
+ *   versus   against these only (system ids or models, comma-separated)
  *   weights  open: only battles between open-weight systems
  *   stems    1: include stem separation when every category is mixed
  */
@@ -133,6 +146,7 @@ export function linkFor(prefs: BattlePrefs, models: Record<string, string | null
 		const all = m ? Object.entries(models).filter(([, x]) => x === m).map(([id]) => id) : [];
 		if (ms.size === 1 && m && all.every((id) => prefs.systems.some((s) => s.id === id))) q.set('model', m);
 		else q.set('systems', prefs.systems.map((s) => s.id).join(','));
+		if (prefs.versus.length) q.set('versus', prefs.versus.map((s) => s.id).join(','));
 	}
 	if (prefs.weights === 'open') q.set('weights', 'open');
 	if (!task && prefs.stems) q.set('stems', '1');
@@ -141,13 +155,15 @@ export function linkFor(prefs: BattlePrefs, models: Record<string, string | null
 }
 
 /** What a battle link asks for, or null when the address has none of its settings. */
-export function linkRequest(params: { get(k: string): string | null; has(k: string): boolean }): { task?: string; model?: string; systems: string[]; weights?: 'open'; stems?: boolean } | null {
-	const keys = ['task', 'model', 'systems', 'weights', 'stems'];
+export function linkRequest(params: { get(k: string): string | null; has(k: string): boolean }): { task?: string; model?: string; systems: string[]; versus: string[]; weights?: 'open'; stems?: boolean } | null {
+	const keys = ['task', 'model', 'systems', 'versus', 'weights', 'stems'];
+	const list = (k: string) => (params.get(k) ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 	if (!keys.some((k) => params.has(k))) return null;
 	return {
 		task: params.get('task') || undefined,
 		model: params.get('model') || undefined,
-		systems: (params.get('systems') ?? '').split(',').map((s) => s.trim()).filter(Boolean),
+		systems: list('systems'),
+		versus: list('versus'),
 		weights: params.get('weights') === 'open' ? 'open' : undefined,
 		stems: params.get('stems') === '1' || undefined
 	};

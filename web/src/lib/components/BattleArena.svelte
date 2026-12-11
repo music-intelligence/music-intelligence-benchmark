@@ -394,13 +394,18 @@
 			if (!want) return false;
 			await loadCategories();
 			const task = want.task && categories.some((c) => c.id === want.task) ? want.task : undefined;
-			const next_: BattlePrefs = { weights: want.weights ?? 'all', tasks: task ? [task] : [], systems: [], stems: !!want.stems };
+			const next_: BattlePrefs = { weights: want.weights ?? 'all', tasks: task ? [task] : [], systems: [], versus: [], stems: !!want.stems };
 			if (task && (want.model || want.systems.length)) {
 				try {
 					const o = await api<BattleOptions>('/battles/options', { method: 'POST', json: { tasks: [task], ...(want.weights ? { weights: want.weights } : {}) } });
 					next_.systems = o.systems
 						.filter((s) => (want.model && s.model === want.model) || want.systems.includes(s.id))
 						.map((s) => ({ id: s.id, name: s.name, variant: s.variant }));
+					// Opponents by system id or by model (every variant of it).
+					if (next_.systems.length)
+						next_.versus = o.systems
+							.filter((s) => want.versus.includes(s.id) || (!!s.model && want.versus.includes(s.model)))
+							.map((s) => ({ id: s.id, name: s.name, variant: s.variant }));
 				} catch {
 					/* counts unavailable: the category alone still applies */
 				}

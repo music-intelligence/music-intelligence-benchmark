@@ -5,7 +5,22 @@ import (
 	"sort"
 )
 
-// focusSet is the systems a listener chose to test, as a set (nil: no focus).
+// pairFilter is which pairs a listener's choice allows: with systems to test, one
+// of them on a side; with versus systems too, one of those on the other side. Nil
+// allows every pair. Versus alone (nothing to test) changes nothing.
+func pairFilter(systems, versus []string) func(a, b string) bool {
+	focus, vs := focusSet(systems), focusSet(versus)
+	switch {
+	case focus == nil:
+		return nil
+	case vs == nil:
+		return func(a, b string) bool { return focus[a] || focus[b] }
+	default:
+		return func(a, b string) bool { return (focus[a] && vs[b]) || (focus[b] && vs[a]) }
+	}
+}
+
+// focusSet is a list of system ids as a set (nil: none).
 func focusSet(ids []string) map[string]bool {
 	if len(ids) == 0 {
 		return nil
@@ -35,6 +50,8 @@ type optionSystem struct {
 	Logo    *string `json:"logo"`
 	Model   *string `json:"model"` // its catalog model (vendor/name), so a link can name the model
 	Pairs   int     `json:"pairs"` // pairs with this system on one side
+	// Versus: pairs with this system against one of the systems under test (0 without any).
+	Versus int `json:"versus"`
 }
 
 // battleOptions tells the battle preferences what there is to choose from and how
@@ -49,10 +66,12 @@ func (s *Server) battleOptions(w http.ResponseWriter, r *http.Request) {
 		Weights string   `json:"weights"`
 		Tasks   []string `json:"tasks"`
 		Systems []string `json:"systems"`
+		Versus  []string `json:"versus"`
 	}
 	_ = readJSON(r, &body)
 	openOnly := body.Weights == "open"
 	focus := focusSet(body.Systems)
+	match := pairFilter(body.Systems, body.Versus)
 	chosen := map[string]bool{}
 	for _, t := range body.Tasks {
 		chosen[t] = true
@@ -96,7 +115,7 @@ func (s *Server) battleOptions(w http.ResponseWriter, r *http.Request) {
 		s.internal(w, err)
 		return
 	}
-	sysPairs := map[string]int{}
+	sysPairs, sysVersus := map[string]int{}, map[string]int{}
 	total := 0
 	for _, e := range exps {
 		if !e.active {
@@ -113,8 +132,14 @@ func (s *Server) battleOptions(w http.ResponseWriter, r *http.Request) {
 			if chosen[e.task] {
 				sysPairs[o.a.system]++
 				sysPairs[o.b.system]++
+				if focus[o.a.system] {
+					sysVersus[o.b.system]++
+				}
+				if focus[o.b.system] {
+					sysVersus[o.a.system]++
+				}
 			}
-			if inScope && (focus == nil || focus[o.a.system] || focus[o.b.system]) {
+			if inScope && (match == nil || match(o.a.system, o.b.system)) {
 				total++
 			}
 		}
@@ -139,6 +164,7 @@ func (s *Server) battleOptions(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			o.Pairs = sysPairs[o.ID]
+			o.Versus = sysVersus[o.ID]
 			systems = append(systems, o)
 		}
 		rows.Close()

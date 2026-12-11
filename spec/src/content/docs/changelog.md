@@ -7,6 +7,12 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.108 · 12 December 2026
+
+**Battles**
+- New in battle preferences: **Versus**. Once you pick systems to test, you can also pick who they face. Each battle then puts a tested system against one of those, for example ACE Music v1 Flash against Suno and MiniMax Music 3 only. Each opponent shows how many battles it still holds against the systems you test.
+- Battle links take `versus` too, with system ids or models: `/battle?task=f1-lyrics-to-song&model=ace-studio/ace-music-v1-flash&versus=suno/v6`.
+
 ## v0.107 · 12 December 2026
 
 **Battles**
