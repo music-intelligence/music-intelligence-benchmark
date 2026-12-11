@@ -93,3 +93,40 @@ events:
 relations:
   - type: succeeds
     model: minimax/music-2.6
+# What people can download and run themselves (see the downloads field in model.json).
+downloads:
+  - id: official
+    format: safetensors
+    by: maker
+    url: https://huggingface.co/MiniMaxAI/MiniMax-Music3
+    runs_with: [ SGLang-Omni, SGLang, diffusers, ComfyUI ]
+    precisions:
+      - { id: Original, note: "precision not stated; the whole repository is 57.4 GB" }
+    memory: >-
+      Full precision fits under 24 GB of VRAM with diffusers, about 22 GB with CPU offloading, and
+      streaming the language model layer by layer fits 8 GB cards. Needs CUDA.
+    as_of: "2026-12-11"
+  - id: audio-cpp-gguf
+    format: gguf
+    by: community
+    publisher: audio-cpp
+    url: https://huggingface.co/audio-cpp/MiniMax-Music3-GGUF
+    runs_with: [ audio.cpp ]
+    precisions:
+      - { id: BF16, size_gb: 28.5 }
+      - { id: Q8_0, size_gb: 13.5 }
+      - { id: Q4_0 mix, size_gb: 8.4, note: "the publisher's default: language model and flow Q4_0, depth decoder Q8_0" }
+    memory: "Peak on an RTX 5090 for 30 seconds: 9.8 GiB default mix, 13.4 GiB Q8_0, 19.4 GiB BF16."
+    as_of: "2026-12-11"
+  - id: mlx-community
+    format: mlx
+    by: community
+    publisher: mlx-community
+    url: https://huggingface.co/mlx-community/MiniMax-Music3-4bit
+    runs_with: [ mlx-audio ]
+    precisions:
+      - { id: 4-bit, size_gb: 9.2, note: "embeddings, heads, condition encoder and vocoder stay full precision" }
+    note: mlx-community also publishes BF16, 8-bit and 6-bit versions.
+    as_of: "2026-12-11"
+more_downloads:
+  - { label: "Other conversions on Hugging Face (ComfyUI, more GGUF and MLX)", url: "https://huggingface.co/models?search=MiniMax-Music3" }

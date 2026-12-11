@@ -81,3 +81,44 @@ pricing:
   summary: Open weights for local use under the Community License for eligible users.
   source: https://stability.ai/license
   as_of: 2026-12-04
+# What people can download and run themselves (see the downloads field in model.json).
+downloads:
+  - id: official
+    format: safetensors
+    by: maker
+    url: https://huggingface.co/stabilityai/stable-audio-3-small-music
+    gated: true
+    runs_with: [ stable-audio-3 (official), stable-audio-tools ]
+    precisions:
+      - { id: FP32, size_gb: 2.27, note: "model file; the T5Gemma text encoder folder comes with it" }
+    memory: "Runs without a GPU. Peak 1.7 GB for 5 seconds and 2.4 GB for 120 seconds on an H200."
+    as_of: "2026-12-11"
+  - id: official-mlx
+    format: mlx
+    by: maker
+    url: https://github.com/Stability-AI/stable-audio-3/tree/main/optimized/mlx
+    runs_with: [ sa3_mlx (official, Apple silicon) ]
+    precisions:
+      - { id: FP16, note: "DiT and text encoder in FP16, decoder in FP32; fetched from stabilityai/stable-audio-3-optimized on first use" }
+    memory: "Peak RAM 1.6 GB on an 8 GB M1."
+    as_of: "2026-12-11"
+  - id: official-tensorrt
+    format: other
+    by: maker
+    url: https://huggingface.co/stabilityai/stable-audio-3-optimized
+    runs_with: [ TensorRT ]
+    precisions:
+      - { id: FP16, size_gb: 0.95, for: "H100 and H200 only (sm_90)", note: experimental LoRA-capable engine for the DiT }
+    as_of: "2026-12-11"
+  - id: audio-cpp-gguf
+    format: gguf
+    by: community
+    publisher: audio-cpp
+    url: https://huggingface.co/audio-cpp/audio.cpp-gguf/tree/main/Stable-Audio-3-Small-Music-GGUF
+    runs_with: [ audio.cpp ]
+    precisions:
+      - { id: F16, size_gb: 2.36 }
+      - { id: Q8_0, size_gb: 1.68 }
+    as_of: "2026-12-11"
+more_downloads:
+  - { label: Other conversions on Hugging Face, url: "https://huggingface.co/models?search=stable-audio-3" }

@@ -3,6 +3,7 @@ id: minimax/music3-mlx-4bit
 name: MiniMax Music 3 (MLX 4-bit)
 model: minimax/music3
 variant: MLX 4-bit
+download: { id: mlx-community, precision: 4-bit }
 provider: MiniMax
 weights: open
 url: https://huggingface.co/MiniMaxAI/MiniMax-Music3

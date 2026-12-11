@@ -2,6 +2,7 @@
 id: stability/stable-audio-3-medium
 name: Stable Audio 3 Medium
 model: stability/stable-audio-3-medium
+download: { id: official-mlx, precision: FP16 }
 provider: Stability AI
 weights: open
 url: https://github.com/Stability-AI/stable-audio-3

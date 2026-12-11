@@ -23,6 +23,27 @@ The layers are shown separately and never merged. A community count does not cha
 
 An entry's **weights** are open (anyone can download and run it) or closed. A model its maker has announced for an open release counts as open weights from the announcement, marked *planned* until it is out, so the open-weights filter shows what is coming as well as what is here.
 
+## Weights to download
+
+An open model's page has a **Weights** section: the sets of files people can download and run themselves. A set is one repository or folder. Sets are grouped by format:
+
+- **Original weights** (safetensors or a checkpoint) are the files as published, for the maker's own code, usually on an NVIDIA GPU.
+- **GGUF** files run in small C++ engines such as audio.cpp, on a CPU, an NVIDIA GPU or a Mac.
+- **MLX** builds are for Macs with Apple silicon.
+- **Other builds** are made for one engine or one kind of hardware, such as TensorRT.
+
+Each set lists its precisions (BF16, Q8_0, 4-bit, …). Each precision has its download size and who it is for, in the publisher's own words. A set also says what runs it, the memory its publisher measured, and its licence if that differs from the model's. A precision that an engine makes from a larger file as it loads, such as MLX quantising BF16 weights to 4-bit, is listed without a size. Sets that need an account and accepting terms say so.
+
+There can be dozens of conversions of a popular model, so the list is kept short. It holds:
+
+- every set the maker publishes;
+- every set an MIB variant runs;
+- at most two other community sets per format, chosen as the most used ones.
+
+A link at the end leads to the rest on Hugging Face.
+
+A precision that an MIB variant runs is marked **✓ MIB** and links to that variant's results. That is the only quality claim in the section. The *How to choose* guide is a general rule of thumb for formats and precisions (8-bit usually matches 16-bit closely; 4-bit is the most likely to lose detail), not a measurement of the model. Sizes and guidance are dated, because conversions change.
+
 ## The capability registry
 
 Features and specs come from one registry (`benchmark/capabilities.yaml`). Model pages, the catalog and the compare page all use it, so *"writes its own lyrics"* means the same thing everywhere. Each capability has:

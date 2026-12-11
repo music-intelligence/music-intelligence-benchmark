@@ -3,6 +3,7 @@ id: yue/yue2-bf16
 name: YuE2-3B (BF16)
 model: m-a-p/yue2
 variant: BF16
+download: { id: official, precision: BF16 }
 provider: M-A-P (Multimodal Art Projection)
 weights: open
 url: https://github.com/multimodal-art-projection/YuE

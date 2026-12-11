@@ -3,6 +3,7 @@ id: minimax/music3-bf16
 name: MiniMax Music 3 (BF16)
 model: minimax/music3
 variant: BF16
+download: { id: audio-cpp-gguf, precision: BF16 }
 provider: MiniMax
 weights: open
 url: https://huggingface.co/MiniMaxAI/MiniMax-Music3

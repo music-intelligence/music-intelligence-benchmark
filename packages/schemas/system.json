@@ -23,6 +23,13 @@
       "minLength": 1,
       "description": "Short label that tells this variant apart on the model page and leaderboards (BF16, Q8_0, LM 0.6B). Leave out for a model's only, default variant."
     },
+    "download": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "precision"],
+      "description": "Which of its model's downloads (models' downloads[].id) this system runs, and at which of its precisions; the model page marks that precision as tested by MIB",
+      "properties": { "id": { "type": "string" }, "precision": { "type": "string" } }
+    },
     "provider": {
       "type": "string",
       "minLength": 1

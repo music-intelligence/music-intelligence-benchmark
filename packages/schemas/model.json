@@ -402,6 +402,142 @@
           }
         }
       }
+    },
+    "downloads": {
+      "type": "array",
+      "maxItems": 8,
+      "description": "The weights people can download to run it themselves, one entry per published set (a repository or folder), so a reader can pick one. List every set its maker publishes, every set an MIB system runs, and at most the two most used community sets per format; point to the rest with more_downloads. Each set lists its precisions with their full download size. MIB marks the precisions its systems run as tested.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "format",
+          "by",
+          "url",
+          "precisions"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$",
+            "description": "Stable id within the model; systems name it in download.id"
+          },
+          "format": {
+            "enum": [
+              "safetensors",
+              "gguf",
+              "mlx",
+              "checkpoint",
+              "onnx",
+              "other"
+            ],
+            "description": "safetensors: the original weights for the maker's own code (usually PyTorch, NVIDIA); gguf: single files for C++ engines (audio.cpp, llama.cpp-style) on CPU, NVIDIA or Mac; mlx: for Apple silicon; checkpoint: PyTorch .pth/.ckpt; onnx: ONNX Runtime and similar"
+          },
+          "by": {
+            "enum": [
+              "maker",
+              "community"
+            ],
+            "description": "Published by the model's maker, or a conversion by someone else"
+          },
+          "publisher": {
+            "type": "string",
+            "description": "Who published it (community sets): a person or organisation name as on its page"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "The repository or folder to download from"
+          },
+          "runs_with": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Programs that load it, e.g. the official pipeline, vLLM, audio.cpp, mlx-audio, ComfyUI"
+          },
+          "precisions": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "As people write it: BF16, FP32, FP8, INT8, INT4, Q8_0, Q6_K, Q4_K_M, 8-bit, 4-bit"
+                },
+                "size_gb": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Everything you download to run it at this precision, in GB (decimal), as the files list it"
+                },
+                "on_load": {
+                  "type": "boolean",
+                  "description": "Made from another precision as it loads (MLX quantising BF16 files): nothing separate to download"
+                },
+                "for": {
+                  "type": "string",
+                  "description": "Who it is for, in the publisher's words: the hardware or memory it targets"
+                },
+                "note": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "memory": {
+            "type": "string",
+            "description": "The publisher's own memory guidance, briefly, with the hardware it was measured on"
+          },
+          "licence": {
+            "type": "string",
+            "description": "Only when it differs from the model's"
+          },
+          "gated": {
+            "type": "boolean",
+            "description": "Downloading needs an account and accepting terms"
+          },
+          "note": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "format": "uri",
+            "description": "Where sizes and guidance are stated, when not on the url"
+          },
+          "as_of": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "When sizes and guidance were checked"
+          }
+        }
+      }
+    },
+    "more_downloads": {
+      "type": "array",
+      "description": "Where to find the community sets not listed in downloads (a Hugging Face search or a quantisations page)",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "label",
+          "url"
+        ],
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      }
     }
   }
 }

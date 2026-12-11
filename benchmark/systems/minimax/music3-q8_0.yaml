@@ -3,6 +3,7 @@ id: minimax/music3-q8_0
 name: MiniMax Music 3 (Q8_0)
 model: minimax/music3
 variant: Q8_0
+download: { id: audio-cpp-gguf, precision: Q8_0 }
 provider: MiniMax
 weights: open
 url: https://huggingface.co/MiniMaxAI/MiniMax-Music3

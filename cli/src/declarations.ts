@@ -231,6 +231,34 @@ class Loader {
 		}
 		// A model without variants is fine: the catalog lists what MIB has not benchmarked (yet) too.
 
+		// Downloads: what people can run themselves. Every set its maker publishes and every
+		// set a system runs belong; community sets are capped (two per format, plus any MIB
+		// runs) so the list stays a guide, with more_downloads pointing to the rest.
+		for (const m of b.models.values()) {
+			const list: Data[] = m.downloads ?? [];
+			if (list.length && m.weights !== 'open') err(`${m._path}: downloads need open weights`);
+			const ids = new Set<string>();
+			for (const d of list) {
+				if (ids.has(d.id)) err(`${m._path}: two downloads share the id ${d.id}`);
+				ids.add(d.id);
+				if (d.by === 'community' && !d.publisher) err(`${m._path}: download ${d.id} is a community set: name its publisher`);
+				const ps = (d.precisions ?? []).map((p: Data) => p.id);
+				if (new Set(ps).size < ps.length) err(`${m._path}: download ${d.id} lists a precision twice`);
+			}
+			const runs = new Set((variants.get(m.id) ?? []).map((s) => s.download?.id).filter(Boolean));
+			const community = new Map<string, number>();
+			for (const d of list) if (d.by === 'community' && !runs.has(d.id)) community.set(d.format, (community.get(d.format) ?? 0) + 1);
+			for (const [format, n] of community)
+				if (n > 2) err(`${m._path}: ${n} community ${format} downloads that MIB does not run; keep the two most used and link the rest in more_downloads`);
+		}
+		for (const s of b.systems.values()) {
+			if (!s.download) continue;
+			const d = (b.models.get(s.model)?.downloads ?? []).find((x: Data) => x.id === s.download.id);
+			if (!d) err(`${s._path}: download ${s.download.id} is not among ${s.model}'s downloads`);
+			else if (!d.precisions.some((p: Data) => p.id === s.download.precision))
+				err(`${s._path}: download ${s.download.id} has no precision ${s.download.precision} (it lists ${d.precisions.map((p: Data) => p.id).join(', ')})`);
+		}
+
 		// The capability registry, and what models and tasks say about it.
 		const reg = b.capabilities;
 		const features = new Map<string, Data>();

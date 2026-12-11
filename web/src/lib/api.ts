@@ -261,6 +261,23 @@ export interface EarnedAchievement extends Achievement {
 export type CatalogKind = 'model' | 'app' | 'plugin' | 'library';
 export type CatalogStatus = 'available' | 'preview' | 'announced' | 'research' | 'discontinued';
 
+/** A set of open weights people can download (a model's downloads): one repository or folder, with its precisions. */
+export interface ModelDownload {
+	id: string;
+	format: 'safetensors' | 'gguf' | 'mlx' | 'checkpoint' | 'onnx' | 'other';
+	by: 'maker' | 'community';
+	publisher?: string;
+	url: string;
+	runs_with?: string[];
+	precisions: { id: string; size_gb?: number; on_load?: boolean; for?: string; note?: string }[];
+	memory?: string;
+	licence?: string;
+	gated?: boolean;
+	note?: string;
+	source?: string;
+	as_of?: string;
+}
+
 /** One entry of the catalog (GET /catalog): a model, app, plugin or library. */
 export interface CatalogEntry {
 	id: string;
@@ -284,6 +301,9 @@ export interface CatalogEntry {
 		access?: Access[];
 		rights?: Rights;
 		pricing?: Pricing;
+		/** Open weights to download: maker's sets, the ones MIB runs, and the most used community conversions. */
+		downloads?: ModelDownload[];
+		more_downloads?: { label: string; url: string }[];
 		/** When its declaration was first and last committed (ISO 8601), set by mib sync from git. */
 		added?: string;
 		updated?: string;

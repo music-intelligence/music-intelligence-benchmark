@@ -7,6 +7,16 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.100 · 11 December 2026
+
+**Catalog**
+- Open models have a new **Weights** section: what you can download and run yourself, grouped into original weights, GGUF and MLX. Each set shows its precisions, download sizes, who it is for, the memory it needs and what runs it.
+- The precisions MIB runs are marked and link to their results. *How to choose* explains formats and precisions in plain words.
+- Weights are listed for ACE Music v1 Flash, YuE2, YuE2-RS-FTW-4.6B, MiniMax Music 3, HeartMuLa, LeVo 2 (medium and large) and Stable Audio 3 (medium, small music and small sound effects).
+
+**Specification**
+- [Catalog profiles](/spec/catalog#weights-to-download): what the Weights section lists, why it stays short, and what its marks mean.
+
 ## v0.99 · 11 December 2026
 
 **Catalog**

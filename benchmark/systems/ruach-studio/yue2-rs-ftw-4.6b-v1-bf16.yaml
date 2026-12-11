@@ -3,6 +3,7 @@ id: ruach-studio/yue2-rs-ftw-4.6b-v1-bf16
 name: YuE2-RS-FTW-4.6B v1 (BF16)
 model: ruach-studio/yue2-rs-ftw-4.6b
 variant: BF16
+download: { id: gguf, precision: BF16 }
 provider: Ruach Studio
 weights: open
 url: https://huggingface.co/goldhub/YuE2-RS-FTW-4.6B

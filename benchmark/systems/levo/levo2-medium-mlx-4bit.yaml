@@ -3,6 +3,7 @@ id: levo/levo2-medium-mlx-4bit
 name: LeVo 2 Medium (MLX 4-bit)
 model: tencent/levo-2-medium
 variant: MLX 4-bit
+download: { id: mlx-community, precision: 4-bit }
 provider: Tencent
 weights: open
 url: https://huggingface.co/mlx-community/SongGeneration-v2-medium-4bit

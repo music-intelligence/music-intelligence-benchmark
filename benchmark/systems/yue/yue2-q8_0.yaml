@@ -3,6 +3,7 @@ id: yue/yue2-q8_0
 name: YuE2-3B (Q8_0)
 model: m-a-p/yue2
 variant: Q8_0
+download: { id: audio-cpp-gguf, precision: Q8_0 }
 provider: M-A-P (Multimodal Art Projection)
 weights: open
 url: https://github.com/multimodal-art-projection/YuE

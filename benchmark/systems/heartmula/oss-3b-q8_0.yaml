@@ -3,6 +3,7 @@ id: heartmula/oss-3b-q8_0
 name: HeartMuLa-oss-3B (Q8_0)
 model: heartmula/heartmula-oss-3b
 variant: Q8_0
+download: { id: themindstudio-gguf, precision: Q8_0 }
 provider: MuLa Labs
 weights: open
 url: https://huggingface.co/themindstudio/HeartMuLa-GGUF

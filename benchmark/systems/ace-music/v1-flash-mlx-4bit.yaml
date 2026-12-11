@@ -3,6 +3,7 @@ id: ace-music/v1-flash-mlx-4bit
 name: ACE Music v1 Flash (MLX, 4-bit)
 model: ace-studio/ace-music-v1-flash
 variant: MLX 4-bit
+download: { id: official, precision: MLX 4-bit }
 provider: ACE Music
 weights: open
 url: https://github.com/ACE-Music/ACE-Music-V1-Flash
@@ -52,9 +53,13 @@ generate:
     checks:
       - { path: /api/identity, at: service, equals: acemusic }
       - { path: /api/info, at: readiness, equals: ready }
-      - { path: /api/info, at: lm_backend, equals: mlx }
       - { path: /api/info, at: audio_backend, equals: mlx }
       - { path: /api/info, at: flash_precision, equals: 4-bit }
+      # /api/info drops lm_backend while a staged service has the language model
+      # unloaded; the configuration it was started with always says it.
+      - { path: /api/service/config, at: backend, equals: mlx }
+      - { path: /api/service/config, at: bits, equals: "4" }
+      - { path: /api/service/config, at: loop-depth, equals: "2" }
   by_task:
     f1-lyrics-to-song:
       submit:
