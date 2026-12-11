@@ -117,6 +117,9 @@ func (s *Server) battleOptions(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sysPairs, sysVersus := map[string]int{}, map[string]int{}
+	// Pairs between each two systems of the chosen category, so the dialog can count
+	// any group of them exactly (a pair between two members counted once).
+	byPair := map[[2]string]int{}
 	total := 0
 	for _, e := range exps {
 		if !e.active {
@@ -131,6 +134,11 @@ func (s *Server) battleOptions(w http.ResponseWriter, r *http.Request) {
 		inScope := len(chosen) == 0 || chosen[e.task]
 		for _, o := range p.opts {
 			if chosen[e.task] {
+				k := [2]string{o.a.system, o.b.system}
+				if k[1] < k[0] {
+					k[0], k[1] = k[1], k[0]
+				}
+				byPair[k]++
 				sysPairs[o.a.system]++
 				sysPairs[o.b.system]++
 				if focus[o.a.system] {
@@ -176,7 +184,16 @@ func (s *Server) battleOptions(w http.ResponseWriter, r *http.Request) {
 			return deref(systems[i].Variant) < deref(systems[j].Variant)
 		})
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"categories": cats, "systems": systems, "pairs": total})
+	type pairCount struct {
+		A     string `json:"a"`
+		B     string `json:"b"`
+		Pairs int    `json:"pairs"`
+	}
+	pairs := []pairCount{}
+	for k, n := range byPair {
+		pairs = append(pairs, pairCount{k[0], k[1], n})
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"categories": cats, "systems": systems, "pairs": total, "byPair": pairs})
 }
 
 func deref(p *string) string {

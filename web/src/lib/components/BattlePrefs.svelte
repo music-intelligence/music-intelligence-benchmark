@@ -11,6 +11,7 @@
 	import { Combobox, createListCollection } from '@ark-ui/svelte/combobox';
 	import { Collapsible } from '@ark-ui/svelte/collapsible';
 	import { SegmentGroup } from '@ark-ui/svelte/segment-group';
+	import { Tooltip } from '@ark-ui/svelte/tooltip';
 	import MakerLogo from '#lib/components/MakerLogo.svelte';
 	import WeightsBadge from '#lib/components/WeightsBadge.svelte';
 	import { api } from '#lib/api.ts';
@@ -24,6 +25,7 @@
 		liveSystems,
 		liveTasks,
 		liveVersus,
+		chipsOf,
 		samePrefs,
 		type BattleOptions,
 		type BattlePrefs,
@@ -117,8 +119,16 @@
 	/** The two lists: systems to test, and (once there are some) the opponents they face. */
 	type Side = 'systems' | 'versus';
 	function toggleSystem(s: BattleOptions['systems'][number], on: boolean, side: Side = 'systems') {
-		const rest = draft[side].filter((x) => x.id !== s.id);
-		const list = on ? [...rest, { id: s.id, name: s.name, variant: s.variant }] : rest;
+		// One system out of a group: the rest of it is shown one by one from now on.
+		const g = draft[side].find((x) => x.id === s.id)?.group;
+		const rest = draft[side].filter((x) => x.id !== s.id).map((x) => (g && x.group === g ? { ...x, group: null } : x));
+		dropList(side, on ? [...rest, { id: s.id, name: s.name, variant: s.variant }] : rest);
+	}
+	/** A whole chip out: a group's every system, or the one system. */
+	function removeChip(ids: string[], side: Side) {
+		dropList(side, draft[side].filter((x) => !ids.includes(x.id)));
+	}
+	function dropList(side: Side, list: BattlePrefs['systems']) {
 		// Nothing left to test: no opponents either.
 		draft = side === 'systems' && !list.length ? { ...draft, systems: [], versus: [] } : { ...draft, [side]: list };
 	}
@@ -173,11 +183,25 @@
 	function pickEntry(id: string, side: Side) {
 		const g = id.startsWith('group:') ? groups.find((x) => `group:${x.id}` === id) : undefined;
 		const add = g ? g.members : [sysById.get(id)].filter((s): s is Sys => !!s);
-		const have = new Set(draft[side].map((x) => x.id));
-		draft = { ...draft, [side]: [...draft[side], ...add.filter((s) => !have.has(s.id)).map((s) => ({ id: s.id, name: s.name, variant: s.variant }))] };
+		const label = g ? `${g.name} · ${g.tag}` : null;
+		const ids = new Set(add.map((s) => s.id));
+		// Members already picked join the group too (a family takes over its variants' group).
+		const kept = draft[side].filter((x) => !ids.has(x.id));
+		const old = draft[side].filter((x) => ids.has(x.id));
+		const added = add.map((s) => ({ id: s.id, name: s.name, variant: s.variant, group: label ?? old.find((x) => x.id === s.id)?.group ?? null }));
+		draft = { ...draft, [side]: [...kept, ...added] };
 	}
 	/** What a system holds in that list: battles with it on a side, or against the systems under test. */
 	const countFor = (s: Sys, side: Side) => (side === 'versus' ? s.versus : s.pairs);
+	/** The same for a group, each battle once (one between two members is still one battle). */
+	function groupCount(g: Group | { members: { id: string }[] }, side: Side) {
+		const inGroup = new Set(g.members.map((s) => s.id));
+		const tested = new Set(draft.systems.map((s) => s.id));
+		let n = 0;
+		for (const p of options?.byPair ?? [])
+			if (side === 'versus' ? (inGroup.has(p.a) && tested.has(p.b)) || (inGroup.has(p.b) && tested.has(p.a)) : inGroup.has(p.a) || inGroup.has(p.b)) n += p.pairs;
+		return n;
+	}
 	const sysById = $derived(new Map((options?.systems ?? []).map((s) => [s.id, s])));
 	let listOpen = $state(false);
 
@@ -192,15 +216,29 @@
 	{@const matches = matchesFor(side)}
 	{#if picked.length}
 		<ul class="bp-picked" aria-label={side === 'versus' ? 'Opponents' : 'Systems under test'}>
-			{#each picked as p (p.id)}
-				{@const s = sysById.get(p.id)}
+			{#each chipsOf(picked) as c (c.group ?? c.members[0].id)}
+				{@const first = sysById.get(c.members[0].id)}
+				{@const n = c.group ? groupCount(c, side) : first ? countFor(first, side) : null}
 				<li>
-					<button type="button" class="bp-chip" onclick={() => s && toggleSystem(s, false, side)} aria-label="Remove {withVariant(p.name, p.variant)}" title="Remove">
-						{#if s}<MakerLogo logo={s.logo} name={s.name} size={16} />{/if}
-						{withVariant(p.name, p.variant)}
-						{#if s}<span class="bp-count">{fmt(countFor(s, side))}</span>{/if}
-						<XIcon aria-hidden="true" />
-					</button>
+					<Tooltip.Root openDelay={250} closeDelay={80} positioning={{ placement: 'top' }} disabled={!c.group}>
+						<Tooltip.Trigger>
+							{#snippet asChild(props)}
+								<button {...props()} type="button" class="bp-chip" onclick={() => removeChip(c.members.map((m) => m.id), side)} aria-label="Remove {c.label}">
+									{#if first}<MakerLogo logo={first.logo} name={first.name} size={16} />{/if}
+									{c.label}
+									{#if n != null}<span class="bp-count">{fmt(n)}</span>{/if}
+									<XIcon aria-hidden="true" />
+								</button>
+							{/snippet}
+						</Tooltip.Trigger>
+						<Portal>
+							<Tooltip.Positioner>
+								<Tooltip.Content>
+									{#each c.members as m (m.id)}<div>{withVariant(m.name, m.variant)}</div>{/each}
+								</Tooltip.Content>
+							</Tooltip.Positioner>
+						</Portal>
+					</Tooltip.Root>
 				</li>
 			{/each}
 		</ul>
@@ -231,7 +269,7 @@
 								<MakerLogo logo={e.g.members[0].logo} name={e.g.name} size={18} />
 								<Combobox.ItemText class="bp-opt-name">{e.g.name}</Combobox.ItemText>
 								<span class="badge bp-group">{e.g.tag}</span>
-								<span class="bp-count" title={e.g.members.map((s) => withVariant(s.name, s.variant)).join(', ')}>{e.g.members.length} systems</span>
+								<span class="bp-count" title={e.g.members.map((s) => withVariant(s.name, s.variant)).join(', ')}>{battles(groupCount(e.g, side))} · {e.g.members.length} systems</span>
 							{:else}
 								{@const s = e.s}
 								<MakerLogo logo={s.logo} name={s.name} size={18} />
@@ -257,13 +295,13 @@
 		{#if testing.length}
 			<span class="item testing">
 				<span class="k">Testing</span>
-				<span class="v">{testing.map((s) => withVariant(s.name, s.variant)).join(', ')}</span>
+				<span class="v" title={testing.map((s) => withVariant(s.name, s.variant)).join(', ')}>{chipsOf(testing).map((c) => c.label).join(', ')}</span>
 			</span>
 		{/if}
 		{#if against.length}
 			<span class="item testing">
 				<span class="k">Versus</span>
-				<span class="v">{against.map((s) => withVariant(s.name, s.variant)).join(', ')}</span>
+				<span class="v" title={against.map((s) => withVariant(s.name, s.variant)).join(', ')}>{chipsOf(against).map((c) => c.label).join(', ')}</span>
 			</span>
 		{/if}
 		<span class="edit">Change</span>
@@ -404,7 +442,8 @@
 		display: flex;
 		align-items: center;
 		gap: 6px 18px;
-		flex-wrap: wrap;
+		/* One line: the systems shorten (full list on hover), Change stays on the right. */
+		flex-wrap: nowrap;
 		width: 100%;
 		padding: 8px 10px 8px 14px;
 		margin: 0 0 40px;
@@ -442,6 +481,11 @@
 		display: inline-flex;
 		gap: 6px;
 		min-width: 0;
+		flex: none;
+		white-space: nowrap;
+	}
+	.item.testing {
+		flex: 0 1 auto;
 	}
 	.k {
 		color: var(--muted);
@@ -456,6 +500,7 @@
 		white-space: nowrap;
 	}
 	.edit {
+		flex: none;
 		margin-left: auto;
 		padding: 3px 12px;
 		border: 1px solid var(--line);
@@ -466,6 +511,7 @@
 		:global(.prefs-bar) {
 			border-radius: 14px;
 			gap: 4px 12px;
+			flex-wrap: wrap;
 			margin-bottom: 28px;
 		}
 		.k {

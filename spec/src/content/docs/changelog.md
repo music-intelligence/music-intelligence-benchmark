@@ -7,6 +7,13 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.110 · 12 December 2026
+
+**Battles**
+- A family or all-variants entry in the battle preference searches now shows how many battles it holds, not only how many systems it has. A battle between two of its members counts once.
+- A picked family or set of variants stays one entry, in the dialog and in the bar above the battle, such as "ACE Music v1 Flash · all variants". Hover it for its systems. Removing it removes all of them; to drop one system, untick it in the full list.
+- The bar above the battle stays on one line: long lists of systems are shortened, and hovering shows them in full.
+
 ## v0.109 · 12 December 2026
 
 **Battles**

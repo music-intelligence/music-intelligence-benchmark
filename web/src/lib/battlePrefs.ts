@@ -12,6 +12,19 @@ export interface FocusSystem {
 	id: string;
 	name: string;
 	variant?: string | null;
+	/** Picked as part of a group ("Suno v6 · whole family"): shown as that group while all of it is kept. */
+	group?: string | null;
+}
+
+/** A list as it is shown: each group once, the other systems one by one. */
+export function chipsOf(list: FocusSystem[]): { label: string; group: string | null; members: FocusSystem[] }[] {
+	const out: { label: string; group: string | null; members: FocusSystem[] }[] = [];
+	for (const s of list) {
+		const g = s.group ? out.find((c) => c.group === s.group) : undefined;
+		if (g) g.members.push(s);
+		else out.push({ label: s.group ?? (s.variant ? `${s.name} (${s.variant})` : s.name), group: s.group ?? null, members: [s] });
+	}
+	return out;
 }
 
 export interface BattlePrefs {
@@ -46,6 +59,8 @@ export interface BattleOptions {
 	systems: { id: string; name: string; variant: string | null; weights: string; logo: string | null; model: string | null; series: string | null; pairs: number; versus: number }[];
 	/** Battles the whole choice holds. */
 	pairs: number;
+	/** With one category chosen: battles between each two of its systems (ids in either order). */
+	byPair?: { a: string; b: string; pairs: number }[];
 }
 
 export const WEIGHTS_LABEL: Record<BattlePrefs['weights'], string> = { all: 'All systems', open: 'Open weights only' };
@@ -72,7 +87,7 @@ function savedSystems(list: unknown): FocusSystem[] {
 	if (!Array.isArray(list)) return [];
 	return list
 		.filter((s): s is FocusSystem => !!s && typeof s.id === 'string' && typeof s.name === 'string')
-		.map((s) => ({ id: s.id, name: s.name, variant: typeof s.variant === 'string' ? s.variant : null }));
+		.map((s) => ({ id: s.id, name: s.name, variant: typeof s.variant === 'string' ? s.variant : null, group: typeof s.group === 'string' ? s.group : null }));
 }
 
 export function savePrefs(prefs: BattlePrefs) {
