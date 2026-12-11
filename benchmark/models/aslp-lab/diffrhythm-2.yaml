@@ -54,3 +54,8 @@ licence: Apache-2.0
 relations:
   - type: succeeds
     model: aslp-lab/diffrhythm
+# What its weights' licence allows (see benchmark/licences.yaml).
+terms:
+  licence: apache-2.0
+  source: https://huggingface.co/ASLP-lab/DiffRhythm2
+  as_of: "2026-12-11"

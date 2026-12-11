@@ -141,3 +141,13 @@ downloads:
     as_of: "2026-12-11"
 more_downloads:
   - { label: All quantised versions on Hugging Face, url: "https://huggingface.co/models?other=base_model:quantized:m-a-p/YuE2-3B" }
+# What its weights' licence allows (see benchmark/licences.yaml).
+terms:
+  licence: cc-by-nc-4.0
+  source: https://github.com/multimodal-art-projection/YuE/blob/main/MODEL_LICENSE
+  note: >-
+    M-A-P adds a permission for individual creators to CC BY-NC 4.0 in MODEL_LICENSE on GitHub (16 September 2026). The LICENSE file on Hugging Face has only the CC BY-NC 4.0 text.
+  exceptions:
+    outputs-commercial: { answer: conditions, note: "Individual creators, musicians and content makers may publish, sell and license what they make with it, free, if they use it responsibly. Companies need a commercial licence from M-A-P." }
+    business: { answer: ask, note: "The extra permission does not cover companies: they need a commercial licence from M-A-P." }
+  as_of: "2026-12-11"

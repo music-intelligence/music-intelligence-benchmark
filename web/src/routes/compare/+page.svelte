@@ -12,6 +12,7 @@
 	import { page } from '$app/state';
 	import MakerLogo from '#lib/components/MakerLogo.svelte';
 	import WeightsBadge from '#lib/components/WeightsBadge.svelte';
+	import Tip from '#lib/components/ui/Tip.svelte';
 	import Switch from '#lib/components/ui/Switch.svelte';
 	import { Combobox, createListCollection } from '@ark-ui/svelte/combobox';
 	import { Portal } from '@ark-ui/svelte/portal';
@@ -19,6 +20,9 @@
 		ACCESS_LABEL,
 		STATUS_LABEL,
 		SUPPORT_LABEL,
+		TERM_LABEL,
+		type TermAnswer,
+		type ModelTerms,
 		durationText,
 		featureState,
 		mibEvidence,
@@ -35,6 +39,28 @@
 	const entry = (id: string) => data.catalog.find((e: CatalogEntry) => e.id === id);
 	const metaOf = (i: number) => picked[i].model.meta as Record<string, any>;
 	const n = $derived(picked.length);
+
+	// What each licence allows, use by use. Closed models have no weights licence, but
+	// their terms still say whether outputs may be used commercially (rights).
+	const RIGHTS_ANSWER: Record<string, TermAnswer> = { yes: 'yes', 'paid-plans': 'conditions', no: 'no', unknown: 'unclear' };
+	const termRows = $derived.by(() => {
+		const terms = picked.map((_, i) => metaOf(i).terms as ModelTerms | undefined);
+		const first = terms.find(Boolean);
+		if (!first && !picked.some((_, i) => metaOf(i).rights?.commercial)) return [];
+		const uses = first?.uses ?? [{ id: 'outputs-commercial', label: 'Use what it makes commercially', definition: '' }];
+		return uses.map((u) => ({
+			id: u.id,
+			label: u.label,
+			definition: u.definition,
+			cells: picked.map((_, i) => {
+				const t = terms[i]?.uses.find((x) => x.id === u.id);
+				if (t) return { answer: t.answer, note: t.note ?? '' };
+				const r = metaOf(i).rights;
+				if (u.id === 'outputs-commercial' && r?.commercial) return { answer: RIGHTS_ANSWER[r.commercial] ?? 'unclear', note: r.note ?? (r.commercial === 'paid-plans' ? 'On paid plans.' : '') };
+				return null;
+			})
+		}));
+	});
 
 	function go(next: string[]) {
 		// Ids are [a-z0-9./-], so the address stays readable: ?m=suno/v6,m-a-p/yue2.
@@ -293,6 +319,23 @@
 						{#each picked as p, i (p.model.id)}<td class="small">{metaOf(i).licence ?? '–'}</td>{/each}
 					</tr>
 				</tbody>
+
+				{#if termRows.length}
+					<tbody>
+						<tr class="band"><th colspan={n + 1} scope="colgroup">What the licence allows <span class="muted">a summary of each licence, not legal advice</span></th></tr>
+						{#each termRows as r (r.id)}
+							<tr>
+								<th scope="row">{#if r.definition}<Tip text={r.definition}>{r.label}</Tip>{:else}{r.label}{/if}</th>
+								{#each r.cells as c, i (ids[i])}
+									<td>
+										{#if c}<Tip text={c.note}><span class="term a-{c.answer}"><span aria-hidden="true">{TERM_LABEL[c.answer].mark}</span> {TERM_LABEL[c.answer].text}</span></Tip>
+										{:else}<span class="muted">–</span>{/if}
+									</td>
+								{/each}
+							</tr>
+						{/each}
+					</tbody>
+				{/if}
 
 				<tbody>
 					<tr class="band"><th colspan={n + 1} scope="colgroup">Ratings <span class="muted">best variant · 95% interval</span></th></tr>
@@ -648,5 +691,17 @@
 			display: flex;
 			margin-top: 8px;
 		}
+	}
+	.term {
+		white-space: nowrap;
+		color: var(--muted);
+	}
+	.term.a-yes,
+	.term.a-conditions {
+		color: var(--ok);
+	}
+	.term.a-no,
+	.term.a-ask {
+		color: var(--bad);
 	}
 </style>

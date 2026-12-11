@@ -101,3 +101,8 @@ downloads:
     as_of: "2026-12-11"
 more_downloads:
   - { label: Other conversions on Hugging Face, url: "https://huggingface.co/models?search=SongGeneration" }
+# What its weights' licence allows (see benchmark/licences.yaml).
+terms:
+  licence: levo
+  source: https://github.com/levo-demo/LeVo/blob/main/LICENSE
+  as_of: "2026-12-11"

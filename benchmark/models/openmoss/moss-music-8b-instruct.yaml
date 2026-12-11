@@ -42,3 +42,8 @@ specs:
   architecture:
     value: MOSS-Audio encoder paired with Qwen3-8B.
     source: https://github.com/OpenMOSS/MOSS-Music
+# What its weights' licence allows (see benchmark/licences.yaml).
+terms:
+  licence: apache-2.0
+  source: https://huggingface.co/OpenMOSS-Team/MOSS-Music-8B-Instruct
+  as_of: "2026-12-11"

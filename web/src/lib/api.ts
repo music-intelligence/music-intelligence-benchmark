@@ -261,6 +261,17 @@ export interface EarnedAchievement extends Achievement {
 export type CatalogKind = 'model' | 'app' | 'plugin' | 'library';
 export type CatalogStatus = 'available' | 'preview' | 'announced' | 'research' | 'discontinued';
 
+/** How a licence answers one use: allowed, with conditions, ask the maker, not allowed, or unclear. */
+export type TermAnswer = 'yes' | 'conditions' | 'ask' | 'no' | 'unclear';
+/** A model's licence terms, resolved at sync from benchmark/licences.yaml and its own exceptions. */
+export interface ModelTerms {
+	licence: { id: string; name: string; kind: 'permissive' | 'non-commercial' | 'custom'; url: string; summary: string; conditions: string[] };
+	uses: { id: string; group: 'outputs' | 'model'; label: string; definition: string; answer: TermAnswer; note?: string; ref?: string; source?: string; exception?: boolean }[];
+	note?: string;
+	source?: string;
+	as_of?: string | null;
+}
+
 /** A set of open weights people can download (a model's downloads): one repository or folder, with its precisions. */
 export interface ModelDownload {
 	id: string;
@@ -303,6 +314,8 @@ export interface CatalogEntry {
 		pricing?: Pricing;
 		/** Open weights to download: maker's sets, the ones MIB runs, and the most used community conversions. */
 		downloads?: ModelDownload[];
+		/** What its weights' licence allows, use by use. */
+		terms?: ModelTerms;
 		more_downloads?: { label: string; url: string }[];
 		/** When its declaration was first and last committed (ISO 8601), set by mib sync from git. */
 		added?: string;
@@ -1060,6 +1073,20 @@ export const ACCESS_LABEL: Record<Access, string> = {
 	weights: 'Open weights',
 	source: 'Source code'
 };
+/** Plain words for a licence answer, with a mark so the answer never rests on colour alone. */
+export const TERM_LABEL: Record<TermAnswer, { mark: string; text: string }> = {
+	yes: { mark: '✓', text: 'Allowed' },
+	conditions: { mark: '✓', text: 'With conditions' },
+	ask: { mark: '!', text: 'Needs a separate licence' },
+	no: { mark: '✕', text: 'Not allowed' },
+	unclear: { mark: '?', text: 'Unclear' }
+};
+export const LICENCE_KIND: Record<ModelTerms['licence']['kind'], string> = {
+	permissive: 'Permissive',
+	'non-commercial': 'Non-commercial',
+	custom: 'Maker’s own licence'
+};
+
 export const STATUS_LABEL: Record<CatalogStatus, string> = {
 	available: 'Available',
 	preview: 'Preview',

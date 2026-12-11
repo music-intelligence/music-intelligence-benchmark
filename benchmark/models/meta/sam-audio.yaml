@@ -42,3 +42,8 @@ specs:
   architecture:
     value: Flow-matching transformer using a Perception Encoder Audiovisual.
     source: https://ai.meta.com/blog/sam-audio
+# What its weights' licence allows (see benchmark/licences.yaml).
+terms:
+  licence: sam-license
+  source: https://github.com/facebookresearch/sam-audio/blob/main/LICENSE
+  as_of: "2026-12-11"

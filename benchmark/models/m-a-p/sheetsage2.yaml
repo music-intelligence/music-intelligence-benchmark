@@ -30,3 +30,8 @@ relations:
   - type: based-on
     model: m-a-p/mert-v2-fullsong
     note: Uses adapters on the MERT v2 FullSong encoder.
+# What its weights' licence allows (see benchmark/licences.yaml).
+terms:
+  licence: cc-by-nc-4.0
+  source: https://huggingface.co/m-a-p/SheetSage2
+  as_of: "2026-12-11"

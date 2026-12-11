@@ -122,3 +122,10 @@ downloads:
     as_of: "2026-12-11"
 more_downloads:
   - { label: Other conversions on Hugging Face, url: "https://huggingface.co/models?search=stable-audio-3" }
+# What its weights' licence allows (see benchmark/licences.yaml).
+terms:
+  licence: stability-community
+  source: https://huggingface.co/stabilityai/stable-audio-3-small-music
+  note: >-
+    The model’s own licence file is behind a sign-in; this follows the Community License its card names. Its T5Gemma text encoder also comes under Google’s Gemma Terms of Use.
+  as_of: "2026-12-11"

@@ -62,6 +62,7 @@ export async function sync() {
 			const { id, vendor, name, weights, ...meta } = strip(m);
 			const d = dates.get(rel(m._path));
 			if (d) Object.assign(meta, { added: d.added, updated: d.updated });
+			if (meta.terms) meta.terms = resolveTerms(meta.terms, b.licences);
 			await tx`INSERT INTO models (id, vendor_id, name, weights, meta)
 				VALUES (${id}, ${vendor}, ${name}, ${weights}, ${tx.json(meta)})
 				ON CONFLICT (id) DO UPDATE SET vendor_id=EXCLUDED.vendor_id, name=EXCLUDED.name,
@@ -177,4 +178,25 @@ export function release(poolId: string) {
 	mkdirSync(dirname(path), { recursive: true }); // a new pool has no releases folder yet
 	writeFileSync(path, lines.join('\n') + '\n');
 	console.log(`released ${poolId}@${version} with ${pool.items.size} briefs → ${rel(path)}`);
+}
+
+/**
+ * A model's licence terms, resolved for the web: the licence's own answers to each use,
+ * in the registry's order, with the model's exceptions in their place (marked, so pages
+ * can say which answers come from the maker rather than the licence).
+ */
+function resolveTerms(t: Data, reg: Data | null): Record<string, unknown> {
+	const l = (reg?.licences ?? []).find((x: Data) => x.id === t.licence);
+	if (!l) return t;
+	const uses = (reg!.uses ?? []).map((u: Data) => {
+		const own = t.exceptions?.[u.id];
+		return { id: u.id, group: u.group, label: u.label, definition: u.definition.trim(), ...(own ? { ...own, exception: true } : l.terms[u.id]) };
+	});
+	return {
+		licence: { id: l.id, name: l.name, kind: l.kind, url: l.url, summary: l.summary.trim(), conditions: l.conditions ?? [] },
+		uses,
+		...(t.note ? { note: t.note.trim() } : {}),
+		...(t.source ? { source: t.source } : {}),
+		as_of: t.as_of ?? l.as_of ?? null
+	};
 }

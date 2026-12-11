@@ -41,3 +41,12 @@ specs:
     value: TPU or GPU for the original reference implementation.
     source: https://magenta.withgoogle.com/magenta-realtime-2
 status: preview
+# What its weights' licence allows (see benchmark/licences.yaml).
+terms:
+  licence: cc-by-4.0
+  source: https://huggingface.co/google/magenta-realtime
+  note: >-
+    Code Apache-2.0, weights CC BY 4.0. Google’s terms of use add that you must not make content that infringes others’ rights.
+  exceptions:
+    outputs-commercial: { answer: yes, note: "Google claims no rights in what you make; you answer for how you use it.", source: https://huggingface.co/google/magenta-realtime }
+  as_of: "2026-12-11"

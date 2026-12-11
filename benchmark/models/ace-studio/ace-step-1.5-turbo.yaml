@@ -8,7 +8,7 @@ capabilities:
   - F6
 released: "2026-02-03" # open weights and code (ACE-Step 1.5); paper arXiv 2602.00744 on 2026-01-31
 url: https://github.com/ACE-Music/ACE-Step-1.5
-licence: Apache-2.0
+licence: MIT (code and weights)
 description: The distilled 2B diffusion transformer checkpoint in the original ACE-Step 1.5 release.
   It renders in eight steps and can use a separate 0.6B, 1.7B or 4B planner to draft lyrics, tags
   and song metadata.
@@ -82,3 +82,10 @@ specs:
 events:
   - { date: "2026-01-31", title: ACE-Step 1.5 paper, url: https://arxiv.org/abs/2602.00744 }
 series: ACE-Step 1.5
+# What its weights' licence allows (see benchmark/licences.yaml).
+terms:
+  licence: mit
+  source: https://huggingface.co/ACE-Music/Ace-Step1.5
+  exceptions:
+    outputs-commercial: { answer: yes, note: "The maker says the music it makes can be used commercially.", source: https://huggingface.co/ACE-Music/acestep-v15-xl-turbo }
+  as_of: "2026-12-11"

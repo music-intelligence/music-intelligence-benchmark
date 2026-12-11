@@ -38,3 +38,8 @@ links:
   - label: Technical paper
     url: https://arxiv.org/abs/2602.07803
     type: paper
+# What its weights' licence allows (see benchmark/licences.yaml).
+terms:
+  licence: apache-2.0
+  source: https://huggingface.co/Soul-AILab/SoulX-Singer
+  as_of: "2026-12-11"

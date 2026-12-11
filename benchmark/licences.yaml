@@ -1,0 +1,269 @@
+# What licences allow: one definition per licence, read from its text.
+#
+# A model points to its weights' licence with `terms: { licence: <id> }` and
+# records only its own exceptions (a maker's extra permission, say). Model pages
+# show the answers in plain words; the compare page lines them up.
+#
+# Answers:
+#   yes         allowed
+#   conditions  allowed if you meet the conditions in the note
+#   ask         needs a separate licence or the maker's written permission
+#   no          not allowed
+#   unclear     the licence does not say, or can be read either way
+#
+# Every answer is a summary of the licence's text, never legal advice. Notes
+# paraphrase; `ref` names the section so anyone can check it. Answer `unclear`
+# rather than guess. Re-read a licence when its maker changes it, and update
+# `as_of`.
+
+uses:
+  - id: outputs-commercial
+    group: outputs
+    label: Use what it makes commercially
+    definition: Release, sell or license the music or audio you made with it, or use it in paid work.
+  - id: outputs-training
+    group: outputs
+    label: Train other AI models on what it makes
+    definition: Use its outputs as training data for a different model.
+  - id: run
+    group: model
+    label: Run it yourself
+    definition: Download it and run it on your own hardware, for personal use, research or testing.
+  - id: business
+    group: model
+    label: Use it in a business
+    definition: Use it inside a company or in a commercial product whose main purpose is something else.
+  - id: service
+    group: model
+    label: Offer it to others as a service or API
+    definition: Let other people generate with it through your website, app or API.
+  - id: modify
+    group: model
+    label: Fine-tune or modify it
+    definition: Train it further, merge, quantise or change it.
+  - id: share-modified
+    group: model
+    label: Share a modified version
+    definition: Publish your fine-tuned, converted or quantised version for others.
+  - id: redistribute
+    group: model
+    label: Share the original weights
+    definition: Re-upload or bundle the original files.
+
+licences:
+  # ── Permissive ──
+  - id: apache-2.0
+    name: Apache License 2.0
+    kind: permissive
+    url: https://www.apache.org/licenses/LICENSE-2.0
+    summary: Permissive. Use, change and share it for any purpose, commercial included, keeping the notices.
+    conditions:
+      - When you share it or a changed version, include the licence, keep its notices and mark what you changed (section 4).
+      - It grants no trademark rights (section 6).
+    terms:
+      outputs-commercial: { answer: yes, note: "The licence places no limits on outputs." }
+      outputs-training: { answer: yes, note: "The licence places no limits on outputs." }
+      run: { answer: yes, ref: "2" }
+      business: { answer: yes, ref: "2" }
+      service: { answer: yes, note: "No field-of-use limits." }
+      modify: { answer: yes, ref: "2" }
+      share-modified: { answer: conditions, note: "Include the licence, keep the notices and mark your changes.", ref: "4" }
+      redistribute: { answer: conditions, note: "Include the licence and keep the notices.", ref: "4" }
+
+  - id: mit
+    name: MIT License
+    kind: permissive
+    url: https://opensource.org/license/mit
+    summary: Permissive. Use, change and share it for any purpose, commercial included, keeping the copyright notice.
+    conditions:
+      - Keep the copyright and permission notice in copies.
+    terms:
+      outputs-commercial: { answer: yes, note: "The licence places no limits on outputs." }
+      outputs-training: { answer: yes, note: "The licence places no limits on outputs." }
+      run: { answer: yes }
+      business: { answer: yes }
+      service: { answer: yes }
+      modify: { answer: yes }
+      share-modified: { answer: conditions, note: "Keep the copyright and permission notice." }
+      redistribute: { answer: conditions, note: "Keep the copyright and permission notice." }
+
+  - id: cc-by-4.0
+    name: Creative Commons Attribution 4.0
+    kind: permissive
+    url: https://creativecommons.org/licenses/by/4.0/legalcode
+    summary: Permissive. Use, change and share it for any purpose, commercial included, with credit.
+    conditions:
+      - Credit the creator, link the licence and say if you changed it (section 3a).
+    terms:
+      outputs-commercial: { answer: yes, note: "The licence places no limits on outputs." }
+      outputs-training: { answer: yes, note: "The licence places no limits on outputs." }
+      run: { answer: yes, ref: 2a }
+      business: { answer: yes, ref: 2a }
+      service: { answer: yes, ref: 2a }
+      modify: { answer: yes, ref: 2a }
+      share-modified: { answer: conditions, note: "Credit the creator and say what you changed.", ref: 3a }
+      redistribute: { answer: conditions, note: "Credit the creator and link the licence.", ref: 3a }
+
+  # ── Non-commercial ──
+  - id: cc-by-nc-4.0
+    name: Creative Commons Attribution-NonCommercial 4.0
+    kind: non-commercial
+    url: https://creativecommons.org/licenses/by-nc/4.0/legalcode
+    summary: Non-commercial. Use, change and share it for non-commercial purposes only, with credit.
+    conditions:
+      - Non-commercial use only (sections 1i and 2a).
+      - Credit the creator, link the licence and say if you changed it (section 3a).
+    terms:
+      outputs-commercial: { answer: unclear, note: "The licence does not say whether what the model makes is covered; ask the maker before using it commercially." }
+      outputs-training: { answer: unclear, note: "The licence does not address outputs." }
+      run: { answer: conditions, note: "Non-commercial purposes only.", ref: 2a }
+      business: { answer: no, note: "Commercial use is outside the licence; the maker may offer a separate one.", ref: 2a }
+      service: { answer: conditions, note: "Only as a non-commercial service; a paid or commercial one is outside the licence.", ref: 2a }
+      modify: { answer: conditions, note: "Non-commercial purposes only.", ref: 2a }
+      share-modified: { answer: conditions, note: "Non-commercial only, with credit and your changes marked.", ref: 3a }
+      redistribute: { answer: conditions, note: "Non-commercial only, with credit and a link to the licence.", ref: 3a }
+
+  - id: cc-by-nc-sa-4.0
+    name: Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+    kind: non-commercial
+    url: https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode
+    summary: Non-commercial and share-alike. Use and change it for non-commercial purposes only; changed versions must use the same licence.
+    conditions:
+      - Non-commercial use only (sections 1k and 2a).
+      - Credit the creator, link the licence and say if you changed it (section 3a).
+      - Share changed versions under the same licence (section 3b).
+    terms:
+      outputs-commercial: { answer: unclear, note: "The licence does not say whether what the model makes is covered; ask the maker before using it commercially." }
+      outputs-training: { answer: unclear, note: "The licence does not address outputs." }
+      run: { answer: conditions, note: "Non-commercial purposes only.", ref: 2a }
+      business: { answer: no, note: "Commercial use is outside the licence; the maker may offer a separate one.", ref: 2a }
+      service: { answer: conditions, note: "Only as a non-commercial service; a paid or commercial one is outside the licence.", ref: 2a }
+      modify: { answer: conditions, note: "Non-commercial purposes only.", ref: 2a }
+      share-modified: { answer: conditions, note: "Non-commercial, with credit, under the same licence (share-alike).", ref: 3b }
+      redistribute: { answer: conditions, note: "Non-commercial only, with credit and a link to the licence.", ref: 3a }
+
+  # ── Makers' own licences ──
+  - id: ace-music-v1-flash-community
+    name: ACE Music v1 Flash Community License Agreement
+    kind: custom
+    url: https://huggingface.co/ACE-Music/ACE-Music-V1-Flash/blob/main/LICENSE
+    summary: >-
+      Free to use, change and share, commercial use included, under conditions. Above USD 500,000
+      yearly revenue you must notify the maker and later get a separate licence. Running it as a
+      music-generation service or API needs a separate licence whatever your revenue.
+    conditions:
+      - Show "ACE Music" linked to acemusic.ai on any product or service that uses it (section 3).
+      - Group yearly revenue above USD 500,000 means written notice within 30 days, then a separate licence after 90 days (section 4.2).
+      - Its acceptable use policy applies, for example no imitating a real singer's voice without consent (Exhibit A).
+      - California law (section 9).
+    terms:
+      outputs-commercial: { answer: conditions, note: "Allowed; the maker claims no rights in outputs, and you must clear any third-party rights.", ref: "4.1, 6.2" }
+      outputs-training: { answer: no, note: "Not for training other AI models, except to detect AI-generated audio or check provenance.", ref: "5.3" }
+      run: { answer: yes, ref: "2" }
+      business: { answer: conditions, note: "Allowed, with attribution; above USD 500,000 yearly revenue, notify the maker and get a separate licence. Generating music inside a product with another main purpose (a game, a video editor) is fine.", ref: "4.2, 4.3a" }
+      service: { answer: ask, note: "A service or API whose main purpose is making music needs a separate licence, whatever your revenue. Exceptions: a free, non-monetised research or demo service, or a production service where you deliver only finished songs.", ref: "4.3" }
+      modify: { answer: yes, note: "Fine-tuned and converted versions stay under this licence.", ref: "2, 1.5" }
+      share-modified: { answer: conditions, note: "Under this licence, with its notice file, marked changes, and a statement that it is based on ACE Music v1 Flash.", ref: "3" }
+      redistribute: { answer: conditions, note: "With the agreement and its notice file.", ref: "3" }
+
+  - id: stability-community
+    name: Stability AI Community License Agreement
+    kind: custom
+    url: https://stability.ai/community-license-agreement
+    summary: >-
+      Free for research and non-commercial use, and for commercial use by individuals and businesses
+      under USD 1 million yearly revenue, after registering. Above that, an Enterprise licence is
+      needed.
+    conditions:
+      - Register with Stability AI before commercial use (section III).
+      - Group yearly revenue above USD 1 million ends the licence unless you get an Enterprise licence (section III).
+      - Show "Powered by Stability AI" where a product or service using it is offered to others, and keep its notice (section IV.a).
+      - Its acceptable use policy applies (section IV.b).
+    terms:
+      outputs-commercial: { answer: conditions, note: "You own what you make, as far as the law allows; use must follow the acceptable use policy.", ref: "IV.c.iii, IV.b" }
+      outputs-training: { answer: conditions, note: "Not to create or improve a foundational generative model; fine-tunes and LoRAs are not foundational models.", ref: IV.b }
+      run: { answer: yes, note: "Research and non-commercial use is free.", ref: II }
+      business: { answer: conditions, note: "Register first; free under USD 1 million yearly revenue, an Enterprise licence above.", ref: III }
+      service: { answer: conditions, note: "A hosted service or API counts as commercial use: register, under USD 1 million revenue, with \"Powered by Stability AI\".", ref: "III, IV.a" }
+      modify: { answer: yes, note: "Fine-tunes and LoRAs are allowed.", ref: "II, III, V" }
+      share-modified: { answer: conditions, note: "With a copy of the agreement, its notice, your changes stated and \"Powered by Stability AI\".", ref: IV.a }
+      redistribute: { answer: conditions, note: "With a copy of the agreement, its notice and \"Powered by Stability AI\".", ref: IV.a }
+
+  - id: minimax-music3-community
+    name: MiniMax-Music3 Community License
+    kind: custom
+    url: https://huggingface.co/MiniMaxAI/MiniMax-Music3/blob/main/LICENSE
+    summary: >-
+      Free to use, change and share, commercial use included. Commercial products must show
+      "MiniMax-Music3", and companies above USD 20 million yearly revenue need written permission.
+    conditions:
+      - Show "MiniMax-Music3" prominently in the interface of a commercial product (condition 3.1).
+      - Group yearly revenue above USD 20 million needs prior written permission (condition 3.2).
+      - Keep the copyright and permission notice in copies (condition 1).
+      - Its acceptable use policy applies, including no military use (condition 2, Exhibit A).
+    terms:
+      outputs-commercial: { answer: unclear, note: "The licence does not mention commercial use of outputs; it allows commercial use of the model, under its acceptable use policy." }
+      outputs-training: { answer: unclear, note: "The licence does not address it." }
+      run: { answer: yes }
+      business: { answer: conditions, note: "Show \"MiniMax-Music3\" in the product; above USD 20 million yearly revenue, written permission first.", ref: "3.1, 3.2" }
+      service: { answer: conditions, note: "Allowed with reasonable safeguards against misuse; you answer for your users. Commercial conditions also apply.", ref: "4, 3" }
+      modify: { answer: yes }
+      share-modified: { answer: conditions, note: "With the notice and the same conditions; no share-alike.", ref: "1–4" }
+      redistribute: { answer: conditions, note: "With the copyright and permission notice.", ref: "1" }
+
+  - id: levo
+    name: License Terms of SongGeneration (Tencent)
+    kind: non-commercial
+    url: https://github.com/levo-demo/LeVo/blob/main/LICENSE
+    summary: Research only. Use, change and share it for academic, research and education purposes; no commercial or production use.
+    conditions:
+      - Academic, research and education purposes only; no commercial or production use under any circumstances.
+      - Keep the copyright and permission notice in copies.
+    terms:
+      outputs-commercial: { answer: no, note: "The licence rules out any commercial or production purpose; outputs are not named separately." }
+      outputs-training: { answer: unclear, note: "The licence does not address it." }
+      run: { answer: conditions, note: "For academic, research and education purposes." }
+      business: { answer: no }
+      service: { answer: no, note: "Not named, but a service is a production use, which the licence rules out." }
+      modify: { answer: conditions, note: "Research and education only." }
+      share-modified: { answer: conditions, note: "Research and education only, with the notice." }
+      redistribute: { answer: conditions, note: "Research and education only, with the notice." }
+
+  - id: mulacover-terms
+    name: MuLaCover Model Weight and Output Terms
+    kind: non-commercial
+    url: https://github.com/HeartMuLa/MuLaCover/blob/main/MODEL_LICENSE
+    summary: Non-commercial. The weights are CC BY-NC 4.0, and what it makes is non-commercial too unless MuLa Labs licenses it in writing.
+    conditions:
+      - Non-commercial use only, for the weights and for anything it makes (sections 2 and 3).
+      - Credit "MuLaCover by MuLa Labs" with a link to the repository (section 2).
+      - Commercial use needs a separate written licence (section 4).
+    terms:
+      outputs-commercial: { answer: ask, note: "Outputs are non-commercial unless MuLa Labs licenses them in writing; that includes use in a paid product or service.", ref: "3, 4" }
+      outputs-training: { answer: unclear, note: "The terms do not address it." }
+      run: { answer: conditions, note: "Non-commercial purposes only.", ref: "2" }
+      business: { answer: ask, ref: "4" }
+      service: { answer: conditions, note: "Only as a free, non-commercial service.", ref: "3" }
+      modify: { answer: conditions, note: "Non-commercial only; changed versions stay under these terms.", ref: "1, 2" }
+      share-modified: { answer: conditions, note: "Non-commercial only, with credit.", ref: "2" }
+      redistribute: { answer: conditions, note: "Non-commercial only, with credit.", ref: "2" }
+
+  - id: sam-license
+    name: SAM License (Meta)
+    kind: custom
+    url: https://github.com/facebookresearch/sam-audio/blob/main/LICENSE
+    summary: Free to use, change and share, commercial use included, passing the licence on. No military, weapons or espionage use.
+    conditions:
+      - Give a copy of the licence to anyone you share it with (section 1.b.i).
+      - Acknowledge it in published research (section 1.b.ii).
+      - No military, warfare, nuclear, espionage or weapons use (section 1.b.v); no reverse engineering (section 1.b.iv).
+      - California law (section 7).
+    terms:
+      outputs-commercial: { answer: unclear, note: "The licence does not address outputs; its grant is not limited to non-commercial use." }
+      outputs-training: { answer: unclear, note: "The licence does not address it." }
+      run: { answer: yes, ref: 1.a }
+      business: { answer: conditions, note: "Allowed within the use restrictions.", ref: "1.a, 1.b" }
+      service: { answer: unclear, note: "Not named; offering it to others likely counts as making it available, which needs the licence passed on.", ref: 1.b.i }
+      modify: { answer: yes, ref: 1.a }
+      share-modified: { answer: conditions, note: "Only under this licence, with a copy of it.", ref: 1.b.i }
+      redistribute: { answer: conditions, note: "With a copy of the licence.", ref: 1.b.i }

@@ -4,6 +4,7 @@
 	import { formatLine } from '#lib/audioFormat.ts';
 	import FamilyChip from '#lib/components/FamilyChip.svelte';
 	import ModelDownloads from '#lib/components/ModelDownloads.svelte';
+	import LicenceTerms from '#lib/components/LicenceTerms.svelte';
 	// A model's profile: what it is and how to get it (facts), what it can do
 	// (capabilities, with where each claim comes from), what it is (specs, and
 	// what MIB measured in the audio it received), how it did (ratings and
@@ -218,6 +219,7 @@
 			['benchmarks', 'Benchmarks', true],
 			['variants', many ? 'Variants' : 'How MIB runs it', m.variants.length > 0],
 			['weights', 'Weights', (meta.downloads ?? []).length > 0],
+			['licence', 'Licence', !!meta.terms],
 			['community', 'Community', true],
 			['history', 'History', history.length > 0],
 			['related', 'Related', prof.relations.length + data.siblings.length + alternatives.length > 0],
@@ -306,7 +308,7 @@
 			<dt>Ways to use it</dt>
 			<dd class="chips">{#each access as a (a)}<span class="pill">{ACCESS_LABEL[a] ?? a}</span>{/each}</dd>
 		{/if}
-		{#if meta.licence}<dt>Licence</dt><dd>{meta.licence}</dd>{/if}
+		{#if meta.licence}<dt>Licence</dt><dd>{meta.licence}{#if meta.terms}<span class="muted"> · </span><a href="#licence">what it allows</a>{/if}</dd>{/if}
 		{#if meta.rights}
 			<dt>Commercial use</dt>
 			<dd>
@@ -570,6 +572,14 @@
 		<section id="weights">
 			<h2>Weights</h2>
 			<ModelDownloads downloads={meta.downloads} more={meta.more_downloads ?? []} variants={m.variants} licence={meta.licence} />
+		</section>
+	{/if}
+
+	<!-- ── Licence ── -->
+	{#if meta.terms}
+		<section id="licence">
+			<h2>Licence</h2>
+			<LicenceTerms terms={meta.terms} />
 		</section>
 	{/if}
 

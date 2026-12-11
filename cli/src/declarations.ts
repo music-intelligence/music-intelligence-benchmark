@@ -43,6 +43,8 @@ export interface Benchmark {
 	taxonomies: Map<string, Data>;
 	/** The capability registry (benchmark/capabilities.yaml): features and specs. */
 	capabilities: Data | null;
+	/** The licence registry (benchmark/licences.yaml): what each licence allows. */
+	licences: Data | null;
 	pools: Map<string, Pool>;
 	errors: string[];
 	warnings: string[];
@@ -81,6 +83,7 @@ class Loader {
 			experiments: new Map(),
 			taxonomies: new Map(),
 			capabilities: null,
+			licences: null,
 			pools: new Map(),
 			errors: [],
 			warnings: []
@@ -142,6 +145,8 @@ class Loader {
 		this.collect('taxonomy', 'taxonomy', b.taxonomies);
 		const caps = join(this.root, 'benchmark', 'capabilities.yaml');
 		if (existsSync(caps)) b.capabilities = this.load(caps, 'capabilities');
+		const lics = join(this.root, 'benchmark', 'licences.yaml');
+		if (existsSync(lics)) b.licences = this.load(lics, 'licences');
 		this.loadPools();
 		this.crossCheck();
 		return b;
@@ -257,6 +262,24 @@ class Loader {
 			if (!d) err(`${s._path}: download ${s.download.id} is not among ${s.model}'s downloads`);
 			else if (!d.precisions.some((p: Data) => p.id === s.download.precision))
 				err(`${s._path}: download ${s.download.id} has no precision ${s.download.precision} (it lists ${d.precisions.map((p: Data) => p.id).join(', ')})`);
+		}
+
+		// The licence registry: every licence answers every use, and models point at
+		// licences it has, with exceptions only for uses it knows.
+		const lr = b.licences;
+		const uses = new Set<string>((lr?.uses ?? []).map((u: Data) => u.id));
+		const licences = new Map<string, Data>();
+		for (const l of lr?.licences ?? []) {
+			if (licences.has(l.id)) err(`${lr!._path}: duplicate licence ${l.id}`);
+			licences.set(l.id, l);
+			for (const u of uses) if (!l.terms?.[u]) err(`${lr!._path}: licence ${l.id} does not answer ${u}`);
+			for (const u of Object.keys(l.terms ?? {})) if (!uses.has(u)) err(`${lr!._path}: licence ${l.id}: unknown use ${u}`);
+		}
+		for (const m of b.models.values()) {
+			if (!m.terms) continue;
+			if (m.weights === 'closed') err(`${m._path}: terms describe a weights licence, but its weights are closed`);
+			if (!licences.has(m.terms.licence)) err(`${m._path}: unknown licence ${m.terms.licence} in terms (add it to benchmark/licences.yaml)`);
+			for (const u of Object.keys(m.terms.exceptions ?? {})) if (!uses.has(u)) err(`${m._path}: unknown use ${u} in terms.exceptions`);
 		}
 
 		// The capability registry, and what models and tasks say about it.

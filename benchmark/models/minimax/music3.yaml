@@ -130,3 +130,8 @@ downloads:
     as_of: "2026-12-11"
 more_downloads:
   - { label: "Other conversions on Hugging Face (ComfyUI, more GGUF and MLX)", url: "https://huggingface.co/models?search=MiniMax-Music3" }
+# What its weights' licence allows (see benchmark/licences.yaml).
+terms:
+  licence: minimax-music3-community
+  source: https://huggingface.co/MiniMaxAI/MiniMax-Music3/blob/main/LICENSE
+  as_of: "2026-12-11"

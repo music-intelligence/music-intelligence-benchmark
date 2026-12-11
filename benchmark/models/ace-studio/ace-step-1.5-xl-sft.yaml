@@ -12,7 +12,7 @@ url: https://huggingface.co/ACE-Step/acestep-v15-xl-sft
 description: A 4B diffusion transformer checkpoint in the ACE-Step 1.5 XL line. The supervised
   fine-tuned checkpoint with classifier-free guidance. It works with ACE-Step’s 0.6B, 1.7B or 4B
   language-model planners.
-licence: Apache-2.0
+licence: MIT (code and weights)
 access:
   - weights
   - source
@@ -76,3 +76,10 @@ specs:
   architecture:
     value: 4B diffusion transformer decoder, 50 sampling steps in the release configuration.
     source: https://github.com/ACE-Music/ACE-Step-1.5/releases/tag/v0.1.6
+# What its weights' licence allows (see benchmark/licences.yaml).
+terms:
+  licence: mit
+  source: https://huggingface.co/ACE-Music/acestep-v15-xl-sft
+  exceptions:
+    outputs-commercial: { answer: yes, note: "The maker says the music it makes can be used commercially.", source: https://huggingface.co/ACE-Music/acestep-v15-xl-turbo }
+  as_of: "2026-12-11"

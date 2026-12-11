@@ -42,12 +42,20 @@
 	}
 	const nameOf = (id: string) => data.entries.find((e) => e.id === id)?.name ?? id;
 	const WEIGHTS = { open: 'Open weights', closed: 'Closed' } as const;
+	/** Licence filters: what you may do, as its licence or terms say (allowed, or with conditions). */
+	const allows = (e: CatalogEntry, use: string) => {
+		const t = e.meta.terms?.uses.find((u) => u.id === use);
+		if (t) return t.answer === 'yes' || t.answer === 'conditions';
+		return use === 'outputs-commercial' && (e.meta.rights?.commercial === 'yes' || e.meta.rights?.commercial === 'paid-plans');
+	};
+	const USES = { 'outputs-commercial': 'Outputs for commercial use', business: 'Self-host in a business' } as const;
 
 	const q = $derived(page.url.searchParams);
 	const type = $derived(families.find((f) => f.slug === q.get('type')) ?? null);
 	const kind = $derived(q.get('kind') as CatalogKind | null);
 	const status = $derived(q.get('status') as CatalogStatus | null);
 	const weights = $derived(q.get('weights') as 'open' | 'closed' | null);
+	const use = $derived(q.get('use') as keyof typeof USES | null);
 	/** A model family (Suno v6, YuE2…), chosen from an entry's family tag. */
 	const series = $derived(q.get('series'));
 
@@ -64,13 +72,15 @@
 	const passes = (e: CatalogEntry, skip?: string) =>
 		(skip === 'kind' || !kind || e.kind === kind) &&
 		(skip === 'status' || !status || e.status === status) &&
-		(skip === 'weights' || !weights || e.weights === weights);
+		(skip === 'weights' || !weights || e.weights === weights) &&
+		(skip === 'use' || !use || allows(e, use));
 	const shown = $derived(inType.filter((e) => passes(e)));
 	/** How many each chip would show, given the other filters. */
 	const count = (key: 'kind' | 'status' | 'weights', value: string) =>
 		inType.filter((e) => passes(e, key) && e[key] === value).length;
 	const perType = (code: string) => data.entries.filter((e) => e.capabilities.includes(code)).length;
-	const filtered = $derived(!!(kind || status || weights || series));
+	const useCount = (k: string) => inType.filter((e) => passes(e, 'use') && allows(e, k)).length;
+	const filtered = $derived(!!(kind || status || weights || use || series));
 
 	const AREAS: Area[] = ['create', 'manipulate', 'understand', 'interact'];
 	const makers = $derived(new Set(data.entries.map((e) => e.vendor)).size);
@@ -227,12 +237,18 @@
 				<ToggleGroup.Item class="chip" value={k} disabled={!n && weights !== k}>{label} <span class="mono">{n}</span></ToggleGroup.Item>
 			{/each}
 		</ToggleGroup.Root>
+		<ToggleGroup.Root class="group" aria-label="Licence" deselectable value={use ? [use] : []} onValueChange={(d) => set('use', d.value[0] ?? null)}>
+			{#each Object.entries(USES) as [k, label] (k)}
+				{@const n = useCount(k)}
+				<ToggleGroup.Item class="chip" value={k} disabled={!n && use !== k} title="Allowed by its licence or terms, possibly with conditions">{label} <span class="mono">{n}</span></ToggleGroup.Item>
+			{/each}
+		</ToggleGroup.Root>
 		{#if filtered}
 			<button
 				class="link"
 				onclick={() => {
 					const u = new URL(page.url.href);
-					for (const k of ['kind', 'status', 'weights', 'series']) u.searchParams.delete(k);
+					for (const k of ['kind', 'status', 'weights', 'use', 'series']) u.searchParams.delete(k);
 					goto(u, { replace: true, reset: false });
 				}}>Clear filters</button
 			>

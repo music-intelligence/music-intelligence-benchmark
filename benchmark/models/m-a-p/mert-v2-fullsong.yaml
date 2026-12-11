@@ -35,3 +35,8 @@ specs:
   parameters:
     value: 632M
     source: https://huggingface.co/m-a-p/MERT-v2-FullSong
+# What its weights' licence allows (see benchmark/licences.yaml).
+terms:
+  licence: cc-by-nc-4.0
+  source: https://huggingface.co/m-a-p/MERT-v2-FullSong
+  as_of: "2026-12-11"

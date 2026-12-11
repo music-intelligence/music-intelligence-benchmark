@@ -49,3 +49,8 @@ links:
   - label: Demos
     url: https://soul-ailab.github.io/soulx-singer/
     type: demo
+# What its weights' licence allows (see benchmark/licences.yaml).
+terms:
+  licence: apache-2.0
+  source: https://huggingface.co/Soul-AILab/SoulX-Singer
+  as_of: "2026-12-11"

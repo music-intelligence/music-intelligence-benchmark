@@ -44,6 +44,30 @@ A link at the end leads to the rest on Hugging Face.
 
 A precision that an MIB variant runs is marked **✓ MIB** and links to that variant's results. That is the only quality claim in the section. The *How to choose* guide is a general rule of thumb for formats and precisions (8-bit usually matches 16-bit closely; 4-bit is the most likely to lose detail), not a measurement of the model. Sizes and guidance are dated, because conversions change.
 
+## Licences
+
+What you may do with a model depends on its licence. Licence names alone (CC BY-NC 4.0, a maker's community licence) don't tell most people what they can do. So an open model's page has a **Licence** section that answers a fixed list of questions.
+
+**What it makes**
+- Use it commercially.
+- Train other AI models on it.
+
+**The model itself**
+- Run it yourself.
+- Use it in a business.
+- Offer it to others as a service or API.
+- Fine-tune or modify it.
+- Share a modified version.
+- Share the original weights.
+
+Each question is answered *allowed*, *with conditions*, *needs a separate licence*, *not allowed* or *unclear*. A short note gives the condition and the section of the licence it comes from. The licence's main conditions follow, such as revenue thresholds, required attribution and banned uses.
+
+The answers come from a **licence registry** (`benchmark/licences.yaml`), read from each licence's own text. Each licence is defined once, so every model under CC BY-NC 4.0 answers the same way. A model records only its own **exceptions**, such as YuE2's permission for individual creators to sell what they make. Those are marked *Maker's own permission*.
+
+The registry answers *unclear* rather than guess. That happens, for example, when a non-commercial licence does not say whether what the model makes is covered. Every section is dated, links the licence and the maker's statement, and says it is a summary, not legal advice.
+
+The compare page lines the answers up side by side. Closed models have no weights licence, so they fill only the row about using what they make, from their terms of service. The models list can be filtered to entries whose outputs may be used commercially, or that may be self-hosted in a business.
+
 ## The capability registry
 
 Features and specs come from one registry (`benchmark/capabilities.yaml`). Model pages, the catalog and the compare page all use it, so *"writes its own lyrics"* means the same thing everywhere. Each capability has:

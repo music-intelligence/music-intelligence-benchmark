@@ -47,3 +47,8 @@ links:
   - label: Demo
     url: https://huggingface.co/spaces/ASLP-lab/DiffRhythm
     type: demo
+# What its weights' licence allows (see benchmark/licences.yaml).
+terms:
+  licence: apache-2.0
+  source: https://github.com/ASLP-lab/DiffRhythm
+  as_of: "2026-12-11"

@@ -82,3 +82,13 @@ downloads:
     as_of: "2026-12-11"
 more_downloads:
   - { label: Community conversions on Hugging Face, url: "https://huggingface.co/models?other=base_model:quantized:goldhub/YuE2-RS-FTW-4.6B" }
+# What its weights' licence allows (see benchmark/licences.yaml).
+terms:
+  licence: cc-by-nc-sa-4.0
+  source: https://huggingface.co/goldhub/YuE2-RS-FTW-4.6B
+  note: >-
+    The weights are CC BY-NC-SA 4.0. The model card (not the LICENSE file) carries YuE2’s permission for individual creators through to this model.
+  exceptions:
+    outputs-commercial: { answer: conditions, note: "Individual creators may publish, sell and license songs made with it, as YuE2’s permission allows; not songs made with its LoRA adapters. Companies need licences from M-A-P and goldhub." }
+    business: { answer: ask, note: "Companies need licences from both M-A-P and goldhub." }
+  as_of: "2026-12-11"

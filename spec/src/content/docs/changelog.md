@@ -7,6 +7,20 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.101 · 11 December 2026
+
+**Catalog**
+- Open models have a new **Licence** section that says in plain words what their licence allows:
+  - using what they make commercially, or to train other AI models;
+  - running them, using them in a business or as a service, fine-tuning them, and sharing them.
+- Each answer cites its section of the licence. A maker's own extra permission, such as YuE2's for individual creators, is marked.
+- The answers come from 11 licences read from their text: Apache-2.0, MIT, CC BY, CC BY-NC, CC BY-NC-SA, ACE Music v1 Flash, Stability AI Community, MiniMax-Music3, LeVo, MuLaCover and SAM. They cover 29 models.
+- Compare shows *What the licence allows* row by row. The models list can be filtered by commercial use of outputs and by self-hosting in a business.
+- ACE-Step 1.5's weights are MIT, not Apache-2.0, as their Hugging Face pages state.
+
+**Specification**
+- [Catalog profiles](/spec/catalog#licences): how licences are summarised, where the answers come from, and their limits.
+
 ## v0.100 · 11 December 2026
 
 **Catalog**

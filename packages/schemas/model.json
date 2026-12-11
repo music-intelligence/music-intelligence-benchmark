@@ -403,6 +403,67 @@
         }
       }
     },
+    "terms": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "licence"
+      ],
+      "description": "What its weights' licence allows: a licence from benchmark/licences.yaml, plus this model's own exceptions (a maker's extra permission, say)",
+      "properties": {
+        "licence": {
+          "type": "string",
+          "description": "A licence id from benchmark/licences.yaml"
+        },
+        "exceptions": {
+          "type": "object",
+          "description": "Answers that differ from the licence's, keyed by use id",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "answer"
+            ],
+            "properties": {
+              "answer": {
+                "enum": [
+                  "yes",
+                  "conditions",
+                  "ask",
+                  "no",
+                  "unclear"
+                ]
+              },
+              "note": {
+                "type": "string",
+                "description": "The condition or reason, in plain words (paraphrase; never a long quote)"
+              },
+              "ref": {
+                "type": "string",
+                "description": "Section of the licence this comes from"
+              },
+              "source": {
+                "type": "string",
+                "format": "uri",
+                "description": "Where this is stated, when it is not the licence itself"
+              }
+            }
+          }
+        },
+        "note": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string",
+          "format": "uri",
+          "description": "Where the maker states the licence for these weights"
+        },
+        "as_of": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        }
+      }
+    },
     "downloads": {
       "type": "array",
       "maxItems": 8,

@@ -116,3 +116,8 @@ downloads:
     as_of: "2026-12-11"
 more_downloads:
   - { label: All quantised versions on Hugging Face, url: "https://huggingface.co/models?other=base_model:quantized:HeartMuLa/HeartMuLa-oss-3B" }
+# What its weights' licence allows (see benchmark/licences.yaml).
+terms:
+  licence: apache-2.0
+  source: https://huggingface.co/HeartMuLa/HeartMuLa-oss-3B-happy-new-year
+  as_of: "2026-12-11"

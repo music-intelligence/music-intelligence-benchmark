@@ -44,3 +44,10 @@ links:
   - label: Research paper
     url: https://stability.ai/news-updates/stable-audio-open-research-paper
     type: paper
+# What its weights' licence allows (see benchmark/licences.yaml).
+terms:
+  licence: stability-community
+  source: https://huggingface.co/stabilityai/stable-audio-open-1.0
+  note: >-
+    The model’s own licence file is behind a sign-in; this follows the Community License its card names.
+  as_of: "2026-12-11"

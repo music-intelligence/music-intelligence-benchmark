@@ -49,3 +49,10 @@ rights:
   note: Commercial use of outputs from official weights requires written authorization from MuLa Labs.
   source: https://github.com/HeartMuLa/MuLaCover/blob/main/MODEL_LICENSE
   as_of: 2026-12-04
+# What its weights' licence allows (see benchmark/licences.yaml).
+terms:
+  licence: mulacover-terms
+  source: https://github.com/HeartMuLa/MuLaCover/blob/main/MODEL_LICENSE
+  note: >-
+    The code is Apache-2.0; these terms cover the weights and what they make.
+  as_of: "2026-12-11"

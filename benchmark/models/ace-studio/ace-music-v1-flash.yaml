@@ -171,3 +171,10 @@ downloads:
     as_of: "2026-12-11"
 more_downloads:
   - { label: Other conversions on Hugging Face, url: "https://huggingface.co/models?search=ACE-Music-V1-Flash" }
+# What its weights' licence allows (see benchmark/licences.yaml).
+terms:
+  licence: ace-music-v1-flash-community
+  source: https://huggingface.co/ACE-Music/ACE-Music-V1-Flash/blob/main/LICENSE
+  note: >-
+    The code is Apache-2.0; this covers the weights.
+  as_of: "2026-12-11"
