@@ -7,6 +7,11 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.107 · 12 December 2026
+
+**Battles**
+- Each new battle starts fresh: both songs play from the beginning, nothing counts as heard yet, and the lyrics and separated mix start at the top. Before, a battle could open with the last song's position or with the lyrics still scrolled down.
+
 ## v0.106 · 11 December 2026
 
 **Leaderboards**

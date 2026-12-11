@@ -110,6 +110,14 @@
 		return null;
 	});
 
+	/** Where each song is and what of it was heard: the new battle's players start from these. */
+	function resetPlayback() {
+		listenA = listenB = 0;
+		heardA = [];
+		heardB = [];
+		timeA = timeB = mixTime = 0;
+	}
+
 	async function next() {
 		loading = true;
 		message = null;
@@ -119,21 +127,26 @@
 		comment = '';
 		commentOpen = false;
 		adherence = null;
-		listenA = listenB = 0;
-		heardA = [];
-		heardB = [];
-		timeA = timeB = 0;
 		flagA = flagB = false;
 		lastSide = 'a';
 		pauseTogether();
+		playerA?.pause();
+		playerB?.pause();
+		playerMix?.pause();
+		resetPlayback();
 		active = 'a';
 		lyricsOpen = false;
+		notationOpen = false;
 		taste = null;
 		clearBattleState();
 		try {
 			// No experiment chosen: the server mixes every active one, by how much of each the judge hasn't heard.
 			await loadCategories();
-			battle = await api<Battle>('/battles', { method: 'POST', json: toRequest(prefs, categories) });
+			const fresh = await api<Battle>('/battles', { method: 'POST', json: toRequest(prefs, categories) });
+			// The last battle's players stay on screen while this one loads and can still
+			// report a position: start the new songs from the beginning, with nothing heard.
+			resetPlayback();
+			battle = fresh;
 			// Each battle has its own address, so it can be reloaded, shared or looked up.
 			replaceState(battleHref(battle.id), {});
 		} catch (e) {
@@ -565,6 +578,8 @@
 			{#if !isDefault(prefs, categories)}<button class="btn" onclick={() => setPrefs({ ...DEFAULT_PREFS })}>Reset preferences</button>{/if}
 		</div>
 	{:else if battle}
+		<!-- Rebuilt per battle: the separated mix's player and the lyrics' scroll start fresh. -->
+		{#key battle.id}
 		<div class="brief card">
 			<div class="ask">
 				<p class="eyebrow">
@@ -618,6 +633,7 @@
 				</div>
 			{/if}
 		</div>
+		{/key}
 
 		{#if linked}
 			<div class="switch" role="group" aria-label="Listen to">
