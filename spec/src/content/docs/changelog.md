@@ -7,6 +7,11 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.106 · 11 December 2026
+
+**Leaderboards**
+- A leaderboard is rebuilt as soon as the systems in its experiments change, not only after the next vote. A system that was set aside no longer lingers on it, listed by its id.
+
 ## v0.105 · 11 December 2026
 
 **Battles**

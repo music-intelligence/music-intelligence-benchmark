@@ -125,11 +125,39 @@ export async function sync() {
 					ON CONFLICT (pool, version) DO UPDATE SET frozen=EXCLUDED.frozen, briefs=EXCLUDED.briefs`;
 			}
 		}
+		const before = new Map<string, string>();
+		for (const r of await tx`SELECT id, systems, status FROM experiments`) before.set(r.id, `${r.status}|${[...r.systems].sort().join(',')}`);
 		for (const e of b.experiments.values()) {
 			await tx`INSERT INTO experiments (id, task_id, status, systems, config)
 				VALUES (${e.id}, ${e.task}, ${e.status}, ${e.systems}, ${tx.json(strip(e))})
 				ON CONFLICT (id) DO UPDATE SET task_id=EXCLUDED.task_id, status=EXCLUDED.status,
 					systems=EXCLUDED.systems, config=EXCLUDED.config`;
+			// Ratings are saved boards, refreshed after votes. A system added, parked or removed, or a
+			// status change, changes what the boards should show: queue the same refresh a vote does
+			// (it rebuilds the experiment's board and its benchmark's), unless one is already queued.
+			const was = before.get(e.id);
+			if (was !== undefined && was !== `${e.status}|${[...(e.systems as string[])].sort().join(',')}`) {
+				await tx`INSERT INTO jobs (kind, payload)
+					SELECT 'ratings', jsonb_build_object('experiment', ${e.id}::text)
+					WHERE NOT EXISTS (SELECT 1 FROM jobs WHERE kind = 'ratings' AND status = 'queued' AND payload->>'experiment' = ${e.id}::text)`;
+				console.log(`queued: ratings for ${e.id} (its systems or status changed)`);
+			}
+		}
+		// A saved board that still lists a system its experiments no longer run (parked or removed
+		// before this check existed) is refreshed the same way.
+		const stale = await tx`WITH latest AS (
+				SELECT DISTINCT ON (coalesce(experiment_id, family_code), judges) id, rows,
+					CASE WHEN experiment_id IS NOT NULL THEN ARRAY[experiment_id] ELSE experiments END AS exps
+				FROM leaderboards ORDER BY coalesce(experiment_id, family_code), judges, computed_at DESC)
+			SELECT DISTINCT l.exps[1] AS id FROM latest l, jsonb_array_elements(l.rows) r
+			WHERE cardinality(l.exps) > 0
+				AND NOT EXISTS (SELECT 1 FROM experiments e WHERE e.id = ANY(l.exps) AND r->>'system' = ANY(e.systems))`;
+		for (const { id } of stale) {
+			if (!b.experiments.has(id)) continue;
+			await tx`INSERT INTO jobs (kind, payload)
+				SELECT 'ratings', jsonb_build_object('experiment', ${id}::text)
+				WHERE NOT EXISTS (SELECT 1 FROM jobs WHERE kind = 'ratings' AND status = 'queued' AND payload->>'experiment' = ${id}::text)`;
+			console.log(`queued: ratings for ${id} (a saved board lists a system no longer in it)`);
 		}
 	});
 	// Declarations that exist only in the database. Systems, models and vendors
