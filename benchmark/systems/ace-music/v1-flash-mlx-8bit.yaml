@@ -1,0 +1,78 @@
+# yaml-language-server: $schema=../../../packages/schemas/system.json
+id: ace-music/v1-flash-mlx-8bit
+name: ACE Music v1 Flash (MLX, 8-bit)
+model: ace-studio/ace-music-v1-flash
+variant: MLX 8-bit
+download: { id: official, precision: MLX 8-bit }
+provider: ACE Music
+weights: open
+url: https://github.com/ACE-Music/ACE-Music-V1-Flash
+access: local inference
+licence: >-
+  Code Apache-2.0; weights under the ACE Music v1 Flash Community License
+  Agreement (TimeDomain, Inc.).
+description: >-
+  ACE Music v1 Flash run locally on a Mac through its own service (`acemusic
+  service`, http://127.0.0.1:23765) with MLX for all three models, the language
+  model quantised to 8 bits as it loads (the 4-bit default is its own entry) and
+  the full draft model, diffusion transformer and decoder. It gets the brief's description as
+  its caption and the lyrics as written; an instrumental gets empty lyrics,
+  which the model turns into [Instrumental]. Length, tempo, key and language are
+  left to the model, as for any user. Same service, settings and briefs as the
+  4-bit entry, so the pair measures what 8 bits change.
+pipeline:
+  - name: ACE Music v1 Flash LM (Qwen3.5 2B, looped)
+    role: plans the song, can write an ABC score, then 25 music tokens a second
+    precision: MLX 8-bit (quantised from the BF16 lm/ as it loads)
+  - name: DSpark drafter
+    role: draft model that speeds up the language model (speculative decoding)
+    precision: BF16 (full drafter/)
+  - name: ACE Music v1 Flash DiT and decoder
+    role: render 48 kHz stereo audio in 30.72-second windows
+    precision: MLX
+configurations:
+  - id: default
+    description: >-
+      MLX backend, 8-bit language model, loop depth 2, the service's evaluated
+      defaults for sampling, solver, steps and guidance, concurrency 1, a fresh
+      seed per take (recorded). Each record keeps the request and the service's
+      answer with every default filled in. On a Mac that is not a Max or Ultra
+      the service runs staged (the language model is unloaded before the audio
+      models load); that changes memory use and speed, not the music.
+output_policy:
+  policy: all              # every output is kept and used
+  per_call: 1              # one song per session
+# Generated through the acemusic service (start it with `acemusic service start
+# --models "$ACEMUSIC_MODELS" --backend mlx --bits 8`). mib never starts, stops or
+# reconfigures it, and refuses to run when the service reports another setup.
+generate:
+  kind: http
+  server:
+    url: ${ACEMUSIC_URL:-http://127.0.0.1:23765}
+    info: [/api/identity, /api/info, /api/startup, /api/service/config]
+    checks:
+      - { path: /api/identity, at: service, equals: acemusic }
+      - { path: /api/info, at: readiness, equals: ready }
+      - { path: /api/info, at: audio_backend, equals: mlx }
+      - { path: /api/info, at: flash_precision, equals: 8-bit }
+      # /api/info drops lm_backend while a staged service has the language model
+      # unloaded; the configuration it was started with always says it.
+      - { path: /api/service/config, at: backend, equals: mlx }
+      - { path: /api/service/config, at: bits, equals: "8" }
+      - { path: /api/service/config, at: loop-depth, equals: "2" }
+  by_task:
+    f1-lyrics-to-song:
+      submit:
+        path: /api/sessions
+        json: { caption: "{{prompt}}", lyrics: "{{lyrics}}", seed: "{{seed}}", concurrency: 1 }
+    f1-native-instrumental:   # empty lyrics: the model's own instrumental
+      submit:
+        path: /api/sessions
+        json: { caption: "{{prompt}}", lyrics: "", seed: "{{seed}}", concurrency: 1 }
+  # A session is queued while another song is made, then running, then complete.
+  # Why one failed is only in its events (GET /api/sessions/{id}/events).
+  poll: { each: result.id, path: "/api/sessions/{{item}}", status: status, ready: complete, failed: [failed, stopped], interval_s: 10, timeout_s: 3600 }
+  # Lossless export: 48 kHz stereo FLAC, which the service loudness-matches to −16 LUFS.
+  download: { each: "result[]", path: "/api/sessions/{{item.id}}/flac" }
+  model_version: ACE Music v1 Flash (acemusic service, MLX, LM 8-bit)
+verified: false            # set true once a take has been generated and checked

@@ -29,6 +29,7 @@ systems:
   - google/lyria-3.5                    # Flow Music (flowmusic-cli --direct): prompt verbatim + lyrics as given, own length
   - treblo/melodia-v3                   # Treblo web app, Custom Lyrics mode
   - ace-music/v1-flash-mlx-4bit         # local, acemusic service (MLX, LM 4-bit): prompt as caption + lyrics, own length
+  - ace-music/v1-flash-mlx-8bit         # the same with the language model at 8 bits
 outputs_per_brief: 2       # every system gets the same budget: two kept takes per brief
                            # (one call for Suno and ACE Music, which return two; two calls for YuE2)
 selection: all             # every output is used; nothing is hand-picked
