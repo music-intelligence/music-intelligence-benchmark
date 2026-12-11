@@ -126,8 +126,8 @@
 								<th>Runs on</th>
 								<th class="num">Per {job(g.code).noun}</th>
 								<th class="num">Speed</th>
-								<th class="num"><Tip text="Highest GPU memory any take used, where the engine reports it">Peak memory</Tip></th>
-								<th class="num"><Tip text="The weights the engine loads, as downloaded">Download</Tip></th>
+								<th class="num"><Tip text="The most memory any take used: GPU memory on a rented card, unified memory (CPU and GPU together) on a Mac">Peak memory</Tip></th>
+								<th class="num"><Tip text="The weights it loads: measured by the engine, or the published size from its Weights section">Download</Tip></th>
 								<th class="num">Takes</th>
 							</tr>
 						</thead>
@@ -161,8 +161,14 @@
 										{#if r.songsPerRun > 1}<Tip text={`One run makes ${r.songsPerRun} songs at once in ${fmtTime(r.secondsPerRun)}`}><span class="muted small"> ({r.songsPerRun}/run)</span></Tip>{/if}
 									</td>
 									<td class="num mono">{fmtX(r.realtime)}</td>
-									<td class="num mono">{fmtMem(r.peakGpuMib)}</td>
-									<td class="num mono">{fmtGB(r.weightsBytes)}</td>
+									<td class="num mono"
+										>{#if r.peakGpuMib && r.peakUnified}<Tip text="Unified memory: the most the model's processes held at once, CPU and GPU together (macOS footprint, sampled every 2 s)">{fmtMem(r.peakGpuMib)}</Tip
+											>{:else}{fmtMem(r.peakGpuMib)}{/if}</td
+									>
+									<td class="num mono"
+										>{#if r.weightsListed}<Tip text="The published size of the files it runs, from its Weights section">{fmtGB(r.weightsBytes)}</Tip
+											>{:else}{fmtGB(r.weightsBytes)}{/if}</td
+									>
 									<td class="num mono">{r.takes}</td>
 								</tr>
 							{/each}

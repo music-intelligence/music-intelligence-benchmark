@@ -22,6 +22,10 @@ export type SpeedRow = System & {
 	songSeconds: number;
 	realtime: number;
 	peakGpuMib?: number;
+	/** peakGpuMib is a Mac's unified memory, not a graphics card's own. */
+	peakUnified?: boolean;
+	/** weightsBytes is the published size from the Weights section, not measured. */
+	weightsListed?: boolean;
 	gpuTimed: number;
 };
 

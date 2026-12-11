@@ -21,6 +21,7 @@ import { scoreFile } from './score.ts';
 import { fail, rel, repoRoot } from './env.ts';
 import { FileOAuthProvider, logout, waitForCode } from './oauth.ts';
 import { localMachine, provenance } from './provenance.ts';
+import { listeners, watchMemory } from './memory.ts';
 import { bar, elapsed, progressOf, track } from './live.ts';
 
 interface Server {
@@ -712,7 +713,7 @@ function keepSongs(songs: Song[], record: Record<string, any>, save: () => void,
 			...(songs.length > 1 ? { notes: `Song ${(f.index as number) + 1} of ${songs.length} from one call.` } : {})
 		});
 	}
-	writeManifest(m);
+	writeManifest(m, m.outputs.filter((o) => o.system === system && o.brief === brief.id && files.some((f) => f.take === o.take)));
 	process.stdout.write('\r');
 	for (const f of files)
 		console.log(`  ✓ ${rel(join(dir, f.name as string))} (${((f.bytes as number) / 1e6).toFixed(1)} MB)${f.extra ? ' · extra, not used in battles' : ''}`);
@@ -773,7 +774,7 @@ function keepManual(found: unknown, record: Record<string, any>, save: () => voi
 		if (!system.startsWith('suno/'))
 			console.log(`    save it as generation/${experiment}/${o.file.replace(/\.[a-z0-9]+$/i, '')}.mp3 (or .wav; mib import keeps WAVs as FLAC)`);
 	}
-	writeManifest(manifest);
+	writeManifest(manifest, manifest.outputs.filter((o) => o.system === system && o.brief === brief.id && pending.some((p) => p.take === o.take)));
 	return pending.filter((p) => p.take !== null).map((p) => p.take as number);
 }
 
@@ -1026,6 +1027,14 @@ async function generateHttp(server: HttpServer, s: Data, job: Job) {
 	};
 
 	console.log(`${brief.id} t${entry.take} · ${system} → ${resume ? 'resuming the jobs submitted at ' + resume.calls[0].at : `${record.request.method} ${submit.path}`}`);
+	// A service on this machine: follow the memory of whatever listens on its port, and its workers.
+	const url = new URL(server.base);
+	const local = ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname);
+	const stopMemory = local ? watchMemory(() => listeners(Number(url.port || (url.protocol === 'https:' ? 443 : 80)))) : async () => undefined;
+	if (local && !record.machine) {
+		const machine = await localMachine();
+		if (machine) (record.machine = machine), save();
+	}
 	try {
 		let first: { response: unknown };
 		if (resume) first = resume.calls[0];
@@ -1144,8 +1153,11 @@ async function generateHttp(server: HttpServer, s: Data, job: Job) {
 			songs.push({ bytes: new Uint8Array(await res.arrayBuffer()), ext, download: { url, status: res.status, headers: Object.fromEntries(res.headers), duration_ms: Date.now() - t0 } });
 		}
 		process.stdout.write('\r');
+		const memory = await stopMemory();
+		if (memory) record.memory = memory;
 		return keepSongs(songs, record, save, cfg, system, job);
 	} catch (e) {
+		await stopMemory();
 		return failed(record, save, stem, e);
 	}
 }
@@ -1248,6 +1260,8 @@ async function generateCommand(info: CommandInfo, s: Data, job: Job) {
 	try {
 		rmSync(out, { force: true });
 		const proc = Bun.spawn(command, { cwd: info.cwd, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe', env: { ...process.env, NO_COLOR: '1' } });
+		// Run here (not on a rented GPU through ssh_worker.py): follow the command and its children.
+		const stopMemory = record.machine ? watchMemory(() => [proc.pid]) : async () => undefined;
 		const timeout = (run.timeout_s ?? 3600) * 1000;
 		const timer = setTimeout(() => proc.kill(), timeout);
 		// Live: elapsed time, a bar when the log shows a step count or percentage,
@@ -1284,6 +1298,8 @@ async function generateCommand(info: CommandInfo, s: Data, job: Job) {
 		} finally {
 			clearTimeout(timer);
 			untrack();
+			const memory = await stopMemory();
+			if (memory) record.memory = memory;
 		}
 		// The last lines are enough to trace a run; a long progress log would only fill the record.
 		// An adapter's own report (one "MIB_<NAME> {json}" line: GPU, timings, weights…)

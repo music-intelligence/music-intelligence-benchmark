@@ -7,6 +7,17 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.104 · 11 December 2026
+
+**Inference**
+- Peak memory is now measured on the Mac too, for takes made from now on.
+  - On a Mac it is unified memory: the most the model's processes held at once, CPU and GPU together. It is read from macOS's footprint every 2 seconds.
+  - The cell's tooltip says which kind of memory a figure is.
+- Download sizes appear for every system that links to its Weights section, using the published size of the files it runs.
+
+**Generation**
+- Runs that share an experiment no longer overwrite each other's progress. A run that kept an old copy of the list of takes could mark a finished take as not done, and that take was made again.
+
 ## v0.103 · 11 December 2026
 
 **Catalog**

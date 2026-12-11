@@ -40,6 +40,11 @@ type systemSpeed struct {
 	Realtime       float64 `json:"realtime"` // seconds of music per second of generation
 	// Highest peak GPU memory any take recorded, in MiB (engines that report it).
 	PeakGPUMiB float64 `json:"peakGpuMib,omitempty"`
+	// PeakGPUMiB is a Mac's unified memory (the process tree's footprint), not a card's own.
+	PeakUnified bool `json:"peakUnified,omitempty"`
+	// WeightsBytes came from the Weights section (the published size of the set the
+	// system runs), not from the engine measuring the files it loaded.
+	WeightsListed bool `json:"weightsListed,omitempty"`
 	// Takes whose time is the GPU's alone (worker.run_s), without queueing or copying.
 	GPUTimed int `json:"gpuTimed"`
 }
@@ -67,7 +72,8 @@ func (s *Server) speed(w http.ResponseWriter, r *http.Request) {
 			coalesce((g->'adapter'->'gpu'->'gpus'->0->>'memory_mib')::float8, 0),
 			coalesce((g->'runner'->'info')::text, ''),
 			coalesce(g->'machine'->>'name', ''),
-			(g->'adapter'->>'peak_vram_mib')::float8,
+			coalesce((g->'adapter'->>'peak_vram_mib')::float8, (g->'memory'->>'peak_mib')::float8),
+			g->'adapter'->>'peak_vram_mib' IS NULL AND coalesce((g->'memory'->>'unified')::bool, false),
 			coalesce(g->>'method', ''),
 			coalesce(s.meta->>'access', ''),
 			coalesce(g->'adapter'->>'engine', ''),
@@ -90,6 +96,7 @@ func (s *Server) speed(w http.ResponseWriter, r *http.Request) {
 		gpuMem                          map[string]float64
 		engine                          string
 		peak, weights                   float64
+		peakUnified                     bool
 		gpuTimed                        int
 		method, access                  string
 		families                        map[string]int
@@ -106,8 +113,9 @@ func (s *Server) speed(w http.ResponseWriter, r *http.Request) {
 			dur, wall, weights, gpuMem      float64
 			songs                           int
 			run, peak                       *float64
+			unified                         bool
 		)
-		if err := rows.Scan(&id, &dur, &wall, &songs, &run, &gpu, &gpuMem, &info, &machine, &peak, &method, &access, &engine, &weights, &fam, &famTitle, &famSort); err != nil {
+		if err := rows.Scan(&id, &dur, &wall, &songs, &run, &gpu, &gpuMem, &info, &machine, &peak, &unified, &method, &access, &engine, &weights, &fam, &famTitle, &famSort); err != nil {
 			s.internal(w, err)
 			return
 		}
@@ -161,9 +169,39 @@ func (s *Server) speed(w http.ResponseWriter, r *http.Request) {
 		}
 		if peak != nil && *peak > a.peak {
 			a.peak = *peak
+			a.peakUnified = unified
 		}
 	}
 	rows.Close()
+
+	// The published size of the weights a system runs, for takes whose engine did not measure
+	// them (every Mac run). A precision made as the model loads uses its set's full files.
+	listed := map[string]float64{}
+	lrows, err := s.db.Query(ctx, `SELECT s.id, coalesce(
+			CASE WHEN coalesce((p->>'on_load')::bool, false)
+				THEN (SELECT (q->>'size_gb')::float8 FROM jsonb_array_elements(d->'precisions') WITH ORDINALITY AS x(q, n)
+					WHERE NOT coalesce((q->>'on_load')::bool, false) AND q ? 'size_gb' ORDER BY n LIMIT 1)
+				ELSE (p->>'size_gb')::float8 END, 0)
+		FROM systems s JOIN models m ON m.id = s.model_id,
+			jsonb_array_elements(coalesce(m.meta->'downloads', '[]')) d, jsonb_array_elements(d->'precisions') p
+		WHERE d->>'id' = s.meta->'download'->>'id' AND p->>'id' = s.meta->'download'->>'precision'`)
+	if err != nil {
+		s.internal(w, err)
+		return
+	}
+	for lrows.Next() {
+		var id string
+		var gb float64
+		if err := lrows.Scan(&id, &gb); err != nil {
+			lrows.Close()
+			s.internal(w, err)
+			return
+		}
+		if gb > 0 {
+			listed[id] = gb * 1e9
+		}
+	}
+	lrows.Close()
 
 	srows, err := s.db.Query(ctx, systemSelect)
 	if err != nil {
@@ -189,6 +227,10 @@ func (s *Server) speed(w http.ResponseWriter, r *http.Request) {
 		case a.method == "mcp" || strings.Contains(strings.ToLower(a.access), "api") || x.Weights != "open":
 			where = "hosted"
 		}
+		weightsListed := false
+		if a.weights == 0 && listed[x.ID] > 0 {
+			a.weights, weightsListed = listed[x.ID], true
+		}
 		mostSongs, mostGPU, mostMachine, mostFamily := 1, "", "", ""
 		for f, c := range a.families {
 			if c > a.families[mostFamily] || (c == a.families[mostFamily] && f < mostFamily) {
@@ -212,7 +254,7 @@ func (s *Server) speed(w http.ResponseWriter, r *http.Request) {
 		}
 		out = append(out, systemSpeed{system: x, Where: where, Family: mostFamily, FamilyTitle: a.familyTitle[mostFamily], FamilySort: a.familySort[mostFamily], Access: a.access, GPU: mostGPU, GPUMemoryMiB: a.gpuMem[mostGPU], Machine: mostMachine, Engine: a.engine, WeightsBytes: a.weights, Takes: len(a.perSong),
 			SecondsPerSong: median(a.perSong), SecondsPerRun: median(a.perRun), SongsPerRun: mostSongs,
-			SongSeconds: median(a.song), Realtime: median(a.realtime), PeakGPUMiB: a.peak, GPUTimed: a.gpuTimed})
+			SongSeconds: median(a.song), Realtime: median(a.realtime), PeakGPUMiB: a.peak, PeakUnified: a.peakUnified, WeightsListed: weightsListed, GPUTimed: a.gpuTimed})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].SecondsPerSong < out[j].SecondsPerSong })
 	writeJSON(w, http.StatusOK, out)

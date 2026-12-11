@@ -165,7 +165,7 @@ export async function sunoPlayback(experiment: string, selected: (entry: Manifes
 				for (const take of pending) {
 					console.log(`${take.entry.system} ${take.entry.brief} t${take.entry.take} · saving Toolkit playback`);
 					const saved = await toolkitFile(page, session, take);
-					writeManifest(manifest);
+					writeManifest(manifest, [take.entry]);
 					captured.add(take.entry);
 					console.log(`  saved ${take.entry.file}`);
 					unlinkSync(saved.file);
@@ -183,7 +183,7 @@ export async function sunoPlayback(experiment: string, selected: (entry: Manifes
 	}
 	if (captured.size) {
 		for (const entry of captured) entry.status = 'done';
-		writeManifest(manifest);
+		writeManifest(manifest, [...captured]);
 	}
 	if (failure) {
 		console.error('Suno takes are still queued. Rerun the same generate command to resume.');

@@ -52,9 +52,48 @@ export function readManifest(experiment: string): Manifest {
 	return YAML.parse(readFileSync(path, 'utf8'));
 }
 
-export function writeManifest(m: Manifest) {
+function writeManifestFile(m: Manifest) {
 	const path = join(generationDir(m.experiment), 'manifest.yaml');
-	writeFileSync(path, HEADER(m.experiment) + YAML.stringify(m, { lineWidth: 100 }));
+	writeFileSync(path + '.tmp', HEADER(m.experiment) + YAML.stringify(m, { lineWidth: 100 }));
+	renameSync(path + '.tmp', path); // a reader never sees half a file
+}
+
+/**
+ * Change the manifest under a lock, from a fresh read. Several runs share one manifest
+ * (a Suno run and a local one on the same experiment), and a run may hold its copy for
+ * minutes: writing that copy back would erase the takes others finished meanwhile, and
+ * they would be made again.
+ */
+export function updateManifest(experiment: string, change: (m: Manifest) => void): Manifest {
+	const lock = join(generationDir(experiment), 'manifest.lock');
+	const wait = new Int32Array(new SharedArrayBuffer(4));
+	for (let start = Date.now(); ; ) {
+		try {
+			mkdirSync(lock);
+			break;
+		} catch {
+			// A run killed while holding it leaves the lock; none holds it for more than a moment.
+			if (Date.now() - start > 30_000) rmSync(lock, { recursive: true, force: true }), (start = Date.now());
+			Atomics.wait(wait, 0, 0, 50);
+		}
+	}
+	try {
+		const m = readManifest(experiment);
+		change(m);
+		writeManifestFile(m);
+		return m;
+	} finally {
+		rmSync(lock, { recursive: true, force: true });
+	}
+}
+
+/** Save these entries (matched by system, brief and take) into the current manifest, leaving every other entry as it is now. */
+export function writeManifest(m: Manifest, only: ManifestEntry[] = m.outputs) {
+	const key = (o: ManifestEntry) => `${o.system}|${o.brief}|${o.take}`;
+	const mine = new Map(only.map((o) => [key(o), o]));
+	updateManifest(m.experiment, (fresh) => {
+		fresh.outputs = fresh.outputs.map((o) => mine.get(key(o)) ?? o);
+	});
 }
 
 function experimentOf(b: Benchmark, experiment: string) {
@@ -74,19 +113,24 @@ export function plan(experiment: string, quiet = false): string {
 	const out = generationDir(experiment);
 	mkdirSync(out, { recursive: true });
 	const path = join(out, 'manifest.yaml');
-	const existing = new Map<string, ManifestEntry>();
-	if (existsSync(path)) for (const o of readManifest(experiment).outputs ?? []) existing.set(`${o.system}|${o.brief}|${o.take}`, o);
-
-	const outputs: ManifestEntry[] = [];
-	for (const sid of runSystems(e))
-		for (const brief of briefs)
-			for (let take = 1; take <= takesFor(e, sid); take++)
-				outputs.push(
-					existing.get(`${sid}|${brief.id}|${take}`) ?? {
-						system: sid, brief: brief.id, take, file: `${slug(sid)}/${brief.id}-t${take}.wav`, status: 'todo'
-					}
-				);
-	writeManifest({ experiment, outputs });
+	const build = (existing: Map<string, ManifestEntry>) => {
+		const outputs: ManifestEntry[] = [];
+		for (const sid of runSystems(e))
+			for (const brief of briefs)
+				for (let take = 1; take <= takesFor(e, sid); take++)
+					outputs.push(
+						existing.get(`${sid}|${brief.id}|${take}`) ?? {
+							system: sid, brief: brief.id, take, file: `${slug(sid)}/${brief.id}-t${take}.wav`, status: 'todo'
+						}
+					);
+		return outputs;
+	};
+	let outputs: ManifestEntry[];
+	if (!existsSync(path)) writeManifestFile({ experiment, outputs: (outputs = build(new Map())) });
+	else
+		outputs = updateManifest(experiment, (m) => {
+			m.outputs = build(new Map((m.outputs ?? []).map((o) => [`${o.system}|${o.brief}|${o.take}`, o])));
+		}).outputs;
 
 	const md = [
 		`# Prompts for ${experiment}`, '',
