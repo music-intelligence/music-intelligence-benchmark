@@ -7,6 +7,15 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.105 · 11 December 2026
+
+**Battles**
+- Stem separation is off by default in the mixed battles. Turn it on in battle preferences ("Include stem separation"), or pick its category on its own.
+- **Battle links:** a link can open battles with chosen settings, for anyone, guests included. For example, `/battle?task=f1-lyrics-to-song&model=ace-studio/ace-music-v1-flash` deals lyrics-to-song battles with ACE Music v1 Flash on one side. The link's settings become the judge's preferences, and *Copy link* in battle preferences makes one for the current choice.
+
+**Catalog**
+- ACE Music v1 Flash (MLX 4-bit) and MiniMax Music 3 (MLX 4-bit) are set aside for now. ACE Music v1 Flash runs at 8 bits; MiniMax Music 3 runs as Q8_0 and BF16.
+
 ## v0.104 · 11 December 2026
 
 **Inference**

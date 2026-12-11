@@ -17,7 +17,7 @@
 	import { ToggleGroup } from '@ark-ui/svelte/toggle-group';
 	import BattlePrefsPanel from '#lib/components/BattlePrefs.svelte';
 	import BattleSkeleton from '#lib/components/BattleSkeleton.svelte';
-	import { DEFAULT_PREFS, isDefault, loadPrefs, savePrefs, toRequest, type BattlePrefs, type Category } from '#lib/battlePrefs.ts';
+	import { DEFAULT_PREFS, isDefault, linkRequest, loadPrefs, savePrefs, toRequest, type BattleOptions, type BattlePrefs, type Category } from '#lib/battlePrefs.ts';
 
 	/**
 	 * A battle to resume (opened at /battle/<id>); without one, the battle the judge
@@ -68,9 +68,10 @@
 	function loadCategories() {
 		categoriesLoaded ??= api<{ experiment: Experiment }[]>('/experiments')
 			.then((list) => {
-				const seen = new Map<string, string>();
-				for (const { experiment: e } of list) if (e.status === 'active' && e.kind !== 'reference' && !seen.has(e.taskId)) seen.set(e.taskId, e.task);
-				categories = [...seen].map(([id, title]) => ({ id, title }));
+				const seen = new Map<string, Category>();
+				for (const { experiment: e } of list)
+					if (e.status === 'active' && e.kind !== 'reference' && !seen.has(e.taskId)) seen.set(e.taskId, { id: e.taskId, title: e.task, family: e.family });
+				categories = [...seen.values()];
 			})
 			.catch(() => {});
 		return categoriesLoaded;
@@ -368,9 +369,38 @@
 	}
 
 	let resumed = false;
+
+	/**
+	 * A battle link (/battle?task=…&model=…, see linkFor): its settings become this browser's
+	 * preferences before the first battle, which is then a new one that follows them.
+	 */
+	let linkApplied: Promise<boolean> | null = null;
+	function applyLink(): Promise<boolean> {
+		return (linkApplied ??= (async () => {
+			const want = linkRequest(page.url.searchParams);
+			if (!want) return false;
+			await loadCategories();
+			const task = want.task && categories.some((c) => c.id === want.task) ? want.task : undefined;
+			const next_: BattlePrefs = { weights: want.weights ?? 'all', tasks: task ? [task] : [], systems: [], stems: !!want.stems };
+			if (task && (want.model || want.systems.length)) {
+				try {
+					const o = await api<BattleOptions>('/battles/options', { method: 'POST', json: { tasks: [task], ...(want.weights ? { weights: want.weights } : {}) } });
+					next_.systems = o.systems
+						.filter((s) => (want.model && s.model === want.model) || want.systems.includes(s.id))
+						.map((s) => ({ id: s.id, name: s.name, variant: s.variant }));
+				} catch {
+					/* counts unavailable: the category alone still applies */
+				}
+			}
+			prefs = next_;
+			savePrefs(next_);
+			return true;
+		})());
+	}
 	/** The first battle on screen: the one in the address, else an unfinished one left in this browser, else a new one. */
 	async function start(user: string) {
 		resumed = true;
+		if (!battle && (await applyLink())) return next();
 		if (battle) {
 			const st = loadBattleState(user, battle.id);
 			if (voted) {

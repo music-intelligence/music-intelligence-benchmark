@@ -17,7 +17,10 @@
 	import { withVariant } from '#lib/api.ts';
 	import {
 		DEFAULT_PREFS,
+		OPT_IN_FAMILIES,
 		WEIGHTS_LABEL,
+		linkFor,
+		toRequest,
 		liveSystems,
 		liveTasks,
 		samePrefs,
@@ -46,17 +49,14 @@
 
 	function openDialog() {
 		// Start from what is in effect, so a stale saved choice doesn't linger in the form.
-		draft = { weights: prefs.weights, tasks: task ? [task] : [], systems: [...testing] };
+		draft = { weights: prefs.weights, tasks: task ? [task] : [], systems: [...testing], stems: prefs.stems };
+		copied = false;
 		options = null;
 		open = true;
 	}
 
 	// Counts for the draft, refreshed as it changes.
-	const body = $derived({
-		...(draft.weights === 'open' ? { weights: 'open' } : {}),
-		...(draft.tasks.length ? { tasks: draft.tasks } : {}),
-		...(draft.systems.length ? { systems: draft.systems.map((s) => s.id) } : {})
-	});
+	const body = $derived(toRequest(draft, categories.length ? categories : (options?.categories ?? []).filter((c) => c.open).map((c) => ({ id: c.id, title: c.title, family: c.family }))));
 	$effect(() => {
 		if (!open) return;
 		const json = body;
@@ -86,9 +86,20 @@
 		}
 		return [...by.values()];
 	});
-	const allPairs = $derived((options?.categories ?? []).filter((c) => c.open).reduce((n, c) => n + c.pairs, 0));
+	const optIn = (c: { family: string }) => OPT_IN_FAMILIES.includes(c.family);
+	const allPairs = $derived((options?.categories ?? []).filter((c) => c.open && (draft.stems || !optIn(c))).reduce((n, c) => n + c.pairs, 0));
+	const stemPairs = $derived((options?.categories ?? []).filter((c) => c.open && optIn(c)).reduce((n, c) => n + c.pairs, 0));
+
+	// A link that opens battles with these settings, for anyone (a guest included).
+	let copied = $state(false);
+	async function copyLink() {
+		const models = Object.fromEntries((options?.systems ?? []).map((s) => [s.id, s.model]));
+		await navigator.clipboard.writeText(location.origin + linkFor(draft, models));
+		copied = true;
+		setTimeout(() => (copied = false), 2000);
+	}
 	const draftTask = $derived(draft.tasks[0] ?? 'all');
-	const changed = $derived(!samePrefs(draft, { weights: prefs.weights, tasks: task ? [task] : [], systems: testing }));
+	const changed = $derived(!samePrefs(draft, { weights: prefs.weights, tasks: task ? [task] : [], systems: testing, stems: prefs.stems }));
 
 	const fmt = (n: number) => n.toLocaleString('en');
 	const battles = (n: number) => `${fmt(n)} ${n === 1 ? 'battle' : 'battles'}`;
@@ -125,7 +136,7 @@
 <Dialog.Root {open} onOpenChange={(d) => (d.open ? openDialog() : (open = false))} lazyMount unmountOnExit>
 	<Dialog.Trigger class="prefs-bar" {disabled} aria-label="Battle preferences: change which battles you get">
 		<SettingsIcon class="gear" aria-hidden="true" />
-		<span class="item"><span class="k">Category</span><span class="v">{taskTitle ?? 'All, mixed'}</span></span>
+		<span class="item"><span class="k">Category</span><span class="v">{taskTitle ?? (prefs.stems ? 'All, mixed' : 'All but stems, mixed')}</span></span>
 		<span class="item"><span class="k">Systems</span><span class="v">{WEIGHTS_LABEL[prefs.weights]}</span></span>
 		{#if testing.length}
 			<span class="item testing">
@@ -155,6 +166,18 @@
 								<span class="bp-count">{options ? battles(allPairs) : '…'}</span>
 								<RadioGroup.ItemHiddenInput />
 							</RadioGroup.Item>
+							{#if draftTask === 'all' && stemPairs}
+								<Checkbox.Root class="bp-row bp-sub" checked={draft.stems} onCheckedChange={(d) => (draft = { ...draft, stems: d.checked === true })}>
+									<Checkbox.Control>
+										<Checkbox.Indicator>
+											<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+										</Checkbox.Indicator>
+									</Checkbox.Control>
+									<Checkbox.Label class="bp-name">Include stem separation <span class="bp-note">judging isolated vocals, off unless you turn it on</span></Checkbox.Label>
+									<span class="bp-count">{battles(stemPairs)}</span>
+									<Checkbox.HiddenInput />
+								</Checkbox.Root>
+							{/if}
 							{#each families as f (f.code)}
 								<p class="bp-family"><span class="code">{f.code}</span>{f.title}</p>
 								{#each f.cats as c (c.id)}
@@ -273,9 +296,10 @@
 					<span class="bp-total" aria-live="polite">
 						{#if loadError}Couldn't count the battles.{:else if options}{battles(options.pairs)} match{:else}Counting…{/if}
 					</span>
-					{#if draft.weights !== 'all' || draft.tasks.length}
+					{#if draft.weights !== 'all' || draft.tasks.length || draft.stems}
 						<button class="bp-reset" onclick={() => (draft = { ...DEFAULT_PREFS })}>Reset</button>
 					{/if}
+					<button class="bp-reset" onclick={copyLink} title="A link that opens battles with these settings, for anyone">{copied ? 'Link copied' : 'Copy link'}</button>
 					<Dialog.CloseTrigger class="btn">Cancel</Dialog.CloseTrigger>
 					<button class="btn btn-signal" disabled={!changed || options?.pairs === 0} onclick={save}>Save and start a battle</button>
 				</div>
@@ -285,6 +309,14 @@
 </Dialog.Root>
 
 <style>
+	:global(.bp-sub) {
+		margin-left: 26px;
+	}
+	:global(.bp-note) {
+		display: block;
+		font-size: 0.78rem;
+		color: var(--muted);
+	}
 	/* The read-only summary: one row, the whole of it opens the dialog. */
 	:global(.prefs-bar) {
 		display: flex;

@@ -288,8 +288,9 @@ with `acestep-api` (it listens on `http://127.0.0.1:8001`; set
 ./mib brief generate --all --model ace-step/1.5-turbo-lm0.6b --experiment 2026-12-f1-text-to-song --import
 ```
 
-**ACE Music v1 Flash** (`ace-music/v1-flash-mlx-4bit`, shown as "ACE Music v1
-Flash (MLX, 4-bit)") uses the model's own `acemusic` service. The code and the
+**ACE Music v1 Flash** (`ace-music/v1-flash-mlx-8bit`, shown as "ACE Music v1
+Flash (MLX, 8-bit)") uses the model's own `acemusic` service. (The 4-bit entry is
+parked in `benchmark/parked/`.) The code and the
 weights live in `$ACEMUSIC_DIR` (default `/Volumes/RemiqoraData/ACE-Music-V1-Flash`):
 
 ```bash
@@ -298,7 +299,7 @@ cargo build --release --locked          # the acemusic CLI and service (Rust 1.8
 uv sync --extra mlx                     # the Python model workers (MLX, Python 3.12+)
 export ACEMUSIC_PYTHON="$PWD/.venv/bin/python" ACEMUSIC_MODELS="$PWD/models"
 ./target/release/acemusic download --models "$ACEMUSIC_MODELS"   # lm/, drafter/, dit/, decoder/: about 13 GB
-./target/release/acemusic service start --models "$ACEMUSIC_MODELS" --backend mlx --bits 4
+./target/release/acemusic service start --models "$ACEMUSIC_MODELS" --backend mlx --bits 8
 ```
 
 - **Address.** The service listens on `http://127.0.0.1:23765` (or the next free
@@ -312,14 +313,14 @@ export ACEMUSIC_PYTHON="$PWD/.venv/bin/python" ACEMUSIC_MODELS="$PWD/models"
   written; native instrumental gets empty lyrics, which the model turns into
   `[Instrumental]`. It is not in text-to-song: it does not write lyrics itself.
 - **Fixed setup.** `checks` refuse to start unless `/api/info` reports the MLX
-  backends, a 4-bit language model and `readiness: ready`. Each record keeps
+  backends, an 8-bit language model and `readiness: ready`. Each record keeps
   the service's answer with every default filled in (the seed included).
 - **Memory.** On a Mac that is not a Max or Ultra the service runs staged: the
   language model is unloaded before the audio models load, so audio starts only
   after all tokens. The maker's memory figures are from a 48 GB M5 Max.
 
 ```bash
-./mib brief generate --all --model ace-music/v1-flash-mlx-4bit --experiment 2026-12-f1-lyrics-to-song --import
+./mib brief generate --all --model ace-music/v1-flash-mlx-8bit --experiment 2026-12-f1-lyrics-to-song --import
 ```
 
 **Remiqora** runs YuE2 on this machine; `benchmark/systems/yue/yue2-q8_0.yaml`
@@ -379,7 +380,8 @@ the official MLX port (`optimized/mlx` of the stable-audio-3 checkout; set
 ./mib brief generate --all --model stability/stable-audio-3-medium --experiment 2026-12-f1-native-instrumental --import
 ```
 
-**MiniMax Music 3** (`minimax/music3-mlx-4bit`) runs mlx-audio from the venv in
+**MiniMax Music 3, MLX 4-bit** (`minimax/music3-mlx-4bit`, parked in
+`benchmark/parked/` for now: MiniMax Music 3 runs as Q8_0 and BF16) runs mlx-audio from the venv in
 `/Volumes/RemiqoraData/minimax-music3` (set `MINIMAX_MUSIC3_DIR` otherwise) with
 mlx-community's 4-bit conversion of MiniMax's open weights; the first run
 downloads them (~9.2 GB) from Hugging Face.

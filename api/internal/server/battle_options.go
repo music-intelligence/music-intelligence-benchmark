@@ -33,6 +33,7 @@ type optionSystem struct {
 	Variant *string `json:"variant"`
 	Weights string  `json:"weights"`
 	Logo    *string `json:"logo"`
+	Model   *string `json:"model"` // its catalog model (vendor/name), so a link can name the model
 	Pairs   int     `json:"pairs"` // pairs with this system on one side
 }
 
@@ -123,7 +124,7 @@ func (s *Server) battleOptions(w http.ResponseWriter, r *http.Request) {
 	// against the others of its own kind).
 	systems := []optionSystem{}
 	if len(body.Tasks) == 1 {
-		rows, err := s.db.Query(ctx, `SELECT DISTINCT ON (sys.id) sys.id, `+systemName("sys", "m")+`, sys.variant, sys.weights, `+systemLogo("sys", "m")+`
+		rows, err := s.db.Query(ctx, `SELECT DISTINCT ON (sys.id) sys.id, `+systemName("sys", "m")+`, sys.variant, sys.weights, `+systemLogo("sys", "m")+`, sys.model_id
 			FROM experiments e JOIN systems sys ON sys.id = ANY(e.systems) LEFT JOIN models m ON m.id = sys.model_id
 			WHERE e.status = 'active' AND `+votable("e")+` AND e.task_id = $1 AND (NOT $2 OR sys.weights = 'open')`, body.Tasks[0], openOnly)
 		if err != nil {
@@ -132,7 +133,7 @@ func (s *Server) battleOptions(w http.ResponseWriter, r *http.Request) {
 		}
 		for rows.Next() {
 			var o optionSystem
-			if err := rows.Scan(&o.ID, &o.Name, &o.Variant, &o.Weights, &o.Logo); err != nil {
+			if err := rows.Scan(&o.ID, &o.Name, &o.Variant, &o.Weights, &o.Logo, &o.Model); err != nil {
 				rows.Close()
 				s.internal(w, err)
 				return

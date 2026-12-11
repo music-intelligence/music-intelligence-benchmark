@@ -19,7 +19,7 @@ systems:
   - suno/v6
   - suno/v6-mini
   - suno/v6-wild
-  - minimax/music3-mlx-4bit             # local, mlx-audio 4-bit: prompt + lyrics, capped at 300 s
+  # parked (see benchmark/parked): - minimax/music3-mlx-4bit             # local, mlx-audio 4-bit: prompt + lyrics, capped at 300 s
   - minimax/music3-bf16        # remote GPU, audio.cpp BF16 GGUF: prompt + lyrics, frame budget 300 s
   - minimax/music3-q8_0        # remote GPU, audio.cpp Q8_0 GGUF: prompt + lyrics, frame budget 300 s
   - ruach-studio/yue2-rs-ftw-4.6b-v1-bf16 # v1, remote GPU, yue2.cpp (Ruach Studio), BF16: prompt as style + lyrics, maker's preset, cap 300 s
@@ -28,7 +28,7 @@ systems:
   - heartmula/oss-3b-q8_0               # local, audio.cpp (Metal), Q8_0 GGUF: prompt as tags + lyrics with HeartMuLa's section tags, up to 240 s
   - google/lyria-3.5                    # Flow Music (flowmusic-cli --direct): prompt verbatim + lyrics as given, own length
   - treblo/melodia-v3                   # Treblo web app, Custom Lyrics mode
-  - ace-music/v1-flash-mlx-4bit         # local, acemusic service (MLX, LM 4-bit): prompt as caption + lyrics, own length
+  # parked (see benchmark/parked): - ace-music/v1-flash-mlx-4bit         # local, acemusic service (MLX, LM 4-bit): prompt as caption + lyrics, own length
   - ace-music/v1-flash-mlx-8bit         # the same with the language model at 8 bits
 outputs_per_brief: 2       # every system gets the same budget: two kept takes per brief
                            # (one call for Suno and ACE Music, which return two; two calls for YuE2)
