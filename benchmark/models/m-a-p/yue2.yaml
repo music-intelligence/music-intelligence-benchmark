@@ -82,13 +82,11 @@ downloads:
     format: safetensors
     by: maker
     url: https://huggingface.co/m-a-p/YuE2-3B
-    runs_with: [ yue2_infer (official Python pipeline) ]
+    runs_with: [ yue2_infer ]
     precisions:
-      - { id: BF16, size_gb: 7.8, for: NVIDIA GPU with BF16 support and 24 GB, note: "with the YuE2-Vae decoder (FP32, 0.53 GB)" }
-      - { id: FP8, on_load: true, for: supported NVIDIA GPUs, note: "opt-in for the language model; no separate download" }
-    memory: >-
-      Peak 11.2 GiB on an RTX 4090 with the full melody plan, 14.1 GiB at maximum context. An
-      experimental low-VRAM mode ran on an 8 GB laptop with a shorter context.
+      - { id: BF16, size_gb: 7.8, for: NVIDIA 24 GB, note: "Includes the YuE2-Vae decoder (FP32, 0.53 GB)." }
+      - { id: FP8, on_load: true, for: newer NVIDIA GPUs, note: "Optional, for the language model." }
+    memory: "11–14 GiB peak on an RTX 4090; an experimental low-memory mode fits 8 GB."
     source: https://huggingface.co/m-a-p/YuE2-3B
     as_of: "2026-12-11"
   - id: audio-cpp-gguf
@@ -101,7 +99,7 @@ downloads:
       - { id: BF16, size_gb: 7.8, note: with the FP32 decoder }
       - { id: Q8_0, size_gb: 4.5, note: with the F16 decoder }
       - { id: Q4_0, size_gb: 2.9, note: with the F16 decoder }
-    memory: "Peak on an RTX 5090 for a 225-second song: 12.2 GiB BF16, 8.7 GiB Q8_0, 7.6 GiB Q4_0."
+    memory: "Peak for a 225 s song (RTX 5090): 12.2 GiB BF16, 8.7 Q8_0, 7.6 Q4_0."
     as_of: "2026-12-11"
   - id: serveurperso-gguf
     format: gguf
@@ -114,7 +112,7 @@ downloads:
       - { id: Q8_0, size_gb: 4.3, note: with the FP32 decoder }
       - { id: Q6_K, size_gb: 3.5, note: with the FP32 decoder }
       - { id: Q5_K_M, size_gb: 3.2, note: with the FP32 decoder }
-    memory: "A 65-second song in Q8_0 peaks at 5.8 GB at full context, 3.8 GB with --max-seq 8192."
+    memory: "Q8_0 peaks at 5.8 GB for a 65 s song, 3.8 GB with a shorter context."
     note: The publisher makes no Q4.
     as_of: "2026-12-11"
   - id: ahmadw-mlx
@@ -122,11 +120,11 @@ downloads:
     by: community
     publisher: ahmadw
     url: https://huggingface.co/ahmadw/YuE2-3B-MLX
-    runs_with: [ MLX (the repository's generate.py) ]
+    runs_with: [ MLX ]
     precisions:
       - { id: BF16, size_gb: 7.0 }
       - { id: 8-bit, size_gb: 4.2, note: the publisher's recommended default }
-      - { id: 4-bit, size_gb: 3.4, note: "4-bit planner, 8-bit second stage" }
+      - { id: 4-bit, size_gb: 3.4, note: "4-bit first stage, 8-bit second." }
     note: Each folder includes the decoder.
     as_of: "2026-12-11"
   - id: mlx-community
@@ -136,8 +134,8 @@ downloads:
     url: https://huggingface.co/mlx-community/YuE2-3B-bf16
     runs_with: [ MLXEngine (Swift) ]
     precisions:
-      - { id: BF16, size_gb: 7.26, note: "decoder separate (mlx-community/YuE2-Vae-fp32); lower precisions are made as it loads" }
-    memory: "M5 Max, six-minute song: 7.6 GB resident, 14.6 GB peak in BF16."
+      - { id: BF16, size_gb: 7.26, note: "The decoder is a separate download. Lower precisions are converted as it loads." }
+    memory: "14.6 GB peak for a six-minute song in BF16 (M5 Max)."
     as_of: "2026-12-11"
 more_downloads:
   - { label: All quantised versions on Hugging Face, url: "https://huggingface.co/models?other=base_model:quantized:m-a-p/YuE2-3B" }

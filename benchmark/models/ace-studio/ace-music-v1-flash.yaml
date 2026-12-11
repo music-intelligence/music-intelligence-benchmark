@@ -144,20 +144,17 @@ downloads:
     format: safetensors
     by: maker
     url: https://huggingface.co/ACE-Music/ACE-Music-V1-Flash
-    runs_with: [ acemusic (MLX on Mac; vLLM or PyTorch on NVIDIA; C++) ]
+    runs_with: [ acemusic ]
     precisions:
-      - { id: BF16, size_gb: 13.7, for: "Apple silicon, AMD, NVIDIA with 24 GB or more", note: "language model, draft model, DiT and decoder; 10.6 GB without the draft model, which is optional on NVIDIA" }
-      - { id: MLX 4-bit, on_load: true, for: Apple silicon (the default), note: MLX quantises the BF16 language model as it loads }
-      - { id: MLX 8-bit, on_load: true, for: Apple silicon, note: MLX quantises the BF16 language model as it loads }
-      - { id: INT8, size_gb: 9.3, for: "vLLM on GPUs with 10 to 20 GB" }
-      - { id: FP8, size_gb: 9.3, for: "8 GB RTX 40 series (vLLM)" }
-      - { id: MXFP8, size_gb: 9.3, for: "8 GB RTX 50 series (vLLM)" }
-      - { id: INT4, size_gb: 8.6, for: "vLLM on GPUs with 8 GB or less" }
-    memory: >-
-      Mac (measured by the maker on an M5 Max): 7.9 GB for the 4-bit language model with the draft
-      model, 17 GB for the DiT and decoder including MLX's buffer cache. MIB runs it on a 16 GB M4,
-      where the service unloads the language model before rendering (staged).
-    note: One repository, one folder per part; acemusic download fetches only what the machine needs.
+      - { id: BF16, size_gb: 13.7, for: "Mac, AMD, NVIDIA 24 GB+", note: "All four parts. 10.6 GB without the draft model, which is optional on NVIDIA." }
+      - { id: MLX 4-bit, on_load: true, for: Mac (the default) }
+      - { id: MLX 8-bit, on_load: true, for: Mac }
+      - { id: INT8, size_gb: 9.3, for: "NVIDIA 10–20 GB (vLLM)" }
+      - { id: FP8, size_gb: 9.3, for: "RTX 40, 8 GB (vLLM)" }
+      - { id: MXFP8, size_gb: 9.3, for: "RTX 50, 8 GB (vLLM)" }
+      - { id: INT4, size_gb: 8.6, for: "NVIDIA up to 8 GB (vLLM)" }
+    memory: "Mac: about 8 GB to plan, 17 GB to render (M5 Max). A 16 GB Mac works in staged mode."
+    note: acemusic download fetches only the folders your machine needs.
     source: https://github.com/ACE-Music/ACE-Music-V1-Flash/blob/main/docs/INSTALL.md
     as_of: "2026-12-11"
   - id: comfy-org
@@ -167,7 +164,7 @@ downloads:
     url: https://huggingface.co/Comfy-Org/ACE-Music-V1-Flash
     runs_with: [ ComfyUI ]
     precisions:
-      - { id: INT8 ConvRot, size_gb: 6.92, note: one checkpoint file }
+      - { id: INT8 ConvRot, size_gb: 6.92, note: One checkpoint file. }
     as_of: "2026-12-11"
 more_downloads:
   - { label: Other conversions on Hugging Face, url: "https://huggingface.co/models?search=ACE-Music-V1-Flash" }

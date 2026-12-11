@@ -88,18 +88,18 @@ downloads:
     by: maker
     url: https://huggingface.co/stabilityai/stable-audio-3-small-music
     gated: true
-    runs_with: [ stable-audio-3 (official), stable-audio-tools ]
+    runs_with: [ stable-audio-3, stable-audio-tools ]
     precisions:
-      - { id: FP32, size_gb: 2.27, note: "model file; the T5Gemma text encoder folder comes with it" }
-    memory: "Runs without a GPU. Peak 1.7 GB for 5 seconds and 2.4 GB for 120 seconds on an H200."
+      - { id: FP32, size_gb: 2.27, note: "Includes the T5Gemma text encoder." }
+    memory: "Runs without a GPU; 1.7–2.4 GB peak."
     as_of: "2026-12-11"
   - id: official-mlx
     format: mlx
     by: maker
     url: https://github.com/Stability-AI/stable-audio-3/tree/main/optimized/mlx
-    runs_with: [ sa3_mlx (official, Apple silicon) ]
+    runs_with: [ sa3_mlx ]
     precisions:
-      - { id: FP16, note: "DiT and text encoder in FP16, decoder in FP32; fetched from stabilityai/stable-audio-3-optimized on first use" }
+      - { id: FP16, for: Mac, note: "Downloaded on first use." }
     memory: "Peak RAM 1.6 GB on an 8 GB M1."
     as_of: "2026-12-11"
   - id: official-tensorrt
@@ -108,7 +108,7 @@ downloads:
     url: https://huggingface.co/stabilityai/stable-audio-3-optimized
     runs_with: [ TensorRT ]
     precisions:
-      - { id: FP16, size_gb: 0.95, for: "H100 and H200 only (sm_90)", note: experimental LoRA-capable engine for the DiT }
+      - { id: FP16, size_gb: 0.95, for: "H100 and H200 only (sm_90)", note: Experimental. }
     as_of: "2026-12-11"
   - id: audio-cpp-gguf
     format: gguf

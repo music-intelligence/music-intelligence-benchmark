@@ -7,6 +7,17 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.102 · 11 December 2026
+
+**Catalog**
+- The Weights section on model pages is easier to read:
+  - each download set is one line;
+  - each precision is a short row: size, who it's for and whether MIB runs it;
+  - notes are behind *i* marks;
+  - the format guide moved into *How to choose*.
+- A precision an engine makes from the full-precision files, such as MLX 4-bit for ACE Music v1 Flash, now reads *uses BF16*, with a tooltip explaining there is nothing separate to download.
+- Fixed: Stable Audio 3's MLX port showed as two separate tools.
+
 ## v0.101 · 11 December 2026
 
 **Catalog**

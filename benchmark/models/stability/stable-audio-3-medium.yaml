@@ -95,18 +95,18 @@ downloads:
     by: maker
     url: https://huggingface.co/stabilityai/stable-audio-3-medium
     gated: true
-    runs_with: [ stable-audio-3 (official), stable-audio-tools ]
+    runs_with: [ stable-audio-3, stable-audio-tools ]
     precisions:
-      - { id: FP32, size_gb: 10.4, note: "with the T5Gemma text encoder (1.2 GB); the official code runs it in FP16 on NVIDIA" }
-    memory: "Peak 5.1 GB VRAM for 5 seconds and 6.5 GB for 380 seconds on an H200 (about 5.1 GB with chunked decoding). Needs Flash Attention 2."
+      - { id: FP32, size_gb: 10.4, note: "Includes the T5Gemma text encoder (1.2 GB)." }
+    memory: "5–6.5 GB VRAM peak (H200). Needs Flash Attention 2."
     as_of: "2026-12-11"
   - id: official-mlx
     format: mlx
     by: maker
     url: https://github.com/Stability-AI/stable-audio-3/tree/main/optimized/mlx
-    runs_with: [ sa3_mlx (official, Apple silicon) ]
+    runs_with: [ sa3_mlx ]
     precisions:
-      - { id: FP16, note: "DiT and text encoder in FP16, decoder in FP32; fetched from stabilityai/stable-audio-3-optimized on first use" }
+      - { id: FP16, for: Mac, note: "Downloaded on first use." }
     memory: "Peak RAM 3.8 GB on an 8 GB M1."
     as_of: "2026-12-11"
   - id: official-tensorrt
@@ -115,7 +115,7 @@ downloads:
     url: https://huggingface.co/stabilityai/stable-audio-3-optimized
     runs_with: [ TensorRT ]
     precisions:
-      - { id: FP16, size_gb: 2.96, for: "H100 and H200 only (sm_90)", note: experimental LoRA-capable engine for the DiT }
+      - { id: FP16, size_gb: 2.96, for: "H100 and H200 only (sm_90)", note: Experimental. }
     as_of: "2026-12-11"
   - id: audio-cpp-gguf
     format: gguf
@@ -132,9 +132,9 @@ downloads:
     by: community
     publisher: aufklarer
     url: https://huggingface.co/aufklarer/Stable-Audio-3-DiT-Medium-MLX-8bit
-    runs_with: [ sa3_mlx (official, Apple silicon) ]
+    runs_with: [ sa3_mlx ]
     precisions:
-      - { id: 8-bit, size_gb: 5.53, note: "DiT in 8-bit; decoder FP32, text encoder FP16" }
+      - { id: 8-bit, size_gb: 5.53, note: "The DiT in 8-bit; the rest stays higher." }
     as_of: "2026-12-11"
 more_downloads:
   - { label: Other conversions on Hugging Face, url: "https://huggingface.co/models?search=stable-audio-3" }

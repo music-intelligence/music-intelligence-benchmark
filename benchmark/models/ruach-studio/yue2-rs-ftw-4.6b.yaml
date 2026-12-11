@@ -55,19 +55,18 @@ downloads:
     format: gguf
     by: maker
     url: https://huggingface.co/goldhub/YuE2-RS-FTW-4.6B
-    runs_with: [ Ruach Studio (yue2.cpp), command line ]
+    runs_with: [ Ruach Studio, yue2.cpp ]
     precisions:
-      - { id: BF16, size_gb: 9.18, for: "reference quality, 16 GB cards and up" }
-      - { id: Q8_0, size_gb: 4.88, for: the maker's recommended choice, note: the maker measures it as matching BF16 }
-      - { id: Q6_K, size_gb: 3.77, for: 8–12 GB cards, note: the lowest precision the maker supports }
-    memory: "BF16 or Q8_0 from 16 GB, Q8_0 at 12 GB, Q6_K at 8–10 GB with shorter songs."
-    note: Add a decoder; the maker recommends its VAE RS x3 v2 (goldhub/YuE2-VAE-RS-x3).
+      - { id: BF16, size_gb: 9.18, for: "16 GB+, reference quality" }
+      - { id: Q8_0, size_gb: 4.88, for: "12 GB+, the maker's pick", note: The maker measures it as matching BF16. }
+      - { id: Q6_K, size_gb: 3.77, for: 8–12 GB, note: The lowest the maker supports. }
+    note: Needs a decoder; the maker recommends VAE RS x3 v2.
     as_of: "2026-12-11"
   - id: safetensors
     format: safetensors
     by: maker
     url: https://huggingface.co/goldhub/YuE2-RS-FTW-4.6B
-    runs_with: [ YuE2's Python pipeline (m-a-p layout) ]
+    runs_with: [ YuE2's Python pipeline ]
     precisions:
       - { id: BF16, size_gb: 9.27 }
     as_of: "2026-12-11"
@@ -75,10 +74,10 @@ downloads:
     format: safetensors
     by: maker
     url: https://huggingface.co/goldhub/YuE2-RS-FTW-4.6B/tree/main/comfyui
-    runs_with: [ ComfyUI (with a patch for its 38 layers) ]
+    runs_with: [ ComfyUI (patched) ]
     precisions:
-      - { id: BF16, size_gb: 9.81, note: "one file: both towers, decoder and tokenizer" }
-      - { id: INT8 ConvRot, size_gb: 4.97, note: "one file: both towers, decoder and tokenizer" }
+      - { id: BF16, size_gb: 9.81, note: "One file with everything." }
+      - { id: INT8 ConvRot, size_gb: 4.97, note: "One file with everything." }
     as_of: "2026-12-11"
 more_downloads:
   - { label: Community conversions on Hugging Face, url: "https://huggingface.co/models?other=base_model:quantized:goldhub/YuE2-RS-FTW-4.6B" }

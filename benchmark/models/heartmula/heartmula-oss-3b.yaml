@@ -77,10 +77,9 @@ downloads:
     format: safetensors
     by: maker
     url: https://huggingface.co/HeartMuLa/HeartMuLa-oss-3B-happy-new-year
-    runs_with: [ heartlib (official) ]
+    runs_with: [ heartlib ]
     precisions:
-      - { id: FP32, size_gb: 22.4, note: "the happy-new-year model heartlib recommends (15.8 GB) plus HeartCodec (6.6 GB); heartlib runs the model in BF16" }
-    memory: heartlib suggests --lazy_load true on a single GPU; no figure is given.
+      - { id: FP32, size_gb: 22.4, note: "Model 15.8 GB plus HeartCodec 6.6 GB. heartlib runs it in BF16." }
     note: The first release, HeartMuLa/HeartMuLa-oss-3B, is the same size.
     as_of: "2026-12-11"
   - id: themindstudio-gguf
@@ -88,9 +87,9 @@ downloads:
     by: community
     publisher: themindstudio
     url: https://huggingface.co/themindstudio/HeartMuLa-GGUF
-    runs_with: [ MindMuse (macOS app), audio.cpp ]
+    runs_with: [ MindMuse (Mac app), audio.cpp ]
     precisions:
-      - { id: Q8_0, size_gb: 7.66, note: "one file, made from the happy-new-year model" }
+      - { id: Q8_0, size_gb: 7.66, note: "One file, from the happy-new-year model." }
     as_of: "2026-12-11"
   - id: audio-cpp-gguf
     format: gguf
@@ -107,12 +106,12 @@ downloads:
     by: community
     publisher: moonbox-dev
     url: https://huggingface.co/moonbox-dev/HeartMuLa-oss-3B-MLX
-    runs_with: [ Moonbox (its runtime is not public) ]
+    runs_with: [ Moonbox (not public) ]
     precisions:
       - { id: BF16, size_gb: 11.0 }
       - { id: 8-bit, size_gb: 7.3 }
       - { id: 6-bit, size_gb: 6.4 }
-      - { id: 4-bit, size_gb: 5.4, note: the publisher marks it experimental and below its quality threshold }
+      - { id: 4-bit, size_gb: 5.4, note: The publisher marks it experimental. }
     as_of: "2026-12-11"
 more_downloads:
   - { label: All quantised versions on Hugging Face, url: "https://huggingface.co/models?other=base_model:quantized:HeartMuLa/HeartMuLa-oss-3B" }

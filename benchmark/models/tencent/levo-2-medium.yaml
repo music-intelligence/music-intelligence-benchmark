@@ -76,10 +76,10 @@ downloads:
     format: checkpoint
     by: maker
     url: https://huggingface.co/lglg666/SongGeneration-v2-medium
-    runs_with: [ SongGeneration (official PyTorch) ]
+    runs_with: [ SongGeneration ]
     precisions:
-      - { id: Original, size_gb: 7.34, note: "model.pt, precision not stated; add the shared runtime files (lglg666/SongGeneration-Runtime)" }
-    memory: "12 GB of GPU memory without a prompt song, 18 GB with one. --low_mem lowers it."
+      - { id: Original, size_gb: 7.34, note: "Precision not stated. Also needs the shared runtime files." }
+    memory: "12 GB of VRAM, 18 GB with a prompt song; --low_mem lowers it."
     source: https://github.com/levo-demo/LeVo
     as_of: "2026-12-11"
   - id: ckadirt-gguf
@@ -87,14 +87,14 @@ downloads:
     by: community
     publisher: ckadirt
     url: https://huggingface.co/ckadirt/LeVo2-GGUF
-    runs_with: [ LeVo2.cpp (CUDA) ]
+    runs_with: [ LeVo2.cpp (NVIDIA) ]
     licence: "Research, academic and education use only"
     precisions:
       - { id: F16, size_gb: 8.29, note: flow in F32 }
       - { id: Q8_0, size_gb: 3.92 }
       - { id: Q6_K, size_gb: 3.13 }
       - { id: Q4_K_M, size_gb: 2.69 }
-    note: Each size is the language model and flow at that precision plus the F16 VAE; the two parts can be mixed.
+    note: Language model and flow at that precision, plus the F16 decoder.
     as_of: "2026-12-11"
   - id: mlx-community
     format: mlx
@@ -105,7 +105,7 @@ downloads:
     precisions:
       - { id: 4-bit, size_gb: 1.59 }
       - { id: 8-bit, size_gb: 2.98 }
-    note: "Only the token generator: turning the tokens into audio still needs the official PyTorch decoder and runtime files. BF16 and FP32 versions are also published."
+    note: "Token generator only: it still needs the official PyTorch decoder."
     as_of: "2026-12-11"
 more_downloads:
   - { label: Other conversions on Hugging Face, url: "https://huggingface.co/models?search=SongGeneration" }

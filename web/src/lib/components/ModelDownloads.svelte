@@ -6,6 +6,7 @@
 	// plain words; it is general advice, never a measurement of this model.
 	import { Collapsible } from '@ark-ui/svelte/collapsible';
 	import { variantAnchor, type ModelDownload, type System } from '#lib/api.ts';
+	import Tip from '#lib/components/ui/Tip.svelte';
 
 	let {
 		downloads,
@@ -15,10 +16,10 @@
 	}: { downloads: ModelDownload[]; more?: { label: string; url: string }[]; variants: System[]; licence?: string } = $props();
 
 	const GROUPS = [
-		{ key: 'original', title: 'Original weights', formats: ['safetensors', 'checkpoint'], what: 'The files as published, for the maker’s own code. Usually PyTorch on an NVIDIA GPU, at full precision.' },
-		{ key: 'gguf', title: 'GGUF', formats: ['gguf'], what: 'Single-file builds for small C++ engines such as audio.cpp. They run on a CPU, an NVIDIA GPU or a Mac, often in less memory.' },
-		{ key: 'mlx', title: 'MLX', formats: ['mlx'], what: 'Built for Apple’s MLX, for Macs with Apple silicon.' },
-		{ key: 'other', title: 'Other builds', formats: ['onnx', 'other'], what: 'Builds for one engine or one kind of hardware.' }
+		{ key: 'original', title: 'Original', formats: ['safetensors', 'checkpoint'] },
+		{ key: 'gguf', title: 'GGUF', formats: ['gguf'] },
+		{ key: 'mlx', title: 'MLX', formats: ['mlx'] },
+		{ key: 'other', title: 'Other builds', formats: ['onnx', 'other'] }
 	] as const;
 
 	const groups = $derived(GROUPS.map((g) => ({ ...g, sets: downloads.filter((d) => (g.formats as readonly string[]).includes(d.format)) })).filter((g) => g.sets.length));
@@ -33,15 +34,6 @@
 		)
 	);
 
-	/** Plain-language tier of a precision label, for the guide's rules of thumb. */
-	function tier(p: string): string {
-		const x = p.toLowerCase();
-		if (/bf16|fp16|\bf16|fp32|\bf32|16-bit/.test(x)) return 'Full';
-		if (/(^|[^0-9])8|int8|fp8/.test(x)) return '8-bit';
-		if (/q6|q5|6-bit|5-bit/.test(x)) return '5–6-bit';
-		if (/q4|int4|nf4|4-bit/.test(x)) return '4-bit';
-		return '';
-	}
 	const gb = (n: number) => (n >= 10 ? n.toFixed(1) : n.toFixed(2).replace(/0$/, '')) + ' GB';
 	const host = (u: string) => {
 		try {
@@ -52,11 +44,13 @@
 		}
 	};
 	const anyTested = $derived(tested.size > 0);
+	/** The precision an on-load conversion starts from: the set's first downloadable one. */
+	const base = (d: ModelDownload) => d.precisions.find((p) => !p.on_load && p.size_gb != null)?.id ?? 'full-precision';
+	const date = (x: string) => new Date(x + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 </script>
 
 <p class="muted intro">
-	Open weights you can download and run yourself. Sizes are what you download; running needs more memory than that.
-	{#if anyTested}<span class="tested-key">✓ MIB</span> marks what MIB runs, linked to its results.{/if}
+	Files you can download and run yourself.{#if anyTested} <span class="tested-key">✓ MIB</span> marks what MIB runs.{/if}
 </p>
 
 <Collapsible.Root class="choose">
@@ -73,18 +67,24 @@
 					<li><strong>NVIDIA GPU:</strong> the original weights with the maker’s code, or GGUF.</li>
 					<li><strong>Little memory, or no GPU:</strong> a smaller GGUF.</li>
 				</ul>
+				<p class="eyebrow">Formats</p>
+				<ul>
+					<li><strong>Original:</strong> the files as published, for the maker’s own code.</li>
+					<li><strong>GGUF:</strong> single files for small C++ engines such as audio.cpp.</li>
+					<li><strong>MLX:</strong> for Apple’s MLX on Macs.</li>
+				</ul>
 				<p class="eyebrow">Official or community</p>
-				<p>Official sets come from the maker. Community conversions are made by others: quality, licence and the engine they need can differ, so read their page.</p>
+				<p>Community conversions are made by others: quality, licence and the engine they need can differ.</p>
 			</div>
 			<div>
 				<p class="eyebrow">Precision, as a rule of thumb</p>
 				<dl>
 					<dt>Full</dt><dd>BF16, F16, FP32. The reference, and the largest.</dd>
-					<dt>8-bit</dt><dd>Q8_0, INT8, FP8, MLX 8-bit. About half the size of 16-bit; usually hard to tell apart from it.</dd>
-					<dt>5–6-bit</dt><dd>Q6_K, Q5_K_M, MLX 6-bit. Smaller again; small differences can appear.</dd>
-					<dt>4-bit</dt><dd>Q4_K_M, Q4_0, INT4, MLX 4-bit. About a quarter of 16-bit, and the most likely to lose detail.</dd>
+					<dt>8-bit</dt><dd>Q8_0, INT8, FP8. About half the size; usually hard to tell from full.</dd>
+					<dt>5–6-bit</dt><dd>Q6_K, Q5_K_M. Smaller again; small differences can appear.</dd>
+					<dt>4-bit</dt><dd>Q4_K_M, Q4_0, INT4. About a quarter of full, and the most likely to lose detail.</dd>
 				</dl>
-				<p class="muted small">These are general rules for quantised models, not measurements of this one. Each variant MIB runs is rated on its own, so the marked ones can be compared on real results.</p>
+				<p class="muted small">General rules, not measurements of this model. Running needs more memory than the download.</p>
 			</div>
 		</div>
 	</Collapsible.Content>
@@ -93,46 +93,38 @@
 {#each groups as g (g.key)}
 	<div class="group">
 		<h3>{g.title}</h3>
-		<p class="muted small what">{g.what}</p>
 		{#each g.sets as d (d.id)}
-			<div class="set card">
+			<div class="set">
 				<div class="shead">
-					<span class="badge {d.by === 'maker' ? 'official' : ''}">{d.by === 'maker' ? 'Official' : 'Community'}</span>
-					{#if d.publisher}<strong>{d.publisher}</strong>{/if}
-					<a class="mono small" href={d.url} rel="external noopener">{host(d.url)}</a>
-					{#if d.gated}<span class="badge" title="Downloading needs an account and accepting the publisher’s terms">Sign-in and terms</span>{/if}
+					<span class="badge">{d.by === 'maker' ? 'Official' : 'Community'}</span>
+					<a href={d.url} rel="external noopener"><strong>{d.publisher ?? host(d.url).replace(/^huggingface\.co\//, '')}</strong></a>
+					{#if d.runs_with?.length}<span class="muted small">runs in {d.runs_with.join(', ')}</span>{/if}
+					{#if d.gated}<Tip text="Downloading needs a Hugging Face account and accepting the publisher’s terms."><span class="badge">Sign-in</span></Tip>{/if}
+					{#if d.note || (d.licence && d.licence !== licence)}<Tip text={[d.note, d.licence && d.licence !== licence ? `Licence: ${d.licence}` : ''].filter(Boolean).join(' ')}><span class="info" aria-label="More">i</span></Tip>{/if}
 				</div>
-				{#if d.runs_with?.length}<p class="small runs"><span class="muted">Runs with</span> {d.runs_with.join(' · ')}</p>{/if}
-				<div class="table-wrap">
-					<table class="prec">
-						<thead><tr><th>Precision</th><th class="num">Download</th><th>For</th><th></th></tr></thead>
-						<tbody>
-							{#each d.precisions as p (p.id)}
-								{@const sys = tested.get(`${d.id}|${p.id}`)}
-								<tr>
-									<td><span class="mono">{p.id}</span>{#if tier(p.id) && !/\d-bit|int\d|fp8/i.test(p.id)}<span class="tier muted small">{tier(p.id)}</span>{/if}</td>
-									<td class="num mono">{p.on_load ? 'made as it loads' : p.size_gb != null ? gb(p.size_gb) : '–'}</td>
-									<td class="small">{#if p.for}{p.for}{/if}{#if p.for && p.note}<br />{/if}{#if p.note}<span class="muted">{p.note}</span>{/if}</td>
-									<td>{#if sys}<a class="tested" href="#{variantAnchor(sys.id)}" title="MIB runs this as {sys.variant ?? sys.name}">✓ MIB</a>{/if}</td>
-								</tr>
-							{/each}
-						</tbody>
-					</table>
-				</div>
-				{#if d.memory}<p class="small"><span class="muted">Memory</span> {d.memory}</p>{/if}
-				{#if d.note}<p class="small muted">{d.note}</p>{/if}
-				{#if d.licence && d.licence !== licence}<p class="small"><span class="muted">Licence</span> {d.licence}</p>{/if}
+				<table class="prec">
+					<colgroup><col class="c-id" /><col class="c-size" /><col /><col class="c-mark" /></colgroup>
+					<tbody>
+						{#each d.precisions as p (p.id)}
+							{@const sys = tested.get(`${d.id}|${p.id}`)}
+							<tr>
+								<td class="pid"><span class="mono">{p.id}</span>{#if p.note}<Tip text={p.note}><span class="info" aria-label="More">i</span></Tip>{/if}</td>
+								<td class="size mono">{#if p.on_load}<Tip text={`No separate download: it uses the ${base(d)} files and converts them as it loads.`}><span class="muted">uses {base(d)}</span></Tip>{:else if p.size_gb != null}{gb(p.size_gb)}{:else}<span class="muted">–</span>{/if}</td>
+								<td class="for muted">{p.for ?? ''}</td>
+								<td class="mark">{#if sys}<a class="tested" href="#{variantAnchor(sys.id)}" title="MIB runs this as {sys.variant ?? sys.name}">✓ MIB</a>{/if}</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+				{#if d.memory}<p class="small mem"><span class="muted">Memory</span> {d.memory}</p>{/if}
 			</div>
 		{/each}
 	</div>
 {/each}
 
-{#if more.length}
-	<p class="small more">
-		{#each more as l, i (l.url)}{#if i}<span class="muted"> · </span>{/if}<a href={l.url} rel="external noopener">{l.label}</a>{/each}
-	</p>
-{/if}
-<p class="muted small">Sizes and guidance as each publisher states them{downloads[0]?.as_of ? `, checked ${downloads[0].as_of}` : ''}.</p>
+<p class="muted small foot">
+	{#each more as l (l.url)}<a href={l.url} rel="external noopener">{l.label}</a>{' '}·{' '}{/each}Sizes as published{downloads[0]?.as_of ? `, checked ${date(downloads[0].as_of)}` : ''}.
+</p>
 
 <style>
 	.intro {
@@ -213,56 +205,74 @@
 		margin: 0 0 4px;
 	}
 	.group {
-		margin: 0 0 18px;
+		margin: 0 0 16px;
 	}
 	.group h3 {
-		margin: 0;
-	}
-	.what {
-		margin: 2px 0 8px;
+		margin: 0 0 6px;
 	}
 	.set {
-		padding: 10px 14px;
-		margin: 0 0 10px;
+		padding: 8px 0 10px;
+		border-top: 1px solid var(--line);
 	}
 	.shead {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: center;
-		gap: 6px 10px;
+		align-items: baseline;
+		gap: 4px 10px;
+		margin-bottom: 4px;
 	}
 	.shead a {
-		overflow-wrap: anywhere;
+		color: var(--ink);
 	}
-	.badge.official {
-		font-weight: 600;
-	}
-	.runs {
-		margin: 4px 0 6px;
-	}
-	.set p {
-		margin: 6px 0 0;
+	.info {
+		display: inline-grid;
+		place-items: center;
+		width: 15px;
+		height: 15px;
+		margin-left: 5px;
+		border-radius: 999px;
+		border: 1px solid var(--line-strong);
+		color: var(--muted);
+		font: 600 0.62rem/1 var(--font-sans);
+		font-style: italic;
+		vertical-align: 1px;
 	}
 	table.prec {
+		border-collapse: collapse;
+		table-layout: fixed;
 		width: 100%;
+		max-width: 680px;
 	}
-	table.prec td,
-	table.prec th {
-		padding-top: 4px;
-		padding-bottom: 4px;
-		vertical-align: top;
+	.c-id {
+		width: 9.5em;
 	}
-	table.prec td:first-child {
+	.c-size {
+		width: 7.5em;
+	}
+	.c-mark {
+		width: 4.5em;
+	}
+	table.prec td {
+		padding: 3px 18px 3px 0;
+		border: 0;
+		vertical-align: baseline;
 		white-space: nowrap;
 	}
-	table.prec td:nth-child(2) {
-		white-space: nowrap;
+	td.size {
+		text-align: right;
 	}
-	.tier {
-		margin-left: 8px;
+	table.prec td.for {
+		white-space: normal;
+		font-size: 0.9rem;
 	}
-	.more {
-		margin: 0 0 4px;
+	td.mark {
+		padding-right: 0;
+	}
+	.mem {
+		margin: 4px 0 0;
+	}
+	.foot {
+		margin: 4px 0 0;
 	}
 	@media (max-width: 520px) {
 		:global(.choose-body) {
@@ -275,9 +285,20 @@
 		.cols dd {
 			margin-bottom: 6px;
 		}
-		.tier {
-			display: block;
-			margin-left: 0;
+		table.prec td {
+			padding-right: 8px;
+		}
+		.c-id {
+			width: 7.2em;
+		}
+		.c-size {
+			width: 5.6em;
+		}
+		.c-mark {
+			width: 4em;
+		}
+		table.prec td.for {
+			font-size: 0.82rem;
 		}
 	}
 </style>

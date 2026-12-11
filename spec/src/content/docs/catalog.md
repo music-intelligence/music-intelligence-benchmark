@@ -32,7 +32,7 @@ An open model's page has a **Weights** section: the sets of files people can dow
 - **MLX** builds are for Macs with Apple silicon.
 - **Other builds** are made for one engine or one kind of hardware, such as TensorRT.
 
-Each set lists its precisions (BF16, Q8_0, 4-bit, …). Each precision has its download size and who it is for, in the publisher's own words. A set also says what runs it, the memory its publisher measured, and its licence if that differs from the model's. A precision that an engine makes from a larger file as it loads, such as MLX quantising BF16 weights to 4-bit, is listed without a size. Sets that need an account and accepting terms say so.
+Each set lists its precisions (BF16, Q8_0, 4-bit, …). Each precision has its download size and who it is for, in the publisher's own words. A set also says what runs it, the memory its publisher measured, and its licence if that differs from the model's. A precision that an engine makes from a larger file as it loads, such as MLX quantising BF16 weights to 4-bit, has no download of its own. It is shown as using those files. Sets that need an account and accepting terms say so.
 
 There can be dozens of conversions of a popular model, so the list is kept short. It holds:
 
