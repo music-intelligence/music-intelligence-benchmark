@@ -43,7 +43,7 @@ export interface Category {
 /** What POST /api/battles/options answers: the choices, and the battles each still holds for this judge. */
 export interface BattleOptions {
 	categories: { id: string; title: string; family: string; familyTitle: string; open: boolean; pairs: number }[];
-	systems: { id: string; name: string; variant: string | null; weights: string; logo: string | null; model: string | null; pairs: number; versus: number }[];
+	systems: { id: string; name: string; variant: string | null; weights: string; logo: string | null; model: string | null; series: string | null; pairs: number; versus: number }[];
 	/** Battles the whole choice holds. */
 	pairs: number;
 }

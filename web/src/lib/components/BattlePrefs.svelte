@@ -126,11 +126,56 @@
 	type Sys = BattleOptions['systems'][number];
 	const queries = $state<Record<Side, string>>({ systems: '', versus: '' });
 	const fold = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-	const matchesFor = (side: Side) => {
+	/**
+	 * Several systems at once: a whole family (a series with more than one model in
+	 * the category, such as Suno v6 or YuE2) and every variant of one model (YuE2-3B
+	 * BF16 and Q8_0). Picking one adds its systems, each removable on its own.
+	 */
+	interface Group {
+		id: string;
+		name: string;
+		tag: string;
+		members: Sys[];
+	}
+	const groups = $derived.by(() => {
+		const all = options?.systems ?? [];
+		const by = (key: (s: Sys) => string | null) => {
+			const m = new Map<string, Sys[]>();
+			for (const s of all) {
+				const k = key(s);
+				if (k) m.set(k, [...(m.get(k) ?? []), s]);
+			}
+			return m;
+		};
+		const out: Group[] = [];
+		for (const [series, members] of by((s) => s.series))
+			if (new Set(members.map((s) => s.model ?? s.id)).size > 1) out.push({ id: `series:${series}`, name: series, tag: 'whole family', members });
+		for (const [model, members] of by((s) => s.model))
+			if (members.length > 1) out.push({ id: `model:${model}`, name: members[0].name, tag: 'all variants', members });
+		return out.sort((a, b) => a.name.localeCompare(b.name));
+	});
+	type Entry = { kind: 'group'; g: Group } | { kind: 'system'; s: Sys };
+	const entryId = (e: Entry) => (e.kind === 'group' ? `group:${e.g.id}` : e.s.id);
+	const matchesFor = (side: Side): Entry[] => {
 		const q = fold(queries[side].trim());
-		return (options?.systems ?? []).filter((s) => !draft[side].some((x) => x.id === s.id) && (!q || fold(withVariant(s.name, s.variant)).includes(q)));
+		const free = (s: Sys) => !draft[side].some((x) => x.id === s.id);
+		const hit = (t: string) => !q || fold(t).includes(q);
+		return [
+			// A group while some of it is left to add; found by its name or any member's.
+			...groups
+				.filter((g) => g.members.some(free) && (hit(g.name) || g.members.some((s) => hit(withVariant(s.name, s.variant)))))
+				.map((g): Entry => ({ kind: 'group', g })),
+			...(options?.systems ?? []).filter((s) => free(s) && hit(withVariant(s.name, s.variant))).map((s): Entry => ({ kind: 'system', s }))
+		];
 	};
-	const collectionFor = (items: Sys[]) => createListCollection<Sys>({ items, itemToValue: (s) => s.id, itemToString: (s) => withVariant(s.name, s.variant) });
+	const collectionFor = (items: Entry[]) =>
+		createListCollection<Entry>({ items, itemToValue: entryId, itemToString: (e) => (e.kind === 'group' ? `${e.g.name} (${e.g.tag})` : withVariant(e.s.name, e.s.variant)) });
+	function pickEntry(id: string, side: Side) {
+		const g = id.startsWith('group:') ? groups.find((x) => `group:${x.id}` === id) : undefined;
+		const add = g ? g.members : [sysById.get(id)].filter((s): s is Sys => !!s);
+		const have = new Set(draft[side].map((x) => x.id));
+		draft = { ...draft, [side]: [...draft[side], ...add.filter((s) => !have.has(s.id)).map((s) => ({ id: s.id, name: s.name, variant: s.variant }))] };
+	}
 	/** What a system holds in that list: battles with it on a side, or against the systems under test. */
 	const countFor = (s: Sys, side: Side) => (side === 'versus' ? s.versus : s.pairs);
 	const sysById = $derived(new Map((options?.systems ?? []).map((s) => [s.id, s])));
@@ -168,10 +213,7 @@
 		inputBehavior="autohighlight"
 		selectionBehavior="clear"
 		positioning={{ sameWidth: true }}
-		onValueChange={(d) => {
-			const s = d.value[0] && sysById.get(d.value[0]);
-			if (s) toggleSystem(s, true, side);
-		}}
+		onValueChange={(d) => d.value[0] && pickEntry(d.value[0], side)}
 	>
 		<Combobox.Label class="visually-hidden">{side === 'versus' ? 'Find an opponent' : 'Find a system to test'}</Combobox.Label>
 		<Combobox.Control>
@@ -183,12 +225,20 @@
 		<Portal>
 			<Combobox.Positioner>
 				<Combobox.Content class="bp-options">
-					{#each matches as s (s.id)}
-						<Combobox.Item item={s}>
-							<MakerLogo logo={s.logo} name={s.name} size={18} />
-							<Combobox.ItemText class="bp-opt-name">{s.name}</Combobox.ItemText>
-							<WeightsBadge weights={s.weights === 'open' ? 'open' : 'closed'} variant={s.variant} />
-							<span class="bp-count">{battles(countFor(s, side))}</span>
+					{#each matches as e (entryId(e))}
+						<Combobox.Item item={e}>
+							{#if e.kind === 'group'}
+								<MakerLogo logo={e.g.members[0].logo} name={e.g.name} size={18} />
+								<Combobox.ItemText class="bp-opt-name">{e.g.name}</Combobox.ItemText>
+								<span class="badge bp-group">{e.g.tag}</span>
+								<span class="bp-count" title={e.g.members.map((s) => withVariant(s.name, s.variant)).join(', ')}>{e.g.members.length} systems</span>
+							{:else}
+								{@const s = e.s}
+								<MakerLogo logo={s.logo} name={s.name} size={18} />
+								<Combobox.ItemText class="bp-opt-name">{s.name}</Combobox.ItemText>
+								<WeightsBadge weights={s.weights === 'open' ? 'open' : 'closed'} variant={s.variant} />
+								<span class="bp-count">{battles(countFor(s, side))}</span>
+							{/if}
 						</Combobox.Item>
 					{:else}
 						<Combobox.Empty>{options ? (queries[side] ? `Nothing matches “${queries[side]}”.` : 'Every system is picked.') : 'Loading…'}</Combobox.Empty>

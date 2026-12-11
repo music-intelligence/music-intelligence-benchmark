@@ -7,6 +7,14 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.109 · 12 December 2026
+
+**Battles**
+- In battle preferences, the system searches for testing and for Versus also offer groups:
+  - a whole family, such as Suno v6 (v6, mini and wild) or YuE2;
+  - every variant of one model, such as YuE2-3B (BF16 and Q8_0).
+- Picking a group adds each of its systems, and any of them can still be removed on its own.
+
 ## v0.108 · 12 December 2026
 
 **Battles**
