@@ -117,7 +117,7 @@ function upload(r: Remote) {
 	const root = repoRoot();
 	const steps: [string, string[]][] = [
 		['audio', ['-a', '--ignore-existing', `${mediaDir()}/audio/`, `${r.ssh}:${r.dir}/data/media/audio/`]],
-		['generation records', ['-a', '--include=*/', '--include=*.yaml', '--include=*.json', '--exclude=*', '--prune-empty-dirs', `${root}/generation/`, `${r.ssh}:${r.dir}/data/generation/`]]
+		['generation records', ['-a', '--exclude=.mib-hashes.json', '--include=*/', '--include=*.yaml', '--include=*.json', '--exclude=*', '--prune-empty-dirs', `${root}/generation/`, `${r.ssh}:${r.dir}/data/generation/`]]
 	];
 	for (const [what, a] of steps) {
 		if (!existsSync(a.at(-2)!.replace(/\/$/, ''))) continue;

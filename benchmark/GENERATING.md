@@ -500,7 +500,7 @@ account and credits). It uses that account's Flow credits.
 ./mib brief generate --all --model google/lyria-3.5 --experiment 2026-12-f1-lyrics-to-song --import
 ```
 
-### On a rented GPU (MiniMax Music 3 BF16, YuE2-RS-FTW-4.6B v1)
+### On a rented GPU (MiniMax Music 3 BF16, YuE2-RS-FTW-4.6B v1, ACE Music v1 Flash BF16, YuE2-3B BF16)
 
 Some `kind: command` systems run on a GPU machine reached over SSH instead of
 this one: `cli/adapters/ssh_worker.py` sends the adapter scripts, runs the
@@ -510,7 +510,9 @@ instance still bills for its disk).
 
 - **Machine.** A Vast.ai instance from a private template with the image
   `ghcr.io/0xshug0/audio.cpp:full-cuda12-<date>` (a dated tag, so every rental
-  runs the same audio.cpp), SSH launch mode, 50 GB of disk, one GPU with 24 GB
+  runs the same audio.cpp), SSH launch mode, 50 GB of disk (80 GB to run ACE
+  Music v1 Flash and YuE2-3B on the same machine: their Python environments are
+  about 10 and 6 GB beside the weights), one GPU with 24 GB
   (an RTX PRO 4000 Blackwell was used: MiniMax peaks at 18.9 GB, FTW at 9.7 GB),
   on-demand. Add this machine's SSH key under Keys. Ghostty users log in by hand
   with `TERM=xterm-256color ssh …`; mib sets that itself.
@@ -558,9 +560,33 @@ instance still bills for its disk).
   generation, about 3 minutes per brief with setup and copying back, before
   runs overlapped).
 
+- **ACE Music v1 Flash BF16** (`ace-music/v1-flash-bf16`) runs the model's own
+  service as on the Mac, here with the language model in vLLM at BF16 and the
+  DiT and decoder in PyTorch. Before the first take `setup_acemusic.sh` fetches
+  the release commit the Mac runs, installs its locked PyTorch + vLLM
+  environment with uv and builds the `acemusic` CLI (Rust; the binary is kept by
+  `--cache` for the next worker), while `hf_fetch.py` downloads `lm/`, `dit/` and
+  `decoder/` (10.5 GB). `start_acemusic.sh` then starts `acemusic serve
+  --backend pytorch --lm-backend vllm --precision bf16` once, detached, and waits
+  for its models; it stays up between takes, so only the first take of a worker
+  waits for loading. `acemusic_http.py` refuses to run unless `/api/info` reports
+  vLLM, BF16 and PyTorch audio, then makes the song through the same HTTP calls
+  as on the Mac and copies the FLAC home. No draft model (the NVIDIA default).
+- **YuE2-3B BF16** (`yue/yue2-bf16`) runs the official inference package the
+  model's repository ships (`yue2_infer` 0.1.5 wheel, fetched with the weights at
+  the pinned commit; `setup_yue2.sh` installs it with uv into `/opt/yue2-env`).
+  `yue2_official.py` loads the pipeline once per run and makes the brief's two
+  takes (seeds s and s+1) with the package's defaults: `cot="full"`, BF16
+  language models, the FP32 YuE2-Vae decoder. Its model card measures a
+  3.6-minute song in 71 s on an RTX 4090, 11 GiB peak. Lyrics-to-song only, like
+  the other YuE2 builds.
+
 ```bash
 MIB_WORKER=ssh://root@sshN.vast.ai:PORT ./mib brief generate --all --model minimax/music3-bf16 --experiment 2026-12-f1-lyrics-to-song
 MIB_WORKER=ssh://root@sshN.vast.ai:PORT ./mib brief generate --all --model ruach-studio/yue2-rs-ftw-4.6b-v1-bf16 --experiment 2026-12-f1-lyrics-to-song
+MIB_WORKER=ssh://root@sshN.vast.ai:PORT ./mib brief generate lyrics-0001 --model ace-music/v1-flash-bf16 --experiment 2026-12-f1-lyrics-to-song
+MIB_WORKER=ssh://root@sshN.vast.ai:PORT ./mib brief generate --all --model ace-music/v1-flash-bf16 --experiment 2026-12-f1-native-instrumental
+MIB_WORKER=ssh://root@sshN.vast.ai:PORT ./mib brief generate --all --model yue/yue2-bf16 --experiment 2026-12-f1-lyrics-to-song
 ```
 
 ### Separating vocals (F5: BS-RoFormer, Mel-Band RoFormers, HTDemucs, Open-Unmix)

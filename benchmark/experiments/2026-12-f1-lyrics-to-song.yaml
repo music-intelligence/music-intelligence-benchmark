@@ -13,6 +13,7 @@ task: f1-lyrics-to-song
 status: active
 systems:
   - yue/yue2-q8_0                       # local, Remiqora (only the Q8_0 weights are installed)
+  - yue/yue2-bf16                       # remote GPU, the official yue2_infer package at BF16 (FP32 decoder), two takes per run
   - ace-step/1.5-turbo-lm0.6b           # local, official ACE-Step API: prompt + lyrics
   - ace-music/v1
   - ace-music/v1.1-preview
@@ -30,6 +31,7 @@ systems:
   - treblo/melodia-v3                   # Treblo web app, Custom Lyrics mode
   # parked (see benchmark/parked): - ace-music/v1-flash-mlx-4bit         # local, acemusic service (MLX, LM 4-bit): prompt as caption + lyrics, own length
   - ace-music/v1-flash-mlx-8bit         # the same with the language model at 8 bits
+  - ace-music/v1-flash-bf16             # remote GPU, acemusic service (vLLM BF16 LM, PyTorch audio): same request as on the Mac
 outputs_per_brief: 2       # every system gets the same budget: two kept takes per brief
                            # (one call for Suno and ACE Music, which return two; two calls for YuE2)
 selection: all             # every output is used; nothing is hand-picked

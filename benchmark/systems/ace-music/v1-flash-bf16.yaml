@@ -1,0 +1,77 @@
+# yaml-language-server: $schema=../../../packages/schemas/system.json
+id: ace-music/v1-flash-bf16
+name: ACE Music v1 Flash (BF16)
+model: ace-studio/ace-music-v1-flash
+variant: BF16
+download: { id: official, precision: BF16 }
+provider: ACE Music
+weights: open
+url: https://github.com/ACE-Music/ACE-Music-V1-Flash
+access: local inference (remote GPU)
+licence: >-
+  Code Apache-2.0; weights under the ACE Music v1 Flash Community License
+  Agreement (TimeDomain, Inc.).
+description: >-
+  ACE Music v1 Flash at full precision on a rented NVIDIA GPU, through the
+  model's own service as its maker runs it there: the language model in vLLM at
+  BF16 and the diffusion transformer and decoder in PyTorch, without the optional
+  draft model (the default on NVIDIA). Same release, settings and briefs as the
+  MLX 8-bit entry on a Mac: it gets the brief's description as its caption and the
+  lyrics as written; an instrumental gets empty lyrics, which the model turns into
+  [Instrumental]. Length, tempo, key and language are left to the model.
+pipeline:
+  - name: ACE Music v1 Flash LM (Qwen3.5 2B, looped)
+    role: plans the song, can write an ABC score, then 25 music tokens a second
+    precision: BF16 (vLLM)
+  - name: ACE Music v1 Flash DiT and decoder
+    role: render 48 kHz stereo audio in 30.72-second windows
+    precision: PyTorch, as released
+configurations:
+  - id: default
+    description: >-
+      acemusic serve --backend pytorch --lm-backend vllm --precision bf16, loop
+      depth 2, the service's evaluated defaults for sampling, solver, steps and
+      guidance, concurrency 1, no draft model, a fresh seed per take (recorded).
+      Streaming or staged and vLLM's memory share are the service's own choice
+      for the card, recorded from /api/launch. The service stays resident between
+      takes, so only the first take of a worker waits for the models to load.
+output_policy:
+  policy: all              # every output is kept and used
+  per_call: 1              # one song per session
+# Generated on a rented GPU (see GENERATING.md, "On a rented GPU"). The release
+# commit is the one the Mac entries run; the weights are pinned to a Hugging Face
+# commit. setup_acemusic.sh installs the environment and builds the service
+# (outside the GPU lock), start_acemusic.sh starts it once and waits for its models;
+# acemusic_http.py refuses to run unless the service reports vLLM at BF16.
+generate:
+  kind: command
+  run:
+    command: [python3, "{{repo}}/cli/adapters/ssh_worker.py",
+      --send, "{{repo}}/cli/adapters/acemusic_http.py", --send, "{{repo}}/cli/adapters/runinfo.py",
+      --send, "{{repo}}/cli/remote/hf_fetch.py", --send, "{{repo}}/cli/remote/setup_acemusic.sh", --send, "{{repo}}/cli/remote/start_acemusic.sh",
+      --cache, /opt/acemusic-bin, --fetch, "{{out}}",
+      --prepare, 'python3 hf_fetch.py ACE-Music/ACE-Music-V1-Flash 5d871e92f030e22ff9f2f8b1c61c78ffc7de6549 /models/ACE-Music-V1-Flash config.json lm/chat_template.jinja lm/config.json lm/loop/config.json lm/loop/weights.safetensors lm/model.safetensors lm/preprocessor_config.json lm/processor_config.json lm/tokenizer.json lm/tokenizer_config.json dit/config.json dit/tokenizer/merges.txt dit/tokenizer/tokenizer.json dit/tokenizer/tokenizer_config.json dit/tokenizer/vocab.json dit/weights.safetensors decoder/config.json decoder/weights.safetensors & w=$!; bash setup_acemusic.sh 43ceef1d021d885895751bf8706aaef0512ba74e /opt/acemusic /opt/acemusic-bin; s=$?; wait $w; fw=$?; [ $s -eq 0 ] && [ $fw -eq 0 ] && bash start_acemusic.sh /opt/acemusic /opt/acemusic-bin /models/ACE-Music-V1-Flash 23765 -- --backend pytorch --lm-backend vllm --precision bf16 --loop-depth 2', --,
+      python3, "{{repo}}/cli/adapters/acemusic_http.py", --bin, /opt/acemusic-bin, --models, /models/ACE-Music-V1-Flash,
+      --expect, lm_backend=vllm, --expect, flash_precision=BF16, --expect, audio_backend=pytorch,
+      --prompt, "{{prompt}}", --lyrics, "{{lyrics}}", --seed, "{{seed}}", --output, "{{out}}"]
+    output: flac
+    info:
+      - [python3, "{{repo}}/cli/adapters/ssh_worker.py", --no-lock, --, sh, -c, "cat /opt/acemusic-bin/build.json 2>/dev/null || echo 'acemusic not built yet'; nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader; cat /models/ACE-Music-V1-Flash/.mib-manifest.json 2>/dev/null || echo 'weights not fetched yet'"]
+    timeout_s: 5400
+    concurrency: 2           # the next brief queues on the worker while this one's song copies home
+  by_task:
+    f1-native-instrumental:   # empty lyrics: the model's own instrumental
+      run:
+        command: [python3, "{{repo}}/cli/adapters/ssh_worker.py",
+          --send, "{{repo}}/cli/adapters/acemusic_http.py", --send, "{{repo}}/cli/adapters/runinfo.py",
+          --send, "{{repo}}/cli/remote/hf_fetch.py", --send, "{{repo}}/cli/remote/setup_acemusic.sh", --send, "{{repo}}/cli/remote/start_acemusic.sh",
+          --cache, /opt/acemusic-bin, --fetch, "{{out}}",
+          --prepare, 'python3 hf_fetch.py ACE-Music/ACE-Music-V1-Flash 5d871e92f030e22ff9f2f8b1c61c78ffc7de6549 /models/ACE-Music-V1-Flash config.json lm/chat_template.jinja lm/config.json lm/loop/config.json lm/loop/weights.safetensors lm/model.safetensors lm/preprocessor_config.json lm/processor_config.json lm/tokenizer.json lm/tokenizer_config.json dit/config.json dit/tokenizer/merges.txt dit/tokenizer/tokenizer.json dit/tokenizer/tokenizer_config.json dit/tokenizer/vocab.json dit/weights.safetensors decoder/config.json decoder/weights.safetensors & w=$!; bash setup_acemusic.sh 43ceef1d021d885895751bf8706aaef0512ba74e /opt/acemusic /opt/acemusic-bin; s=$?; wait $w; fw=$?; [ $s -eq 0 ] && [ $fw -eq 0 ] && bash start_acemusic.sh /opt/acemusic /opt/acemusic-bin /models/ACE-Music-V1-Flash 23765 -- --backend pytorch --lm-backend vllm --precision bf16 --loop-depth 2', --,
+          python3, "{{repo}}/cli/adapters/acemusic_http.py", --bin, /opt/acemusic-bin, --models, /models/ACE-Music-V1-Flash,
+          --expect, lm_backend=vllm, --expect, flash_precision=BF16, --expect, audio_backend=pytorch,
+          --prompt, "{{prompt}}", --lyrics, "", --seed, "{{seed}}", --output, "{{out}}"]
+        output: flac
+        timeout_s: 5400
+        concurrency: 2
+  model_version: ACE Music v1 Flash (acemusic @43ceef1d, weights @5d871e92, BF16 vLLM LM, PyTorch DiT and decoder, CUDA)
+verified: false            # set true once a take has been generated and checked

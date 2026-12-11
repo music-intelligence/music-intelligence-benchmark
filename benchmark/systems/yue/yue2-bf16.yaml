@@ -7,13 +7,14 @@ download: { id: official, precision: BF16 }
 provider: M-A-P (Multimodal Art Projection)
 weights: open
 url: https://github.com/multimodal-art-projection/YuE
-access: local inference
+access: local inference (remote GPU)
 licence: >-
   Code Apache-2.0; weights CC BY-NC 4.0 with additional creator permission
   (see MODEL_LICENSE in the repository).
 description: >-
-  YuE2-3B run with the official pipeline at its documented precision (BF16
-  generator, FP32 VAE decoder), default settings. Symbolic planning is on, as by
+  YuE2-3B run on a rented NVIDIA GPU with the official inference package from
+  the model's own repository (yue2_infer 0.1.5) at its documented precision (BF16
+  generator, FP32 YuE2-Vae decoder), default settings. Symbolic planning is on, as by
   default: YuE2 first writes its own melody and chords (ABC) from the prompt and
   lyrics, then renders audio from that plan. The plan is the model's own work,
   not a supplied score, so this is ordinary lyrics-to-song generation. Outputs
@@ -27,11 +28,31 @@ pipeline:
     role: decodes acoustic latents to 48 kHz stereo audio
     precision: FP32
 output_policy:
-  policy: all              # one pipeline call gives one song; every call's song is kept
-  per_call: 1
+  policy: all              # every song is kept
+  per_call: 2              # one run loads the pipeline once and makes a brief's two takes (seeds s, s+1)
 configurations:
   - id: default
     description: >-
-      Official yue2_infer pipeline, defaults (cot=full, YuE2-Vae decoder). Record
-      the release tag, seed and any changed setting with each take.
-verified: false            # set true once version, terms and output rights are checked
+      Official yue2_infer 0.1.5 pipeline, defaults (cot=full, the package's
+      sampling settings, YuE2-Vae decoder), lyrics section tags capitalised as
+      YuE2 learned them. The pipeline loads once per run and makes the brief's
+      open takes, seeds s and s+1, each recorded.
+# Generated on a rented GPU (see GENERATING.md, "On a rented GPU"). The weights,
+# the decoder and the inference wheel (shipped in the model's own repo) are pinned
+# to Hugging Face commits; setup_yue2.sh installs the wheel outside the GPU lock.
+generate:
+  kind: command
+  run:
+    command: [python3, "{{repo}}/cli/adapters/ssh_worker.py",
+      --send, "{{repo}}/cli/adapters/yue2_official.py", --send, "{{repo}}/cli/adapters/yue2cpp.py", --send, "{{repo}}/cli/adapters/runinfo.py",
+      --send, "{{repo}}/cli/remote/hf_fetch.py", --send, "{{repo}}/cli/remote/setup_yue2.sh", --receipt, "{{out}}",
+      --prepare, 'python3 hf_fetch.py m-a-p/YuE2-3B 8f24312f187763b9854adeec87e437e2b03bbff1 /models/YuE2-3B config.json generation_config.json model.safetensors modeling_yue2.py qwen.tiktoken weights_manifest.json yue2_generation_config.json yue2_infer-0.1.5-py3-none-any.whl & m=$!; python3 hf_fetch.py m-a-p/YuE2-Vae 152733a19ad43aa67e367f9b5503ef8075bb5126 /models/YuE2-Vae config.json model.safetensors modeling_vae.py weights_manifest.json & v=$!; wait $m; fm=$?; wait $v; fv=$?; [ $fm -eq 0 ] && [ $fv -eq 0 ] && bash setup_yue2.sh /models/YuE2-3B/yue2_infer-0.1.5-py3-none-any.whl /opt/yue2-env', --,
+      /opt/yue2-env/bin/python, "{{repo}}/cli/adapters/yue2_official.py", --model, /models/YuE2-3B, --vae, /models/YuE2-Vae,
+      --prompt, "{{prompt}}", --lyrics, "{{lyrics}}", --seed, "{{seed}}", --batch, "{{takes}}", --output, "{{out}}"]
+    output: json             # a receipt naming the run's songs (FLAC)
+    info:
+      - [python3, "{{repo}}/cli/adapters/ssh_worker.py", --no-lock, --, sh, -c, "cat /opt/yue2-env/.mib-ok 2>/dev/null || echo 'yue2_infer not installed yet'; nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader; cat /models/YuE2-3B/.mib-manifest.json /models/YuE2-Vae/.mib-manifest.json 2>/dev/null || echo 'weights not fetched yet'"]
+    timeout_s: 5400
+    concurrency: 2           # the next brief queues on the worker while this one's songs copy home
+  model_version: YuE2-3B (m-a-p @8f24312f, BF16; YuE2-Vae @152733a1, FP32; yue2_infer 0.1.5, PyTorch, CUDA)
+verified: false            # set true once a take has been generated and checked

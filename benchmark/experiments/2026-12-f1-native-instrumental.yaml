@@ -28,6 +28,7 @@ systems:
   - levo/levo2-medium-mlx-4bit         # local, SongGeneration-MLX: upstream's pure-music route (bgm), its own length up to the task's limit
   # parked (see benchmark/parked): - ace-music/v1-flash-mlx-4bit        # local, acemusic service (MLX, LM 4-bit): prompt as caption, empty lyrics (its instrumental), own length
   - ace-music/v1-flash-mlx-8bit        # the same with the language model at 8 bits
+  - ace-music/v1-flash-bf16            # remote GPU, acemusic service (vLLM BF16 LM, PyTorch audio): empty lyrics, own length
 outputs_per_brief: 2       # two takes, one run each
 selection: all
 seed: 20261203

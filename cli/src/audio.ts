@@ -390,6 +390,42 @@ async function checksFor(path: string, srcHash: string, info: { sample_rate: num
 	return result;
 }
 
+/** New takes processed at once by import (each runs ffmpeg several times). */
+const IMPORT_CONCURRENCY = 4;
+
+/** Source hashes kept beside the experiment's takes, by size and modification time, so
+ * import reads only files that are new or changed (not the whole experiment, gigabytes). */
+function hashCache(base: string) {
+	const file = join(base, '.mib-hashes.json');
+	let known: Record<string, { size: number; mtime: number; sha256: string }> = {};
+	try {
+		known = JSON.parse(readFileSync(file, 'utf8'));
+	} catch {}
+	let changed = false;
+	return {
+		of(path: string): string {
+			const st = statSync(path), name = path.slice(base.length + 1);
+			const k = known[name];
+			if (k && k.size === st.size && k.mtime === st.mtimeMs) return k.sha256;
+			const h = sha256(readFileSync(path));
+			known[name] = { size: st.size, mtime: st.mtimeMs, sha256: h };
+			changed = true;
+			return h;
+		},
+		save() {
+			if (!changed) return;
+			// Another import may have saved meanwhile: keep its entries too.
+			let now: typeof known = {};
+			try {
+				now = JSON.parse(readFileSync(file, 'utf8'));
+			} catch {}
+			const tmp = `${file}.${process.pid}.tmp`;
+			writeFileSync(tmp, JSON.stringify({ ...now, ...known }) + '\n');
+			renameSync(tmp, file);
+		}
+	};
+}
+
 export async function importOutputs(experiment: string, only?: (o: ManifestEntry) => boolean, opts: { sync?: boolean } = {}) {
 	const b = load();
 	if (b.errors.length) fail('benchmark/ has errors; run `mib validate`');
@@ -412,12 +448,24 @@ export async function importOutputs(experiment: string, only?: (o: ManifestEntry
 	const manifest = readManifest(experiment);
 	const sql = db();
 	let imported = 0, skipped = 0, missing = 0, failed = 0, reencoded = 0;
+	// What the database already holds for this experiment, in two queries (not two per take:
+	// under `mib remote` each query is a round trip through the tunnel).
+	const key = (system: string, brief: string, take: number) => `${system}|${brief}|${take}`;
+	const rows = new Map<string, any>();
+	for (const r of await sql`SELECT system_id, brief_id, take, source_sha256, audio_key, meta->'generation' AS record,
+			meta->'peaks' IS NOT NULL AS has_peaks, (meta->'web'->>'v')::int AS web_v, (meta->'checks'->>'v')::int AS checks_v
+			FROM outputs WHERE experiment_id = ${experiment}`)
+		rows.set(key(r.system_id, r.brief_id, r.take), r);
+	const failures = new Set<string>();
+	for (const r of await sql`SELECT system_id, brief_id, take FROM output_failures WHERE experiment_id = ${experiment}`)
+		failures.add(key(r.system_id, r.brief_id, r.take));
+	const hashes = hashCache(base);
 
-	for (const o of manifest.outputs) {
-		if (only && !only(o)) continue;
+	const one = async (o: ManifestEntry) => {
+		if (only && !only(o)) return;
 		if (!runsIn(e, o.system) || !allowed.has(o.brief)) {
 			console.log(`skip ${o.system} ${o.brief}: not part of ${experiment}`);
-			continue;
+			return;
 		}
 		if (o.status === 'failed') {
 			// A failed take is part of the record: it counts against the system, never regenerated.
@@ -425,28 +473,27 @@ export async function importOutputs(experiment: string, only?: (o: ManifestEntry
 				VALUES (${experiment}, ${o.system}, ${o.brief}, ${o.take}, ${String(o.notes ?? '')})
 				ON CONFLICT (experiment_id, system_id, brief_id, take) DO UPDATE SET note = EXCLUDED.note`;
 			failed++;
-			continue;
+			return;
 		}
-		await sql`DELETE FROM output_failures WHERE experiment_id = ${experiment} AND system_id = ${o.system}
-			AND brief_id = ${o.brief} AND take = ${o.take}`;
+		if (failures.has(key(o.system, o.brief, o.take)))
+			await sql`DELETE FROM output_failures WHERE experiment_id = ${experiment} AND system_id = ${o.system}
+				AND brief_id = ${o.brief} AND take = ${o.take}`;
 		let path = findFile(base, o.file);
 		if (!path) {
 			if (o.status === 'done') console.log(`missing file for done entry: ${o.file}`);
 			if (o.status === 'generated') console.log(`waiting for audio: save ${o.notes ?? "the song"} as ${o.file.replace(/\.[a-z0-9]+$/i, "")}.mp3 (or .wav)`);
 			missing++;
-			continue;
+			return;
 		}
 		// A WAV becomes FLAC first (lossless, checked); the take is then the FLAC.
 		path = await toFlac(path);
-		const srcHash = sha256(readFileSync(path));
+		const srcHash = hashes.of(path);
 		// The generation record written by `mib brief generate`, if any.
 		const recordPath = path.replace(/\.[a-z0-9]+$/i, '.json');
 		const record = existsSync(recordPath) ? JSON.parse(readFileSync(recordPath, 'utf8')) : undefined;
 		// What the service reports it actually used for this take (rewritten style, its own lyrics).
 		const used = (record?.used as any[] | undefined)?.find((u) => u.take === o.take);
-		const [row] = await sql`SELECT source_sha256, audio_key, meta->'generation' AS record,
-			meta->'peaks' IS NOT NULL AS has_peaks, (meta->'web'->>'v')::int AS web_v, (meta->'checks'->>'v')::int AS checks_v FROM outputs
-			WHERE experiment_id = ${experiment} AND system_id = ${o.system} AND brief_id = ${o.brief} AND take = ${o.take}`;
+		const row = rows.get(key(o.system, o.brief, o.take));
 		// Imported earlier as the WAV this FLAC was made from: the same audio, so only
 		// the record of the source changes; the web copy stays as it is.
 		const wasWav = originalSha256(path);
@@ -485,15 +532,15 @@ export async function importOutputs(experiment: string, only?: (o: ManifestEntry
 				await sql`UPDATE outputs SET meta = meta || ${sql.json(patch as any)} WHERE experiment_id = ${experiment}
 					AND system_id = ${o.system} AND brief_id = ${o.brief} AND take = ${o.take}`;
 			skipped++;
-			continue;
+			return;
 		}
 		const { bytes, ext, info } = await prepare(path, target, peak);
 		if (maxDur && info.duration_s > maxDur + 1) console.log(`warning: ${o.file} is ${Math.round(info.duration_s)}s (task limit ${maxDur}s)`);
 		const webHash = sha256(bytes);
-		const key = `audio/${webHash.slice(0, 2)}/${webHash}${ext}`;
-		mkdirSync(join(mediaDir(), key, '..'), { recursive: true });
-		writeFileSync(join(mediaDir(), key), bytes);
-		const wave = await peaks(join(mediaDir(), key));
+		const audioKey = `audio/${webHash.slice(0, 2)}/${webHash}${ext}`;
+		mkdirSync(join(mediaDir(), audioKey, '..'), { recursive: true });
+		writeFileSync(join(mediaDir(), audioKey), bytes);
+		const wave = await peaks(join(mediaDir(), audioKey));
 		const checks = checked ? await checksFor(path, srcHash, info, requestedFor(o.system)) : undefined;
 		if (checks?.flags.length) {
 			flagged++;
@@ -519,13 +566,22 @@ export async function importOutputs(experiment: string, only?: (o: ManifestEntry
 			...(record ? { generation: record } : {})
 		};
 		await sql`INSERT INTO outputs (experiment_id, system_id, brief_id, take, source_sha256, audio_key, duration_s, lufs, meta)
-			VALUES (${experiment}, ${o.system}, ${o.brief}, ${o.take}, ${srcHash}, ${key}, ${info.duration_s}, ${info.lufs}, ${sql.json(meta)})
+			VALUES (${experiment}, ${o.system}, ${o.brief}, ${o.take}, ${srcHash}, ${audioKey}, ${info.duration_s}, ${info.lufs}, ${sql.json(meta)})
 			ON CONFLICT (experiment_id, system_id, brief_id, take) DO UPDATE SET source_sha256=EXCLUDED.source_sha256,
 				audio_key=EXCLUDED.audio_key, duration_s=EXCLUDED.duration_s, lufs=EXCLUDED.lufs, meta=EXCLUDED.meta`;
 		imported++;
 		console.log(
 			`imported ${o.system.padEnd(28)} ${o.brief} t${o.take}  ${info.duration_s.toFixed(1).padStart(6)}s  ${info.source_lufs} → ${info.lufs} LUFS`
 		);
+	};
+	// New takes need ffmpeg (loudness, the listening copy, waveform, checks): a few at a time.
+	const todo = manifest.outputs.filter((o) => !only || only(o));
+	let next = 0;
+	const worker = async () => { while (next < todo.length) await one(todo[next++]); };
+	try {
+		await Promise.all(Array.from({ length: IMPORT_CONCURRENCY }, worker));
+	} finally {
+		hashes.save();
 	}
 	console.log(`done: ${imported} imported${reencoded ? ` (${reencoded} re-encoded to the common format)` : ''}, ${skipped} unchanged, ${failed} failed, ${missing} not generated yet${checked ? `; ${flagged} with technical flags (checks@v${CHECKS_V})` : ''}`);
 	return { imported, skipped, failed, missing };
