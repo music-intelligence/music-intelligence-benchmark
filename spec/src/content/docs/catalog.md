@@ -19,6 +19,8 @@ The registry, described in [Systems & access](/spec/systems-and-access#the-regis
 | **Evaluation** | Ratings with 95% intervals per benchmark and per task, head-to-head records, the variants MIB runs | MIB only |
 | **Community** | How many judges use it, have tried it or want to, and how many asked MIB to benchmark it | Registered judges |
 
+On the page, a strip under the title answers the most common questions first: how it rated, whether its outputs may be used commercially, how to get it, and one key spec. The main column holds the evaluation and what it can do, how MIB runs it, its weights and its licence. A side column holds the facts, community counts, related entries, history and links.
+
 The layers are shown separately and never merged. A community count does not change a rating, and a maker's claim does not count as a result.
 
 An entry's **weights** are open (anyone can download and run it) or closed. A model its maker has announced for an open release counts as open weights from the announcement, marked *planned* until it is out, so the open-weights filter shows what is coming as well as what is here.

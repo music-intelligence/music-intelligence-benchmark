@@ -24,6 +24,10 @@
 		FIXED_LENGTH,
 		STATUS_LABEL,
 		SUPPORT_LABEL,
+		TERM_LABEL,
+		LICENCE_KIND,
+		type TermAnswer,
+		type ModelTerms,
 		api,
 		durationText,
 		featureState,
@@ -212,20 +216,75 @@
 			.map((l) => ({ ...l, host: (() => { try { return new URL(l.url).hostname.replace(/^www\./, ''); } catch { return l.url; } })() }));
 	});
 
-	const sections = $derived(
+	const mainSections = $derived(
 		[
-			['capabilities', 'Capabilities', capGroups.length > 0],
-			['specs', 'Specifications', specRows.length > 0 || prof.observed.length > 0],
 			['benchmarks', 'Benchmarks', true],
+			['capabilities', 'Capabilities', capGroups.length > 0],
+			['specs', 'Specs', specRows.length > 0 || prof.observed.length > 0],
 			['variants', many ? 'Variants' : 'How MIB runs it', m.variants.length > 0],
 			['weights', 'Weights', (meta.downloads ?? []).length > 0],
-			['licence', 'Licence', !!meta.terms],
-			['community', 'Community', true],
-			['history', 'History', history.length > 0],
-			['related', 'Related', prof.relations.length + data.siblings.length + alternatives.length > 0],
-			['resources', 'Resources', links.length > 0]
+			['licence', 'Licence', !!meta.terms]
 		].filter((s) => s[2]) as [string, string, boolean][]
 	);
+	const sideSections = $derived(
+		[
+			['community', 'Community', true],
+			['related', 'Related', prof.relations.length + data.siblings.length + alternatives.length > 0],
+			['history', 'History', history.length > 0],
+			['resources', 'Links', links.length > 0]
+		].filter((s) => s[2]) as [string, string, boolean][]
+	);
+
+	// The section in view, for the section bar: the last one whose top has passed
+	// just under the sticky headers.
+	let active = $state('');
+	$effect(() => {
+		const onScroll = () => {
+			// Side sections sit beside the main ones on wide screens; there only the main column counts.
+			const ids = [...mainSections, ...(innerWidth <= 960 ? sideSections : [])].map(([id]) => id);
+			let cur = '';
+			for (const id of ids) {
+				const el = document.getElementById(id);
+				if (el && el.getBoundingClientRect().top < 140) cur = id;
+			}
+			active = cur;
+		};
+		onScroll();
+		addEventListener('scroll', onScroll, { passive: true });
+		return () => removeEventListener('scroll', onScroll);
+	});
+
+	// ── At a glance ──────────────────────────────────────────────
+	/** The few answers people come for: how good, may I use it, how to get it, one key spec. */
+	const glance = $derived.by(() => {
+		const out: { label: string; value: string; sub?: string; href: string; tone?: string }[] = [];
+		const best = [...data.families].filter((p) => p.row.rating != null).sort((a, b) => (b.row.rating ?? 0) - (a.row.rating ?? 0))[0];
+		if (best) out.push({ label: 'Best rating', value: String(rating(best.row.rating)), sub: `${best.row.rank ? `#${best.row.rank} in ` : ''}${best.title}`, href: '#benchmarks' });
+		else out.push({ label: 'Rating', value: m.variants.length ? 'Not yet' : 'Not benchmarked', sub: m.variants.length ? 'After its first counted battles' : 'Ask MIB to run it', href: m.variants.length ? '#benchmarks' : '#community' });
+		const terms = meta.terms as ModelTerms | undefined;
+		const out_ = terms?.uses.find((u) => u.id === 'outputs-commercial');
+		const RIGHTS: Record<string, TermAnswer> = { yes: 'yes', 'paid-plans': 'conditions', no: 'no', unknown: 'unclear' };
+		const ans: TermAnswer | undefined = out_?.answer ?? (meta.rights?.commercial ? RIGHTS[meta.rights.commercial] : undefined);
+		if (ans)
+			out.push({
+				label: 'Commercial use of outputs',
+				value: meta.rights?.commercial === 'paid-plans' && !out_ ? 'On paid plans' : TERM_LABEL[ans].text,
+				sub: terms ? `${LICENCE_KIND[terms.licence.kind]} licence`.replace('Maker’s own licence licence', 'Maker’s own licence') : 'Per its terms',
+				href: terms ? '#licence' : '#facts',
+				tone: ans === 'yes' || ans === 'conditions' ? 'good' : ans === 'no' || ans === 'ask' ? 'bad' : ''
+			});
+		if (access.length)
+			out.push({
+				label: 'Ways to use it',
+				value: access.slice(0, 2).map((a) => ACCESS_LABEL[a] ?? a).join(' · '),
+				sub: meta.downloads?.length ? `${meta.downloads.length} download${meta.downloads.length === 1 ? '' : 's'} listed` : meta.pricing ? (meta.pricing.summary ?? (meta.pricing.free ? 'Free' : 'Paid')) : access.length > 2 ? `+${access.length - 2} more` : undefined,
+				href: meta.downloads?.length ? '#weights' : '#facts'
+			});
+		const key = specRows.find((r) => r.id === 'max-duration') ?? specRows.find((r) => !r.long);
+		if (key) out.push({ label: key.label, value: key.text, href: '#specs' });
+		else if (meta.released) out.push({ label: 'Released', value: when(meta.released), href: '#history' });
+		return out.slice(0, 4);
+	});
 
 	const ld = $derived([
 		{
@@ -267,6 +326,8 @@
 />
 
 <div class="wrap page">
+	<header class="hero">
+		<div class="hero-main">
 	<p class="eyebrow">{KIND[meta.kind ?? 'model'] ?? 'Model'} · <a href="/vendors/{data.vendor.id}">{data.vendor.name}</a></p>
 	<div class="titled">
 		<MakerLogo logo={meta.logo ?? data.vendor.meta.logo} name={data.vendor.name} size={52} />
@@ -279,14 +340,30 @@
 		<span class="badge ev-{evaluation.key}">{evaluation.text}</span>
 	</div>
 	{#if meta.description}<p class="lede">{meta.description}</p>{/if}
+		</div>
+		<div class="actions">
+			<a class="btn btn-sm" href="/compare?m={m.id}">Compare with others</a>
+			<a class="btn btn-sm btn-ghost" href="#community">{comm.mine?.status ? 'Your status: ' + INTEREST.find((i) => i.id === comm.mine?.status)?.label : 'Used it?'}</a>
+		</div>
+	</header>
 
-	<div class="actions">
-		<a class="btn btn-sm" href="/compare?m={m.id}">Compare with others</a>
-		{#if m.variants.length}<a class="btn btn-sm btn-ghost" href="#benchmarks">Ratings</a>{/if}
-		<a class="btn btn-sm btn-ghost" href="#community">{comm.mine?.status ? 'Your status: ' + INTEREST.find((i) => i.id === comm.mine?.status)?.label : 'Used it?'}</a>
-	</div>
+	{#if glance.length}
+		<div class="glance">
+			{#each glance as g (g.label)}
+				<a class="g" href={g.href}>
+					<span class="gl">{g.label}</span>
+					<span class="gv {g.tone ?? ''}">{g.value}</span>
+					{#if g.sub}<span class="gs">{g.sub}</span>{/if}
+				</a>
+			{/each}
+		</div>
+	{/if}
 
-	<dl class="facts card">
+	<div class="layout">
+		<aside class="side-top" aria-label="Facts">
+			<div class="side-card" id="facts">
+				<h2 class="side-h">Facts</h2>
+	<dl class="facts side-facts">
 		<dt>Maker</dt><dd><a href="/vendors/{data.vendor.id}">{data.vendor.name}</a></dd>
 		{#if does.length}
 			<dt>What it does</dt>
@@ -308,12 +385,13 @@
 			<dt>Ways to use it</dt>
 			<dd class="chips">{#each access as a (a)}<span class="pill">{ACCESS_LABEL[a] ?? a}</span>{/each}</dd>
 		{/if}
-		{#if meta.licence}<dt>Licence</dt><dd>{meta.licence}{#if meta.terms}<span class="muted"> · </span><a href="#licence">what it allows</a>{/if}</dd>{/if}
+		{#if meta.terms}<dt>Licence</dt><dd><Tip text={meta.licence ?? ''}>{meta.terms.licence.name}</Tip><span class="muted"> · </span><a href="#licence">what it allows</a></dd>
+		{:else if meta.licence}<dt>Licence</dt><dd>{meta.licence}</dd>{/if}
 		{#if meta.rights}
 			<dt>Commercial use</dt>
 			<dd>
 				{({ yes: 'Allowed', 'paid-plans': 'On paid plans', no: 'Not allowed', unknown: 'Unclear' } as Record<string, string>)[meta.rights.commercial] ?? '–'}
-				{#if meta.rights.note}<span class="muted"> · {meta.rights.note}</span>{/if}
+				{#if meta.rights.note}<Tip text={meta.rights.note}><span class="info" aria-label="Details">i</span></Tip>{/if}
 				{#if meta.rights.source}<a class="src" href={meta.rights.source} rel="external noopener">source</a>{/if}
 			</dd>
 		{/if}
@@ -327,124 +405,18 @@
 		{/if}
 		{#if meta.url}<dt>Website</dt><dd><a href={meta.url} rel="external noopener">{meta.url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}</a></dd>{/if}
 	</dl>
-
-	{#if sections.length > 2}
-		<nav class="toc" aria-label="On this page">
-			{#each sections as [id, title] (id)}<a href="#{id}">{title}</a>{/each}
-		</nav>
-	{/if}
-
-	<!-- ── Capabilities ── -->
-	{#if capGroups.length}
-		<section id="capabilities">
-			<h2>Capabilities</h2>
-			<p class="muted intro">
-				{capCounts.known} of {capCounts.total} known{#if capCounts.mib}{' · '}<span class="mib-dot" aria-hidden="true"></span>{capCounts.mib} verified in MIB’s
-					experiments{/if}. Claims come from the maker unless marked; anything not listed is unknown, not missing.
-			</p>
-			<div class="capgrid">
-				{#each capGroups as g (g.id)}
-					<div class="capgroup">
-						<h3>{g.label}</h3>
-						<ul class="caps">
-							{#each g.rows as r (r.id)}
-								<li>
-									<span class="st st-{r.status}">{SUPPORT_LABEL[r.status]}</span>
-									<span class="cl"><Tip text={r.tip}>{r.label}</Tip>{#if r.note}<span class="cnote">{r.note}</span>{/if}</span>
-									{#if r.evidence !== 'maker'}<span class="ev ev-{r.evidence}">{EVIDENCE[r.evidence] ?? r.evidence}</span>{/if}
-								</li>
-							{/each}
-						</ul>
-						{#if g.unknown.length}
-							<p class="unknown"><span>Unknown:</span> {#each g.unknown as u, i (u.id)}{i ? ', ' : ''}<Tip text={u.definition}>{u.label.toLowerCase()}</Tip>{/each}</p>
-						{/if}
-					</div>
-				{/each}
 			</div>
-		</section>
-	{/if}
+		</aside>
 
-	<!-- ── Specifications ── -->
-	{#if specRows.length || prof.observed.length}
-		<section id="specs">
-			<h2>Specifications</h2>
-			{#if specRows.length}
-				<dl class="facts specs">
-					{#each specRows as s (s.id)}
-						<dt><Tip text={s.definition}>{s.label}</Tip></dt>
-						<dd class:long={s.long}>
-							{s.text}{#if s.note}<span class="muted"> · {s.note}</span>{/if}
-							{#if s.source}<a class="src" href={s.source} rel="external noopener">source</a>{/if}
-						</dd>
-					{/each}
-				</dl>
+		<div class="main">
+			{#if mainSections.length > 2}
+				<nav class="toc" aria-label="On this page">
+					{#each mainSections as [id, title] (id)}<a href="#{id}" class:on={active === id}>{title}</a>{/each}
+					{#if sideSections.length}<span class="toc-sep" aria-hidden="true"></span>{#each sideSections as [id, title] (id)}<a class="toc-side" href="#{id}" class:on={active === id}>{title}</a>{/each}{/if}
+				</nav>
 			{/if}
-			{#if prof.observed.length}
-				<h3>Measured by MIB</h3>
-				<p class="muted intro">From the audio each variant delivered for MIB’s experiments, before loudness matching.</p>
-				<div class="table-wrap">
-					<table class="measured">
-						<thead>
-							<tr>
-								{#if many}<th>Variant</th>{/if}
-								<th class="num">Outputs</th><th>Format</th><th>Sample rate</th><th>Channels</th><th>Length</th><th class="num">Loudness</th>
-							</tr>
-						</thead>
-						<tbody>
-							{#each prof.observed as o (o.system)}
-								<tr>
-									{#if many}<td><a href="#{variantAnchor(o.system)}">{byId[o.system] ? label(byId[o.system]) : o.system}</a></td>{/if}
-									<td class="num mono">{o.outputs}</td>
-									<td>{formatLine(o.outputs, o.lossless, o.lossy, `Lossless (${o.lossless})`)}</td>
-									<td class="mono">{o.sampleRates.map(hz).join(', ')}</td>
-									<td>{channels(o.channels)}</td>
-									<td>
-										<span class="mono">{durationText(o.minS)}–{durationText(o.maxS)}</span>
-										<span class="muted small">median {durationText(o.medianS)}{o.requested ? ', requested' : ''}</span>
-									</td>
-									<td class="num mono">{o.lufs != null ? `${o.lufs.toFixed(1)} LUFS` : '–'}</td>
-								</tr>
-							{/each}
-						</tbody>
-					</table>
-				</div>
-				{@const checked = prof.observed.filter((o) => o.checked > 0)}
-				{#if checked.length}
-					<h3 id="technical-checks">Technical checks <span class="badge">Experimental</span></h3>
-					<p class="muted intro">
-						Share of takes each check flagged, with a 95% interval. A flag means “listen to this”, not “wrong”: some music clips or cuts off on
-						purpose. Flags never change a rating.
-						<a href="{PUBLIC_SPEC_URL}/music-generation#technical-checks">How the checks work</a>
-					</p>
-					<div class="table-wrap">
-						<table class="measured checks">
-							<thead>
-								<tr>
-									<th>Check</th>
-									{#each checked as o (o.system)}<th class="num"
-											>{#if many}{byId[o.system] ? label(byId[o.system]) : o.system}<br />{/if}<span class="muted small">{o.checked} takes</span></th
-										>{/each}
-								</tr>
-							</thead>
-							<tbody>
-								{#each CHECKS as c (c.id)}
-									<tr>
-										<th scope="row"><Tip text={c.what}>{c.label}</Tip></th>
-										{#each checked as o (o.system)}
-											<td class="num mono" class:flagged={(o.flags[c.id] ?? 0) > 0}>{rateText(o.flags[c.id] ?? 0, o.checked)}</td>
-										{/each}
-									</tr>
-								{/each}
-							</tbody>
-						</table>
-					</div>
-				{/if}
-			{/if}
-		</section>
-	{/if}
-
-	<!-- ── Benchmarks ── -->
-	<section id="benchmarks">
+<!-- ── Benchmarks ── -->
+	<section class="panel" id="benchmarks">
 		<h2>Benchmarks</h2>
 		{#if m.variants.length === 0}
 			<div class="card empty">
@@ -536,9 +508,118 @@
 		{/if}
 	</section>
 
+	<!-- ── Capabilities ── -->
+	{#if capGroups.length}
+		<section class="panel" id="capabilities">
+			<h2>Capabilities</h2>
+			<p class="muted intro">
+				{capCounts.known} of {capCounts.total} known{#if capCounts.mib}{' · '}<span class="mib-dot" aria-hidden="true"></span>{capCounts.mib} verified in MIB’s
+					experiments{/if}. Claims come from the maker unless marked; anything not listed is unknown, not missing.
+			</p>
+			<div class="capgrid">
+				{#each capGroups as g (g.id)}
+					<div class="capgroup">
+						<h3>{g.label}</h3>
+						<ul class="caps">
+							{#each g.rows as r (r.id)}
+								<li>
+									<span class="st st-{r.status}">{SUPPORT_LABEL[r.status]}</span>
+									<span class="cl"><Tip text={r.tip}>{r.label}</Tip>{#if r.note}<span class="cnote">{r.note}</span>{/if}</span>
+									{#if r.evidence !== 'maker'}<span class="ev ev-{r.evidence}">{EVIDENCE[r.evidence] ?? r.evidence}</span>{/if}
+								</li>
+							{/each}
+						</ul>
+						{#if g.unknown.length}
+							<p class="unknown"><span>Unknown:</span> {#each g.unknown as u, i (u.id)}{i ? ', ' : ''}<Tip text={u.definition}>{u.label.toLowerCase()}</Tip>{/each}</p>
+						{/if}
+					</div>
+				{/each}
+			</div>
+		</section>
+	{/if}
+
+	<!-- ── Specifications ── -->
+	{#if specRows.length || prof.observed.length}
+		<section class="panel" id="specs">
+			<h2>Specifications</h2>
+			{#if specRows.length}
+				<dl class="facts specs">
+					{#each specRows as s (s.id)}
+						<dt><Tip text={s.definition}>{s.label}</Tip></dt>
+						<dd class:long={s.long}>
+							{s.text}{#if s.note}<span class="muted"> · {s.note}</span>{/if}
+							{#if s.source}<a class="src" href={s.source} rel="external noopener">source</a>{/if}
+						</dd>
+					{/each}
+				</dl>
+			{/if}
+			{#if prof.observed.length}
+				<h3>Measured by MIB</h3>
+				<p class="muted intro">From the audio each variant delivered for MIB’s experiments, before loudness matching.</p>
+				<div class="table-wrap">
+					<table class="measured">
+						<thead>
+							<tr>
+								{#if many}<th>Variant</th>{/if}
+								<th class="num">Outputs</th><th>Format</th><th>Sample rate</th><th>Channels</th><th>Length</th><th class="num">Loudness</th>
+							</tr>
+						</thead>
+						<tbody>
+							{#each prof.observed as o (o.system)}
+								<tr>
+									{#if many}<td><a href="#{variantAnchor(o.system)}">{byId[o.system] ? label(byId[o.system]) : o.system}</a></td>{/if}
+									<td class="num mono">{o.outputs}</td>
+									<td>{formatLine(o.outputs, o.lossless, o.lossy, `Lossless (${o.lossless})`)}</td>
+									<td class="mono">{o.sampleRates.map(hz).join(', ')}</td>
+									<td>{channels(o.channels)}</td>
+									<td>
+										<span class="mono">{durationText(o.minS)}–{durationText(o.maxS)}</span>
+										<span class="muted small">median {durationText(o.medianS)}{o.requested ? ', requested' : ''}</span>
+									</td>
+									<td class="num mono">{o.lufs != null ? `${o.lufs.toFixed(1)} LUFS` : '–'}</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
+				{@const checked = prof.observed.filter((o) => o.checked > 0)}
+				{#if checked.length}
+					<h3 id="technical-checks">Technical checks <span class="badge">Experimental</span></h3>
+					<p class="muted intro">
+						Share of takes each check flagged, with a 95% interval. A flag means “listen to this”, not “wrong”: some music clips or cuts off on
+						purpose. Flags never change a rating.
+						<a href="{PUBLIC_SPEC_URL}/music-generation#technical-checks">How the checks work</a>
+					</p>
+					<div class="table-wrap">
+						<table class="measured checks">
+							<thead>
+								<tr>
+									<th>Check</th>
+									{#each checked as o (o.system)}<th class="num"
+											>{#if many}{byId[o.system] ? label(byId[o.system]) : o.system}<br />{/if}<span class="muted small">{o.checked} takes</span></th
+										>{/each}
+								</tr>
+							</thead>
+							<tbody>
+								{#each CHECKS as c (c.id)}
+									<tr>
+										<th scope="row"><Tip text={c.what}>{c.label}</Tip></th>
+										{#each checked as o (o.system)}
+											<td class="num mono" class:flagged={(o.flags[c.id] ?? 0) > 0}>{rateText(o.flags[c.id] ?? 0, o.checked)}</td>
+										{/each}
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					</div>
+				{/if}
+			{/if}
+		</section>
+	{/if}
+
 	<!-- ── Variants ── -->
 	{#if m.variants.length}
-		<section id="variants">
+		<section class="panel" id="variants">
 			<h2>{many ? `Variants (${m.variants.length})` : 'How MIB runs it'}</h2>
 			{#if many}<p class="muted intro">Each variant is rated on its own: a different precision or setup can change the music.</p>{/if}
 			<div class="variants">
@@ -569,7 +650,7 @@
 
 	<!-- ── Weights ── -->
 	{#if meta.downloads?.length}
-		<section id="weights">
+		<section class="panel" id="weights">
 			<h2>Weights</h2>
 			<ModelDownloads downloads={meta.downloads} more={meta.more_downloads ?? []} variants={m.variants} licence={meta.licence} />
 		</section>
@@ -577,17 +658,21 @@
 
 	<!-- ── Licence ── -->
 	{#if meta.terms}
-		<section id="licence">
+		<section class="panel" id="licence">
 			<h2>Licence</h2>
 			<LicenceTerms terms={meta.terms} />
 		</section>
 	{/if}
 
-	<!-- ── Community ── -->
-	<section id="community">
+	
+		</div>
+
+		<aside class="side-rest" aria-label="Community and related">
+<!-- ── Community ── -->
+	<section class="side-card" id="community">
 		<h2>Community</h2>
-		<p class="muted intro">What judges say about using it. These are counts of people, never part of a rating.</p>
-		<div class="card comm">
+		<p class="muted small intro">Counts of judges, never part of a rating.</p>
+		<div class="comm">
 			<div class="counts">
 				{#each INTEREST as i (i.id)}
 					<div><span class="n mono">{i.count(comm)}</span><span class="muted">{i.id === 'using' ? 'use it' : i.id === 'tried' ? 'tried it' : 'want to try it'}</span></div>
@@ -616,16 +701,42 @@
 				<p class="muted small"><a href="/signin?next={encodeURIComponent(page.url.pathname)}">Sign in</a> to say you use it or to ask MIB to benchmark it.</p>
 			{/if}
 		</div>
-		<p class="muted small correct">
-			Something wrong or missing here? Every fact on this page comes from <a href="{GITHUB_URL}/blob/main/{yamlPath}" rel="external noopener" class="mono">{yamlPath}</a>:
-			<a href="{GITHUB_URL}/edit/main/{yamlPath}" rel="external noopener">edit it on GitHub</a> or
-			<a href="{GITHUB_URL}/issues/new?title={encodeURIComponent(`Correction: ${m.name}`)}&body={encodeURIComponent(`Model: ${m.id}\nPage: ${page.url.origin}${page.url.pathname}\n\nWhat is wrong or missing:\n\nSource:\n`)}" rel="external noopener">suggest a correction</a>.
-		</p>
+
 	</section>
+
+	<!-- ── Related ── -->
+	{#if prof.relations.length || data.siblings.length || alternatives.length}
+		<section class="side-card" id="related">
+			<h2>Related</h2>
+			<div class="related">
+				{#each prof.relations as r (r.type + r.id)}
+					<a class="rel" href="/models/{r.id}">
+						<span class="rk">{REL[r.type] ?? r.type}</span>
+						<span class="rn"><MakerLogo logo={r.logo} name={r.vendorName} size={24} /> {r.name}</span>
+						{#if r.note}<span class="muted small">{r.note}</span>{/if}
+					</a>
+				{/each}
+				{#each data.siblings as e (e.id)}
+					<a class="rel" href="/models/{e.id}">
+						<span class="rk">Same family · {meta.series}</span>
+						<span class="rn"><MakerLogo logo={e.logo} name={e.vendorName} size={24} /> {e.name}</span>
+						<span class="muted small">{STATUS_LABEL[e.status]}{e.meta.released ? ` · ${when(e.meta.released)}` : ''}</span>
+					</a>
+				{/each}
+				{#each alternatives as e (e.id)}
+					<a class="rel" href="/models/{e.id}">
+						<span class="rk">Rated in {altFamily?.title ?? familyCodes[0]}</span>
+						<span class="rn"><MakerLogo logo={e.logo} name={e.vendorName} size={24} /> {e.name}</span>
+						<span class="muted small mono">{Math.round(e.ratings[familyCodes[0]].rating)}{e.ratings[familyCodes[0]].rank ? ` · #${e.ratings[familyCodes[0]].rank}` : ''}</span>
+					</a>
+				{/each}
+			</div>
+		</section>
+	{/if}
 
 	<!-- ── History ── -->
 	{#if history.length}
-		<section id="history">
+		<section class="side-card" id="history">
 			<h2>History</h2>
 			<ol class="timeline">
 				{#each history as e (e.date + e.title)}
@@ -638,39 +749,9 @@
 		</section>
 	{/if}
 
-	<!-- ── Related ── -->
-	{#if prof.relations.length || data.siblings.length || alternatives.length}
-		<section id="related">
-			<h2>Related</h2>
-			<div class="related">
-				{#each prof.relations as r (r.type + r.id)}
-					<a class="rel card" href="/models/{r.id}">
-						<span class="rk">{REL[r.type] ?? r.type}</span>
-						<span class="rn"><MakerLogo logo={r.logo} name={r.vendorName} size={24} /> {r.name}</span>
-						{#if r.note}<span class="muted small">{r.note}</span>{/if}
-					</a>
-				{/each}
-				{#each data.siblings as e (e.id)}
-					<a class="rel card" href="/models/{e.id}">
-						<span class="rk">Same family · {meta.series}</span>
-						<span class="rn"><MakerLogo logo={e.logo} name={e.vendorName} size={24} /> {e.name}</span>
-						<span class="muted small">{STATUS_LABEL[e.status]}{e.meta.released ? ` · ${when(e.meta.released)}` : ''}</span>
-					</a>
-				{/each}
-				{#each alternatives as e (e.id)}
-					<a class="rel card" href="/models/{e.id}">
-						<span class="rk">Rated in {altFamily?.title ?? familyCodes[0]}</span>
-						<span class="rn"><MakerLogo logo={e.logo} name={e.vendorName} size={24} /> {e.name}</span>
-						<span class="muted small mono">{Math.round(e.ratings[familyCodes[0]].rating)}{e.ratings[familyCodes[0]].rank ? ` · #${e.ratings[familyCodes[0]].rank}` : ''}</span>
-					</a>
-				{/each}
-			</div>
-		</section>
-	{/if}
-
 	<!-- ── Resources ── -->
 	{#if links.length}
-		<section id="resources">
+		<section class="side-card" id="resources">
 			<h2>Resources</h2>
 			<ul class="links">
 				{#each links as l (l.url)}
@@ -682,6 +763,14 @@
 			</ul>
 		</section>
 	{/if}
+
+		<p class="muted small correct side-note">
+			Something wrong or missing here? Every fact on this page comes from <a href="{GITHUB_URL}/blob/main/{yamlPath}" rel="external noopener" class="mono">{yamlPath}</a>:
+			<a href="{GITHUB_URL}/edit/main/{yamlPath}" rel="external noopener">edit it on GitHub</a> or
+			<a href="{GITHUB_URL}/issues/new?title={encodeURIComponent(`Correction: ${m.name}`)}&body={encodeURIComponent(`Model: ${m.id}\nPage: ${page.url.origin}${page.url.pathname}\n\nWhat is wrong or missing:\n\nSource:\n`)}" rel="external noopener">suggest a correction</a>.
+		</p>
+		</aside>
+	</div>
 </div>
 
 <style>
@@ -705,8 +794,144 @@
 		margin-left: 6px;
 	}
 	.page {
-		padding-top: 40px;
-		max-width: 880px;
+		padding-top: 32px;
+		padding-bottom: 24px;
+	}
+
+	/* header */
+	.hero {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 16px 32px;
+		flex-wrap: wrap;
+	}
+	.hero-main {
+		flex: 1 1 520px;
+		min-width: 0;
+	}
+	.hero .eyebrow {
+		margin: 0 0 10px;
+	}
+	.hero .lede {
+		margin: 0;
+		max-width: 68ch;
+	}
+
+	/* at a glance */
+	.glance {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+		gap: 10px;
+		margin: 22px 0 0;
+	}
+	.g {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		padding: 12px 14px;
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		background: var(--surface);
+		color: var(--ink);
+		text-decoration: none;
+		min-width: 0;
+		transition: border-color 0.15s;
+	}
+	.g:hover {
+		border-color: var(--line-strong);
+	}
+	.gl {
+		font-size: 0.78rem;
+		color: var(--muted);
+	}
+	.gv {
+		font-size: 1.12rem;
+		font-weight: 600;
+		line-height: 1.25;
+	}
+	.gv.good {
+		color: var(--ok);
+	}
+	.gv.bad {
+		color: var(--bad);
+	}
+	.gs {
+		font-size: 0.8rem;
+		color: var(--muted);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	/* two columns: the main story, and facts with everything around it */
+	.layout {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 320px;
+		grid-template-areas: 'main top' 'main rest';
+		grid-template-rows: auto 1fr;
+		gap: 0 28px;
+		margin-top: 24px;
+		align-items: start;
+	}
+	.main {
+		grid-area: main;
+		min-width: 0;
+		display: grid;
+		gap: 16px;
+	}
+	.side-top {
+		grid-area: top;
+	}
+	.side-rest {
+		grid-area: rest;
+		display: grid;
+		gap: 16px;
+		margin-top: 16px;
+		align-content: start;
+	}
+	.panel {
+		background: var(--surface);
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		padding: 22px 24px 24px;
+		min-width: 0;
+	}
+	.panel > h2 {
+		margin: 0 0 14px;
+	}
+	.side-card {
+		background: var(--surface);
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		padding: 16px 18px 18px;
+		min-width: 0;
+	}
+	.side-card > h2,
+	.side-h {
+		margin: 0 0 12px;
+		font-family: var(--font-sans);
+		font-size: 0.78rem;
+		font-weight: 600;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--muted);
+	}
+	.info {
+		display: inline-grid;
+		place-items: center;
+		width: 15px;
+		height: 15px;
+		margin-left: 6px;
+		border-radius: 999px;
+		border: 1px solid var(--line-strong);
+		color: var(--muted);
+		font: italic 600 0.62rem/1 var(--font-sans);
+		vertical-align: 1px;
+	}
+	.side-note {
+		margin: 0;
+		padding: 0 4px;
 	}
 	.titled {
 		display: flex;
@@ -740,13 +965,28 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 8px;
-		margin: 18px 0 4px;
+		padding-top: 30px;
 	}
 	.facts {
 		display: grid;
 		grid-template-columns: 150px 1fr;
 		gap: 9px 16px;
 		margin: 18px 0;
+	}
+	.side-facts {
+		grid-template-columns: 1fr;
+		gap: 2px;
+		margin: 0;
+		font-size: 0.92rem;
+	}
+	.side-facts dt {
+		font-size: 0.8rem;
+	}
+	.side-facts dd {
+		margin-bottom: 10px;
+	}
+	.side-facts dd:last-child {
+		margin-bottom: 0;
 	}
 	.facts.small {
 		margin: 12px 0 0;
@@ -795,30 +1035,50 @@
 		margin-top: -6px;
 	}
 	section[id] {
-		scroll-margin-top: 90px;
-	}
-	section[id] > h2 {
-		margin-top: 44px;
+		scroll-margin-top: 120px;
 	}
 	h3 {
 		margin-top: 28px;
 	}
 	.toc {
+		position: sticky;
+		top: 63px;
+		z-index: 4;
 		display: flex;
-		flex-wrap: wrap;
-		gap: 4px 18px;
-		padding: 10px 0;
-		border-top: 1px solid var(--line);
-		border-bottom: 1px solid var(--line);
-		margin: 26px 0 0;
-		font-size: 0.92rem;
+		align-items: center;
+		gap: 2px;
+		overflow-x: auto;
+		scrollbar-width: none;
+		padding: 8px 0;
+		margin: -8px 0 -8px;
+		background: color-mix(in srgb, var(--bg) 92%, transparent);
+		backdrop-filter: blur(8px);
+		font-size: 0.88rem;
 	}
 	.toc a {
+		flex: none;
 		color: var(--ink-2);
 		text-decoration: none;
+		padding: 5px 11px;
+		border-radius: 999px;
 	}
 	.toc a:hover {
-		color: var(--signal-ink);
+		background: var(--surface-2);
+	}
+	.toc a.on {
+		background: var(--ink);
+		color: var(--bg);
+	}
+	.toc-sep {
+		flex: none;
+		width: 1px;
+		height: 16px;
+		margin: 0 6px;
+		background: var(--line-strong);
+	}
+	.toc-side,
+	.toc-sep {
+		display: none;
 	}
 
 	/* capabilities */
@@ -828,7 +1088,7 @@
 		gap: 8px 32px;
 	}
 	.capgroup h3 {
-		margin: 18px 0 8px;
+		margin: 6px 0 8px;
 		font-size: 0.8rem;
 		text-transform: uppercase;
 		letter-spacing: 0.06em;
@@ -1040,7 +1300,7 @@
 	}
 	.counts {
 		display: grid;
-		grid-template-columns: repeat(4, 1fr);
+		grid-template-columns: repeat(2, 1fr);
 		gap: 12px;
 	}
 	.counts div {
@@ -1058,7 +1318,7 @@
 		gap: 8px;
 	}
 	.mine :global(.req) {
-		margin-left: auto;
+		width: 100%;
 	}
 	.comm p {
 		margin: 0;
@@ -1098,25 +1358,36 @@
 	}
 	.when {
 		color: var(--muted);
-		min-width: 150px;
-		font-size: 0.88rem;
+		font-size: 0.82rem;
+	}
+	.timeline li {
+		flex-direction: column;
+		gap: 0;
 	}
 
 	/* related */
 	.related {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
-		gap: 12px;
+		gap: 0;
 	}
 	.rel {
 		display: flex;
 		flex-direction: column;
-		gap: 6px;
+		gap: 3px;
 		text-decoration: none;
 		color: var(--ink);
+		padding: 9px 0;
+		border: 0;
+		border-top: 1px solid var(--line);
+		border-radius: 0;
+		background: none;
 	}
-	.rel:hover {
-		border-color: var(--line-strong);
+	.rel:first-child {
+		border-top: 0;
+		padding-top: 0;
+	}
+	.rel:hover .rn {
+		text-decoration: underline;
 	}
 	.rk {
 		font-size: 0.75rem;
@@ -1137,8 +1408,7 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
-		gap: 6px 24px;
+		gap: 0;
 	}
 	.links li {
 		display: flex;
@@ -1147,7 +1417,52 @@
 		border-bottom: 1px solid var(--line);
 	}
 
+	@media (max-width: 960px) {
+		.layout {
+			grid-template-columns: minmax(0, 1fr);
+			grid-template-areas: 'top' 'main' 'rest';
+			grid-template-rows: auto;
+			gap: 16px 0;
+		}
+		.side-rest {
+			margin-top: 0;
+			grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+		}
+		.side-facts {
+			grid-template-columns: 150px 1fr;
+			gap: 8px 16px;
+		}
+		.side-facts dd {
+			margin-bottom: 0;
+		}
+		.toc-side,
+		.toc-sep {
+			display: inline-block;
+		}
+		.actions {
+			padding-top: 0;
+		}
+	}
 	@media (max-width: 640px) {
+		.hero .lede {
+			font-size: 1rem;
+		}
+		.panel {
+			padding: 18px 16px 20px;
+		}
+		.glance {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		.gv {
+			font-size: 1.05rem;
+		}
+		.side-facts {
+			grid-template-columns: 1fr;
+			gap: 2px;
+		}
+		.side-facts dd {
+			margin-bottom: 8px;
+		}
 		.facts {
 			grid-template-columns: 1fr;
 			gap: 2px;

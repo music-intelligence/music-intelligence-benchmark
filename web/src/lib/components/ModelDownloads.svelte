@@ -7,6 +7,7 @@
 	import { Collapsible } from '@ark-ui/svelte/collapsible';
 	import { variantAnchor, type ModelDownload, type System } from '#lib/api.ts';
 	import Tip from '#lib/components/ui/Tip.svelte';
+	import { Tabs } from '@ark-ui/svelte/tabs';
 
 	let {
 		downloads,
@@ -44,6 +45,10 @@
 		}
 	};
 	const anyTested = $derived(tested.size > 0);
+	/** The tab to open on: the format MIB runs, else the first. */
+	const firstTab = $derived(groups.find((g) => g.sets.some((d) => d.precisions.some((p) => tested.has(`${d.id}|${p.id}`))))?.key ?? groups[0]?.key);
+	let tab = $state<string | undefined>(undefined);
+	const current = $derived(tab ?? firstTab);
 	/** The precision an on-load conversion starts from: the set's first downloadable one. */
 	const base = (d: ModelDownload) => d.precisions.find((p) => !p.on_load && p.size_gb != null)?.id ?? 'full-precision';
 	const date = (x: string) => new Date(x + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -90,9 +95,7 @@
 	</Collapsible.Content>
 </Collapsible.Root>
 
-{#each groups as g (g.key)}
-	<div class="group">
-		<h3>{g.title}</h3>
+{#snippet sets(g: (typeof groups)[number])}
 		{#each g.sets as d (d.id)}
 			<div class="set">
 				<div class="shead">
@@ -119,8 +122,19 @@
 				{#if d.memory}<p class="small mem"><span class="muted">Memory</span> {d.memory}</p>{/if}
 			</div>
 		{/each}
-	</div>
-{/each}
+{/snippet}
+
+{#if groups.length > 1}
+	<Tabs.Root class="wtabs" value={current} onValueChange={(d) => (tab = d.value)}>
+		<Tabs.List class="wtab-list" aria-label="Formats">
+			{#each groups as g (g.key)}<Tabs.Trigger class="wtab" value={g.key}>{g.title} <span class="n">{g.sets.length}</span></Tabs.Trigger>{/each}
+			<Tabs.Indicator class="wtab-ind" />
+		</Tabs.List>
+		{#each groups as g (g.key)}<Tabs.Content value={g.key}>{@render sets(g)}</Tabs.Content>{/each}
+	</Tabs.Root>
+{:else if groups.length}
+	{@render sets(groups[0])}
+{/if}
 
 <p class="muted small foot">
 	{#each more as l (l.url)}<a href={l.url} rel="external noopener">{l.label}</a>{' '}·{' '}{/each}Sizes as published{downloads[0]?.as_of ? `, checked ${date(downloads[0].as_of)}` : ''}.
@@ -204,15 +218,44 @@
 	.eyebrow {
 		margin: 0 0 4px;
 	}
-	.group {
-		margin: 0 0 16px;
+	:global(.wtab-list) {
+		position: relative;
+		display: flex;
+		gap: 4px;
+		border-bottom: 1px solid var(--line);
+		margin: 0 0 4px;
 	}
-	.group h3 {
-		margin: 0 0 6px;
+	:global(.wtab) {
+		border: 0;
+		background: none;
+		color: var(--muted);
+		font: inherit;
+		font-size: 0.92rem;
+		padding: 8px 12px 10px;
+		cursor: pointer;
+	}
+	:global(.wtab[data-selected]) {
+		color: var(--ink);
+		font-weight: 600;
+	}
+	:global(.wtab .n) {
+		font-size: 0.75rem;
+		color: var(--muted);
+		font-weight: 400;
+		margin-left: 2px;
+	}
+	:global(.wtab-ind) {
+		bottom: -1px;
+		height: 2px;
+		width: var(--width);
+		background: var(--ink);
 	}
 	.set {
-		padding: 8px 0 10px;
+		padding: 12px 0;
 		border-top: 1px solid var(--line);
+	}
+	.set:first-child {
+		border-top: 0;
 	}
 	.shead {
 		display: flex;

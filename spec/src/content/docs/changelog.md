@@ -7,6 +7,17 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.103 · 11 December 2026
+
+**Catalog**
+- Model pages are redesigned: wider, in two columns.
+  - **At a glance:** under the title, a strip shows the best rating, commercial use of outputs, ways to use it and one key spec.
+  - **Main column:** Benchmarks first, then Capabilities, Specs, How MIB runs it, Weights and Licence. A section bar stays at the top while you scroll and marks where you are.
+  - **Side column:** facts, community counts, related models, history and links.
+  - **Weights:** formats are in tabs, opening on the one MIB runs.
+  - **Licence:** one line per use, with the condition and section on hover.
+  - **On phones:** the facts come right after the header and the side column follows the main one.
+
 ## v0.102 · 11 December 2026
 
 **Catalog**

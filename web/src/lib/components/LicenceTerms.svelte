@@ -4,6 +4,8 @@
 	// the model's own exceptions (a maker's extra permission). A summary, never
 	// legal advice: every answer names its section, and the licence is linked.
 	import { LICENCE_KIND, TERM_LABEL, type ModelTerms } from '#lib/api.ts';
+	import Tip from '#lib/components/ui/Tip.svelte';
+	import { Collapsible } from '@ark-ui/svelte/collapsible';
 
 	let { terms }: { terms: ModelTerms } = $props();
 
@@ -28,19 +30,11 @@
 			<ul class="uses">
 				{#each g.uses as u (u.id)}
 					<li>
-						<span class="ans a-{u.answer}" title={TERM_LABEL[u.answer].text}><span aria-hidden="true">{TERM_LABEL[u.answer].mark}</span></span>
-						<div>
-							<span class="label" title={u.definition}>{u.label}</span>
-							<span class="verdict a-{u.answer}">{TERM_LABEL[u.answer].text}</span>
-							{#if u.note || u.ref || u.exception}
-								<span class="note small">
-									{#if u.exception}<span class="exc">Maker’s own permission.</span>{/if}
-									{u.note ?? ''}
-									{#if u.ref}<span class="muted mono ref">§ {u.ref}</span>{/if}
-									{#if u.source}<a class="muted" href={u.source} rel="external noopener">source</a>{/if}
-								</span>
-							{/if}
-						</div>
+						<span class="ans a-{u.answer}" aria-hidden="true">{TERM_LABEL[u.answer].mark}</span>
+						<Tip text={[u.exception ? 'Maker’s own permission.' : '', u.note ?? '', u.ref ? `Section ${u.ref}.` : ''].filter(Boolean).join(' ') || u.definition}
+							><span class="label">{u.label}</span></Tip
+						>
+						<span class="verdict a-{u.answer}">{TERM_LABEL[u.answer].text}{#if u.exception}<sup class="exc" title="Maker’s own permission">*</sup>{/if}</span>
 					</li>
 				{/each}
 			</ul>
@@ -49,11 +43,16 @@
 </div>
 
 {#if terms.licence.conditions.length}
-	<p class="eyebrow">Main conditions</p>
-	<ul class="conds">
-		{#each terms.licence.conditions as c (c)}<li>{c}</li>{/each}
-	</ul>
+	<Collapsible.Root class="conds-box">
+		<Collapsible.Trigger class="conds-trigger">Main conditions <span class="muted">({terms.licence.conditions.length})</span></Collapsible.Trigger>
+		<Collapsible.Content>
+			<ul class="conds">
+				{#each terms.licence.conditions as c (c)}<li>{c}</li>{/each}
+			</ul>
+		</Collapsible.Content>
+	</Collapsible.Root>
 {/if}
+{#if terms.uses.some((u) => u.exception)}<p class="muted small exc-key"><sup>*</sup> The maker’s own permission, on top of the licence.</p>{/if}
 
 <p class="muted small foot">
 	A summary of the licence’s text{terms.as_of ? `, read on ${date(terms.as_of)}` : ''}, not legal advice. The
@@ -83,8 +82,8 @@
 	}
 	.groups {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-		gap: 4px 32px;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+		gap: 4px 28px;
 		margin: 14px 0 6px;
 	}
 	.eyebrow {
@@ -92,55 +91,40 @@
 	}
 	.uses {
 		list-style: none;
-		margin: 0 0 12px;
+		margin: 0 0 8px;
 		padding: 0;
 		display: grid;
-		gap: 9px;
+		gap: 0;
 	}
 	.uses li {
 		display: grid;
-		grid-template-columns: 22px 1fr;
-		gap: 8px;
-		align-items: start;
+		grid-template-columns: 20px minmax(0, 1fr) auto;
+		gap: 10px;
+		align-items: baseline;
+		padding: 6px 0;
+		border-bottom: 1px solid var(--line);
 	}
 	.ans {
-		width: 20px;
-		height: 20px;
-		border-radius: 999px;
-		display: inline-grid;
-		place-items: center;
-		font-size: 0.72rem;
 		font-weight: 700;
-		border: 1px solid var(--line-strong);
+		text-align: center;
 		color: var(--muted);
-		margin-top: 1px;
 	}
-	.ans.a-yes {
-		background: var(--ok);
-		border-color: var(--ok);
-		color: var(--surface);
-	}
+	.ans.a-yes,
 	.ans.a-conditions {
-		border-color: var(--ok);
 		color: var(--ok);
 	}
-	.ans.a-no {
-		background: var(--bad);
-		border-color: var(--bad);
-		color: var(--surface);
-	}
+	.ans.a-no,
 	.ans.a-ask {
-		border-color: var(--bad);
 		color: var(--bad);
 	}
 	.label {
-		font-weight: 600;
-		cursor: help;
+		font-size: 0.94rem;
 	}
 	.verdict {
-		margin-left: 6px;
 		font-size: 0.82rem;
 		color: var(--muted);
+		white-space: nowrap;
+		text-align: right;
 	}
 	.verdict.a-yes,
 	.verdict.a-conditions {
@@ -150,18 +134,28 @@
 	.verdict.a-ask {
 		color: var(--bad);
 	}
-	.note {
-		display: block;
-		color: var(--ink-2);
-		margin-top: 1px;
-	}
 	.exc {
-		font-weight: 600;
+		margin-left: 1px;
 	}
-	.ref {
-		margin-left: 4px;
-		font-size: 0.75rem;
-		white-space: nowrap;
+	.exc-key {
+		margin: 4px 0 0;
+	}
+	:global(.conds-trigger) {
+		border: 0;
+		background: none;
+		padding: 4px 0;
+		font: inherit;
+		font-size: 0.9rem;
+		font-weight: 600;
+		color: var(--ink);
+		cursor: pointer;
+	}
+	:global(.conds-trigger)::before {
+		content: '▸ ';
+		color: var(--muted);
+	}
+	:global(.conds-trigger[data-state='open'])::before {
+		content: '▾ ';
 	}
 	.conds {
 		margin: 0 0 10px;
