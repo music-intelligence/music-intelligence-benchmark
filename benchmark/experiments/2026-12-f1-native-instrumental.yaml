@@ -26,6 +26,7 @@ systems:
   - suno/v6-wild                       # official MCP: simple mode + its instrumental switch, own length
   - treblo/melodia-v3                  # web app: its Instrumental switch, own length
   - levo/levo2-medium-mlx-4bit         # local, SongGeneration-MLX: upstream's pure-music route (bgm), its own length up to the task's limit
+  - ace-music/v1-flash-mlx-4bit        # local, acemusic service (MLX, LM 4-bit): prompt as caption, empty lyrics (its instrumental), own length
 outputs_per_brief: 2       # two takes, one run each
 selection: all
 seed: 20261203

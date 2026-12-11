@@ -3,19 +3,138 @@ id: ace-studio/ace-music-v1-flash
 vendor: ace-studio
 name: ACE Music v1 Flash
 series: ACE Music v1
-weights: open # planned: the open release is the point of it; status stays announced until it is out
-capabilities: [ F1 ] # what it does: benchmark family codes
-status: announced
-expected: "2026" # ACE Music v1 announcement says late 2026
-url: https://acemusic.ai/acemusic-v1/
-description: An ACE Music model announced for an open release in late 2026, with local music
-  generation as a target.
-access: [] # announced: open weights planned
-features:
-  local-inference:
-    status: planned
-    source: https://acemusic.ai/acemusic-v1/
+weights: open
+capabilities: [ F1 ]
+released: "2026-12-11" # GitHub release v0.1.0 (11 Dec 2026) and the weights on Hugging Face (commit 746e9c9)
+url: https://github.com/ACE-Music/ACE-Music-V1-Flash
+licence: >-
+  Code Apache-2.0; weights under the ACE Music v1 Flash Community License Agreement (TimeDomain,
+  Inc.). The language model is derived from Qwen3.5-2B-Base (Apache-2.0).
+description: The edition of ACE Music v1 trained for local inference, with open weights. A looped
+  language model plans the song and can write an ABC score first, then 25 music tokens a second; a
+  2B diffusion transformer and an audio decoder render 48 kHz stereo in 30.72-second windows,
+  streaming while it plays. Songs run up to ten minutes, sung in 30 languages or instrumental, on
+  Apple silicon (MLX) or NVIDIA GPUs.
 links:
+  - label: Code, install and docs
+    url: https://github.com/ACE-Music/ACE-Music-V1-Flash
+    type: repo
+  - label: Weights
+    url: https://huggingface.co/ACE-Music/ACE-Music-V1-Flash
+    type: weights
+  - label: Local HTTP API
+    url: https://github.com/ACE-Music/ACE-Music-V1-Flash/blob/main/docs/API.md
+    type: docs
+  - label: Writing prompts and lyrics
+    url: https://github.com/ACE-Music/ACE-Music-V1-Flash/blob/main/docs/PROMPTING.md
+    type: docs
+  - label: Community license for the weights
+    url: https://huggingface.co/ACE-Music/ACE-Music-V1-Flash/blob/main/LICENSE
+    type: terms
+  - label: Release v0.1.0 (CLI, service and desktop app)
+    url: https://github.com/ACE-Music/ACE-Music-V1-Flash/releases/tag/v0.1.0
+    type: other
   - label: Open-weights announcement
     url: https://acemusic.ai/acemusic-v1/
     type: docs
+access: [ weights, source, desktop ]
+relations:
+  - { type: alternative-to, model: ace-studio/ace-music-v1, note: "The local, open-weights edition of ACE Music v1" }
+features:
+  text-prompt:
+    status: yes
+    source: https://github.com/ACE-Music/ACE-Music-V1-Flash/blob/main/docs/PROMPTING.md
+  custom-lyrics:
+    status: yes
+    note: Lyrics in sections with bracketed tags; description and lyrics together at most 4,096 characters.
+    source: https://github.com/ACE-Music/ACE-Music-V1-Flash/blob/main/docs/PROMPTING.md
+  instrumental:
+    status: yes
+    note: Empty lyrics, or lyrics of tags only, become [Instrumental].
+    source: https://github.com/ACE-Music/ACE-Music-V1-Flash/blob/main/docs/PROMPTING.md
+  full-song:
+    status: yes
+    source: https://github.com/ACE-Music/ACE-Music-V1-Flash
+  own-length:
+    status: yes
+    note: Without a duration the model decides the length.
+    source: https://github.com/ACE-Music/ACE-Music-V1-Flash/blob/main/docs/API.md
+  duration-control:
+    status: yes
+    source: https://github.com/ACE-Music/ACE-Music-V1-Flash/blob/main/docs/API.md
+  structure-control:
+    status: yes
+    note: Through the lyrics' section tags.
+    source: https://github.com/ACE-Music/ACE-Music-V1-Flash/blob/main/docs/PROMPTING.md
+  tempo-control:
+    status: yes
+    note: bpm and time signature in the API.
+    source: https://github.com/ACE-Music/ACE-Music-V1-Flash/blob/main/docs/API.md
+  key-control:
+    status: yes
+    note: keyscale in the API.
+    source: https://github.com/ACE-Music/ACE-Music-V1-Flash/blob/main/docs/API.md
+  seed-control:
+    status: yes
+    note: Reproducible only with the same models, backend, precision and concurrency.
+    source: https://github.com/ACE-Music/ACE-Music-V1-Flash/blob/main/docs/CLI.md
+  multiple-takes:
+    status: yes
+    note: batch makes several songs from consecutive seeds.
+    source: https://github.com/ACE-Music/ACE-Music-V1-Flash/blob/main/docs/API.md
+  melody-input:
+    status: yes
+    note: An ABC score to follow (score), instead of the one the model writes.
+    source: https://github.com/ACE-Music/ACE-Music-V1-Flash/blob/main/docs/API.md
+  cover:
+    status: partial
+    note: Keeps the melody and chords of a recording; needs SheetSage2, set up separately.
+    source: https://github.com/ACE-Music/ACE-Music-V1-Flash/blob/main/docs/CLI.md
+  midi-export:
+    status: yes
+    note: The score it writes, as ABC, MIDI or MusicXML.
+    source: https://github.com/ACE-Music/ACE-Music-V1-Flash/blob/main/docs/CLI.md
+  stereo:
+    status: yes
+    source: https://github.com/ACE-Music/ACE-Music-V1-Flash
+  lossless:
+    status: yes
+    note: FLAC or WAV, exported loudness-matched to −16 LUFS.
+    source: https://github.com/ACE-Music/ACE-Music-V1-Flash/blob/main/docs/API.md
+  local-inference:
+    status: yes
+    source: https://github.com/ACE-Music/ACE-Music-V1-Flash/blob/main/docs/INSTALL.md
+specs:
+  max-duration:
+    value: 600
+    source: https://github.com/ACE-Music/ACE-Music-V1-Flash
+  sample-rate:
+    value: 48000
+    source: https://github.com/ACE-Music/ACE-Music-V1-Flash
+  languages:
+    value: 30 languages
+    source: https://github.com/ACE-Music/ACE-Music-V1-Flash
+  formats:
+    value: [ flac, mp3, wav ]
+    source: https://github.com/ACE-Music/ACE-Music-V1-Flash/blob/main/docs/API.md
+  parameters:
+    value: Qwen3.5 2B language model looped (24 layers used as 32), a 5-layer draft model, a 2B
+      diffusion transformer and a convolutional audio decoder
+    source: https://huggingface.co/ACE-Music/ACE-Music-V1-Flash
+  architecture:
+    value: A looped transformer (prelude, recurrent block run twice per token, coda) plans the song,
+      optionally writes an ABC score, then 25 music tokens a second, sped up by a DSpark draft model;
+      a diffusion transformer and decoder render 30.72-second windows.
+    source: https://github.com/ACE-Music/ACE-Music-V1-Flash
+  hardware:
+    value: Apple silicon with MLX, or NVIDIA GPUs; about 13 GB of disk, from 8 GB of GPU memory
+    note: The maker's Mac figures are from an M5 Max (48 GB); its service picks staged mode on other M-series chips.
+    source: https://github.com/ACE-Music/ACE-Music-V1-Flash/blob/main/docs/INSTALL.md
+rights:
+  commercial: yes
+  ownership: The maker claims no rights in the outputs
+  note: Commercial use is allowed; above USD 500,000 annual revenue the licensee must notify the
+    maker, and offering it as a music-generation service needs a separate license. Outputs may not
+    be used to train other AI models.
+  source: https://huggingface.co/ACE-Music/ACE-Music-V1-Flash/blob/main/LICENSE
+  as_of: "2026-12-11"

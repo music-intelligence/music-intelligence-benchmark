@@ -11,7 +11,7 @@ __pycache__/
 *.pyc
 # local Postgres cluster, media and generated audio
 .data/
-generation/
+/generation
 # AI judge API keys (see agents.env.example)
 agents.env
 # server address for mib remote / deploy (see remote.env.example)

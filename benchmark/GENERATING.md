@@ -245,7 +245,7 @@ This keeps the audio Suno serves for playback without another encoding pass.
 ./mib brief generate --all --model suno/v6 --experiment 2026-12-f1-text-to-song
 ```
 
-### Through a local HTTP API (ACE-Step, Remiqora)
+### Through a local HTTP API (ACE-Step, ACE Music v1 Flash, Remiqora)
 
 `kind: http` systems are generated through a local server's API; mib never
 starts, stops or reconfigures it.
@@ -286,6 +286,40 @@ with `acestep-api` (it listens on `http://127.0.0.1:8001`; set
 ```bash
 ./mib brief generate songs-0001 --model ace-step/1.5-turbo-lm0.6b --dry-run
 ./mib brief generate --all --model ace-step/1.5-turbo-lm0.6b --experiment 2026-12-f1-text-to-song --import
+```
+
+**ACE Music v1 Flash** (`ace-music/v1-flash-mlx-4bit`, shown as "ACE Music v1
+Flash (MLX, 4-bit)") uses the model's own `acemusic` service. The code and the
+weights live in `$ACEMUSIC_DIR` (default `/Volumes/RemiqoraData/ACE-Music-V1-Flash`):
+
+```bash
+git clone https://github.com/ACE-Music/ACE-Music-V1-Flash.git "$ACEMUSIC_DIR" && cd "$ACEMUSIC_DIR"
+cargo build --release --locked          # the acemusic CLI and service (Rust 1.89+)
+uv sync --extra mlx                     # the Python model workers (MLX, Python 3.12+)
+export ACEMUSIC_PYTHON="$PWD/.venv/bin/python" ACEMUSIC_MODELS="$PWD/models"
+./target/release/acemusic download --models "$ACEMUSIC_MODELS"   # lm/, drafter/, dit/, decoder/: about 13 GB
+./target/release/acemusic service start --models "$ACEMUSIC_MODELS" --backend mlx --bits 4
+```
+
+- **Address.** The service listens on `http://127.0.0.1:23765` (or the next free
+  port up to 23784); set `ACEMUSIC_URL` for another. It stays resident with its
+  models loaded until `acemusic service stop`.
+- **Flow.** `POST /api/sessions` with the caption and lyrics, poll
+  `GET /api/sessions/{id}` until `complete` (`failed` or `stopped` fail; why is
+  only in `/api/sessions/{id}/events`), then download `/api/sessions/{id}/flac`.
+  The service exports 48 kHz stereo FLAC loudness-matched to −16 LUFS.
+- **Per task.** Lyrics-to-song gets the prompt as the caption and the lyrics as
+  written; native instrumental gets empty lyrics, which the model turns into
+  `[Instrumental]`. It is not in text-to-song: it does not write lyrics itself.
+- **Fixed setup.** `checks` refuse to start unless `/api/info` reports the MLX
+  backends, a 4-bit language model and `readiness: ready`. Each record keeps
+  the service's answer with every default filled in (the seed included).
+- **Memory.** On a Mac that is not a Max or Ultra the service runs staged: the
+  language model is unloaded before the audio models load, so audio starts only
+  after all tokens. The maker's memory figures are from a 48 GB M5 Max.
+
+```bash
+./mib brief generate --all --model ace-music/v1-flash-mlx-4bit --experiment 2026-12-f1-lyrics-to-song --import
 ```
 
 **Remiqora** runs YuE2 on this machine; `benchmark/systems/yue/yue2-q8_0.yaml`

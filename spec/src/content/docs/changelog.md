@@ -7,6 +7,15 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.99 · 11 December 2026
+
+**Catalog**
+- ACE Music v1 Flash is out: its open weights and code were released today. Its page now has the release, license, features, specs and output rights.
+- ACE Music v1 Flash (MLX, 4-bit) joins lyrics-to-song and native instrumental, run locally on a Mac through the model's own service.
+
+**Specification**
+- [Music generation](/spec/music-generation#candidate-systems): ACE Music v1 Flash is listed with open weights, for songs and instrumentals.
+
 ## v0.98 · 8 December 2026
 
 **Score-to-music**
