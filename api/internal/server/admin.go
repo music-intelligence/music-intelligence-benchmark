@@ -46,10 +46,12 @@ type adminBattle struct {
 	ListenA   *float64 `json:"listenA"`
 	ListenB   *float64 `json:"listenB"`
 	// The side(s) marked unlistenable, and why the listener chose as they did.
-	Unlistenable *string   `json:"unlistenable"`
-	Comment      *string   `json:"comment"`
-	A            adminSide `json:"a"`
-	B            adminSide `json:"b"`
+	Unlistenable *string `json:"unlistenable"`
+	Comment      *string `json:"comment"`
+	// What the web player played of each track, in order (battles.listening), or null.
+	Listening json.RawMessage `json:"listening"`
+	A         adminSide       `json:"a"`
+	B         adminSide       `json:"b"`
 }
 
 type adminCount struct {
@@ -147,7 +149,7 @@ func (s *Server) adminBattles(w http.ResponseWriter, r *http.Request) {
 
 // adminBattleSelect and scanAdminBattle are shared by the log and the battle page.
 const adminBattleSelect = `SELECT b.id::text, b.experiment_id, b.brief_id, br.title, br.prompt, br.meta->>'lyrics',
-			u.username, u.kind, b.unlistenable, b.comment, b.created_at, b.voted_at, b.skipped_at, b.put_back_at, b.choice, b.adherence, coalesce(b.reasons, '{}'), b.listen_a_s, b.listen_b_s,
+			u.username, u.kind, b.unlistenable, b.comment, b.created_at, b.voted_at, b.skipped_at, b.put_back_at, b.choice, b.adherence, coalesce(b.reasons, '{}'), b.listen_a_s, b.listen_b_s, coalesce(b.listening, 'null'),
 			oa.id::text, oa.system_id, coalesce(sa.name, oa.system_id), oa.take, oa.duration_s, oa.audio_key,
 			coalesce(oa.meta->>'model_version', ''), coalesce(oa.meta->'used', 'null'),
 			ob.id::text, ob.system_id, coalesce(sb.name, ob.system_id), ob.take, ob.duration_s, ob.audio_key,
@@ -165,7 +167,7 @@ func scanAdminBattle(row interface{ Scan(...any) error }, cutoff time.Time) (adm
 	var keyA, keyB string
 	var skipped, putBack *time.Time
 	if err := row.Scan(&b.ID, &b.Experiment, &b.Brief, &b.BriefTitle, &b.Prompt, &b.Lyrics,
-		&b.User, &b.UserKind, &b.Unlistenable, &b.Comment, &b.CreatedAt, &b.VotedAt, &skipped, &putBack, &b.Choice, &b.Adherence, &b.Reasons, &b.ListenA, &b.ListenB,
+		&b.User, &b.UserKind, &b.Unlistenable, &b.Comment, &b.CreatedAt, &b.VotedAt, &skipped, &putBack, &b.Choice, &b.Adherence, &b.Reasons, &b.ListenA, &b.ListenB, &b.Listening,
 		&b.A.Output, &b.A.System, &b.A.Name, &b.A.Take, &b.A.DurationS, &keyA, &b.A.Model, &b.A.Used,
 		&b.B.Output, &b.B.System, &b.B.Name, &b.B.Take, &b.B.DurationS, &keyB, &b.B.Model, &b.B.Used); err != nil {
 		return b, err

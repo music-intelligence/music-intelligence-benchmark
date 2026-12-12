@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { CHOICE_LABEL, battleHref, takeHref } from '#lib/api.ts';
+	import ListeningTrail from '#lib/components/ListeningTrail.svelte';
 
 	let { data } = $props();
 	const b = $derived(data.battle);
@@ -19,13 +20,15 @@
 
 <div class="wrap page">
 	<p class="crumbs mono"><a href="/admin">Battle log</a> / {b.id.replaceAll('-', '')}</p>
-	<h1>{b.choice ? CHOICE_LABEL[b.choice] : STATUS[b.status]}</h1>
+	<div class="title">
+		<h1>{b.choice ? CHOICE_LABEL[b.choice] : STATUS[b.status]}</h1>
+		<a class="btn btn-sm" href={battleHref(b.id)}>Battle page →</a>
+	</div>
 	<div class="badges">
 		<a class="badge" href="/u/{b.user}">@{b.user}</a>
 		{#if b.userKind === 'service'}<span class="badge">AI judge</span>{/if}{#if b.userKind === 'guest'}<span class="badge">Guest · not rated</span>{/if}
 		<span class="badge">{b.experiment}</span>
 		<a class="badge" href="/admin/briefs/{b.brief}">{b.brief} · {b.briefTitle}</a>
-		<a class="badge" href={battleHref(b.id)}>Public page</a>
 	</div>
 
 	<dl class="facts card">
@@ -38,7 +41,15 @@
 	</dl>
 
 	{#if b.comment}
-		<blockquote class="comment"><span class="mono muted">@{b.user} wrote · editors only</span>{b.comment}</blockquote>
+		<blockquote class="comment"><span class="mono muted">@{b.user} wrote · {b.userKind === 'service' ? 'public on the battle page' : 'editors only'}</span>{b.comment}</blockquote>
+	{/if}
+
+	{#if b.listening}
+		<section class="listening card">
+			<h3>What they played</h3>
+			<p class="muted small">From the web player: the stretches heard, then every stretch in play order (time since the first play, track, from–to).</p>
+			<ListeningTrail listening={b.listening} durations={{ a: b.a.durationS, b: b.b.durationS }} />
+		</section>
 	{/if}
 
 	<div class="cols">
@@ -92,6 +103,20 @@
 	}
 	h1 {
 		margin: 4px 0 8px;
+	}
+	.title {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		flex-wrap: wrap;
+	}
+	.listening {
+		padding: 12px 16px;
+		margin: 0 0 16px;
+	}
+	.listening h3 {
+		margin: 0 0 4px;
 	}
 	.badges {
 		display: flex;

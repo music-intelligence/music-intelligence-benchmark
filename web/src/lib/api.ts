@@ -422,9 +422,18 @@ export interface AdminBattle {
 	reasons: string[];
 	listenA: number | null;
 	listenB: number | null;
+	/** What the web player played of each track, from the vote; null for older votes and AI judges. */
+	listening: Listening | null;
 	a: AdminSide;
 	b: AdminSide;
 }
+
+/** A stretch of a track, in seconds. */
+export type Span = [from: number, to: number];
+/** A stretch as it was played: from, to (seconds) and when it started (Unix ms). */
+export type PlayedSpan = [from: number, to: number, at: number];
+/** What a person played of each track in a battle: the merged stretches heard, and every stretch in play order. */
+export type Listening = Partial<Record<'a' | 'b' | 'mix', { heard?: Span[]; trail?: PlayedSpan[] }>>;
 
 export interface AdminBattleLog {
 	counts: { experiment: string; total: number; voted: number; open: number; skipped: number; putBack: number; abandoned: number; voters: number }[];
@@ -737,6 +746,8 @@ export interface PublicBattle {
 	adherence: 'a' | 'b' | 'tie' | null;
 	reasons: string[];
 	unlistenable: 'a' | 'b' | 'both' | null;
+	/** An AI judge's written reasoning, once it voted. People's comments are for editors only. */
+	comment?: string;
 	/** The request and both songs; present for voted battles, and for the judge's own. */
 	battle: Battle | null;
 	reveal: Reveal | null;
@@ -913,6 +924,10 @@ export interface HistoryItem {
 	choice: 'a' | 'b' | 'tie' | 'both_bad';
 	adherence: string | null;
 	unlistenable: string | null;
+	/** What made the difference: the vote's reason tags. */
+	reasons: string[];
+	/** An AI judge's written reasoning, in its public list only. */
+	comment?: string;
 	a: Reveal['a'];
 	b: Reveal['b'];
 }

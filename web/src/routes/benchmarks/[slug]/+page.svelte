@@ -6,6 +6,7 @@
 	import { AREA_LABEL, type LeaderboardRow } from '#lib/api.ts';
 	import ProgressChart from '#lib/components/ProgressChart.svelte';
 	import RatingTable from '#lib/components/RatingTable.svelte';
+	import RatingBars from '#lib/components/RatingBars.svelte';
 	import ReferenceTable from '#lib/components/ReferenceTable.svelte';
 	import ShareBoard from '#lib/components/ShareBoard.svelte';
 
@@ -161,6 +162,7 @@
 				counting equally however many votes it has. Systems without enough votes yet are listed without a rating.
 			</p>
 			{#if overall.length}
+				<RatingBars rows={overall} {systems} />
 				<RatingTable rows={overall} {systems} />
 				{#if board?.rows.some((r) => r.rating != null && systems[r.system]?.released)}
 					<h3 class="progress-head">Progress over time</h3>

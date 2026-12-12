@@ -143,24 +143,47 @@ func systemName(sys, model string) string {
 }
 
 type historyItem struct {
-	ID           string     `json:"id"` // 32 hex digits, as in /battle/<id>
-	VotedAt      time.Time  `json:"votedAt"`
-	Experiment   string     `json:"experiment"`
-	Task         string     `json:"task"`
-	Brief        string     `json:"brief"`
-	BriefTitle   string     `json:"briefTitle"`
-	Choice       string     `json:"choice"`
-	Adherence    *string    `json:"adherence"`
-	Unlistenable *string    `json:"unlistenable"`
-	A            revealSide `json:"a"`
-	B            revealSide `json:"b"`
+	ID           string    `json:"id"` // 32 hex digits, as in /battle/<id>
+	VotedAt      time.Time `json:"votedAt"`
+	Experiment   string    `json:"experiment"`
+	Task         string    `json:"task"`
+	Brief        string    `json:"brief"`
+	BriefTitle   string    `json:"briefTitle"`
+	Choice       string    `json:"choice"`
+	Adherence    *string   `json:"adherence"`
+	Unlistenable *string   `json:"unlistenable"`
+	Reasons      []string  `json:"reasons"`
+	// An AI judge's written reasoning, only in its public list (userBattles).
+	Comment *string    `json:"comment,omitempty"`
+	A       revealSide `json:"a"`
+	B       revealSide `json:"b"`
 }
 
 // myBattles lists the signed-in listener's votes, newest first, with the
 // systems named (a listener always sees what they voted on).
 func (s *Server) myBattles(w http.ResponseWriter, r *http.Request) {
+	s.battleHistory(w, r, userFrom(r).ID, false)
+}
+
+// userBattles lists an AI judge's latest votes for anyone, with the systems
+// named and its written reasoning. People's battles stay private to them.
+func (s *Server) userBattles(w http.ResponseWriter, r *http.Request) {
+	var id, kind string
+	err := s.db.QueryRow(r.Context(), `SELECT id::text, kind FROM users WHERE lower(username) = lower($1)`, r.PathValue("username")).Scan(&id, &kind)
+	if isNotFound(err) || (err == nil && kind != "service") {
+		writeErr(w, http.StatusNotFound, "not_found", "Only AI judges' battles are public.")
+		return
+	} else if err != nil {
+		s.internal(w, err)
+		return
+	}
+	s.battleHistory(w, r, id, true)
+}
+
+// battleHistory writes one judge's votes, newest first, a page at a time
+// (?limit, ?before), with the comments when withComments.
+func (s *Server) battleHistory(w http.ResponseWriter, r *http.Request, userID string, withComments bool) {
 	ctx := r.Context()
-	u := userFrom(r)
 	limit := 50
 	if n, err := strconv.Atoi(r.URL.Query().Get("limit")); err == nil && n > 0 && n <= 200 {
 		limit = n
@@ -175,7 +198,7 @@ func (s *Server) myBattles(w http.ResponseWriter, r *http.Request) {
 		before = &t
 	}
 	rows, err := s.db.Query(ctx, `SELECT bt.id::text, bt.voted_at, bt.experiment_id, t.title, br.id, br.title,
-			bt.choice, bt.adherence, bt.unlistenable,
+			bt.choice, bt.adherence, bt.unlistenable, coalesce(bt.reasons, '{}'), CASE WHEN $4 THEN bt.comment END,
 			sa.id, `+systemName("sa", "ma")+`, sa.weights, `+systemLogo("sa", "ma")+`, sa.variant,
 			sb.id, `+systemName("sb", "mb")+`, sb.weights, `+systemLogo("sb", "mb")+`, sb.variant
 		FROM battles bt JOIN experiments e ON e.id = bt.experiment_id JOIN tasks t ON t.id = e.task_id
@@ -183,7 +206,7 @@ func (s *Server) myBattles(w http.ResponseWriter, r *http.Request) {
 		JOIN outputs oa ON oa.id = bt.output_a JOIN systems sa ON sa.id = oa.system_id LEFT JOIN models ma ON ma.id = sa.model_id
 		JOIN outputs ob ON ob.id = bt.output_b JOIN systems sb ON sb.id = ob.system_id LEFT JOIN models mb ON mb.id = sb.model_id
 		WHERE bt.user_id = $1 AND bt.voted_at IS NOT NULL AND ($2::timestamptz IS NULL OR bt.voted_at < $2)
-		ORDER BY bt.voted_at DESC LIMIT $3`, u.ID, before, limit+1)
+		ORDER BY bt.voted_at DESC LIMIT $3`, userID, before, limit+1, withComments)
 	if err != nil {
 		s.internal(w, err)
 		return
@@ -193,7 +216,7 @@ func (s *Server) myBattles(w http.ResponseWriter, r *http.Request) {
 	for rows.Next() {
 		var it historyItem
 		if err := rows.Scan(&it.ID, &it.VotedAt, &it.Experiment, &it.Task, &it.Brief, &it.BriefTitle,
-			&it.Choice, &it.Adherence, &it.Unlistenable,
+			&it.Choice, &it.Adherence, &it.Unlistenable, &it.Reasons, &it.Comment,
 			&it.A.ID, &it.A.Name, &it.A.Weights, &it.A.Logo, &it.A.Variant, &it.B.ID, &it.B.Name, &it.B.Weights, &it.B.Logo, &it.B.Variant); err != nil {
 			s.internal(w, err)
 			return

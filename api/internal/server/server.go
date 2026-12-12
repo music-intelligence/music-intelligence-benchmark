@@ -138,6 +138,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("DELETE /api/me/passkeys/{id}", s.requireUser(s.deletePasskey))
 	mux.HandleFunc("GET /api/users/{username}", s.getUser)
 	mux.HandleFunc("GET /api/users/{username}/taste", s.userTaste)
+	mux.HandleFunc("GET /api/users/{username}/battles", s.userBattles)
 	mux.HandleFunc("GET /api/judges", s.judges)
 
 	// Guests: battles without an account (votes kept, never rated).

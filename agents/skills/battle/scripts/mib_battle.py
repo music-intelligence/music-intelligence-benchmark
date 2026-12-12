@@ -2,9 +2,9 @@
 """Judge MIB blind battles as an AI judge (a service account).
 
   mib_battle.py [--as JUDGE] whoami
-  mib_battle.py [--as JUDGE] next [--experiment ID] [--open-only]
+  mib_battle.py [--as JUDGE] next [--experiment ID] [--open-only] [--compact]
   mib_battle.py [--as JUDGE] vote ID --choice a|b|tie|both_bad [--adherence a|b|tie]
-                        [--unlistenable a|b|both] [--reason R ...] --comment TEXT
+                        [--unlistenable a|b|both] [--reason R ...] (--comment TEXT | --comment-file PATH)
   mib_battle.py [--as JUDGE] skip ID        (never deal this pair again)
   mib_battle.py [--as JUDGE] put-back ID    (another battle; this pair may come again)
 
@@ -177,7 +177,7 @@ def cmd_next(a: argparse.Namespace) -> None:
             download(src, dest)
         files[side] = str(dest)
     p = b["protocol"]
-    out({
+    deal = {
         "ok": True,
         "id": b["id"],
         "page": page(b["id"]),
@@ -193,10 +193,30 @@ def cmd_next(a: argparse.Namespace) -> None:
         "can_mark_unlistenable": p.get("rules", {}).get("unlistenable_listen_seconds") is not None,
         "files": files,
         "durations_s": {"a": b["a"]["durationS"], "b": b["b"]["durationS"]},
-    })
+    }
+    if not a.compact:
+        out(deal)
+        return
+    # Keep a re-dealt pair from inheriting a stale review.
+    work = Path(tempfile.mkdtemp(dir=folder, prefix="listen-"))
+    brief = {k: v for k, v in deal.items() if k not in ("ok", "id", "page") and v is not None}
+    mix = brief["request"].get("mix")
+    if isinstance(mix, dict):
+        mix.pop("peaks", None)
+    (work / "brief.json").write_text(json.dumps(brief, ensure_ascii=False), encoding="utf-8")
+    out({"ok": True, "id": b["id"], "work": str(work)})
 
 
 def cmd_vote(a: argparse.Namespace) -> None:
+    if a.comment_file is not None:
+        try:
+            a.comment = a.comment_file.read_text(encoding="utf-8").strip()
+        except (OSError, UnicodeError) as exc:
+            out({"ok": False, "error": str(exc)})
+            sys.exit(1)
+        if not 10 <= len(a.comment) <= 2000:
+            out({"ok": False, "error": "Review must contain 10–2000 characters."})
+            sys.exit(1)
     # --reason may be repeated or comma-separated ("Vocals,Structure").
     tags = [t.strip() for r in (a.reason or []) for t in r.split(",") if t.strip()]
     body = {"choice": a.choice, "comment": a.comment, "reasons": tags}
@@ -223,6 +243,7 @@ def main() -> None:
     n = sub.add_parser("next", help="deal a battle and download both songs")
     n.add_argument("--experiment")
     n.add_argument("--open-only", action="store_true", help="only pairs of open-weight systems")
+    n.add_argument("--compact", action="store_true", help="write blind brief to disk and return ID and work directory")
     n.set_defaults(fn=cmd_next)
     v = sub.add_parser("vote")
     v.add_argument("id")
@@ -230,7 +251,9 @@ def main() -> None:
     v.add_argument("--adherence", choices=["a", "b", "tie"])
     v.add_argument("--unlistenable", choices=["a", "b", "both"])
     v.add_argument("--reason", action="append", help="what made the difference: a tag from the battle's reasons list; repeatable or comma-separated")
-    v.add_argument("--comment", required=True, help="why, in one to three sentences")
+    comments = v.add_mutually_exclusive_group(required=True)
+    comments.add_argument("--comment", help="listening comparison")
+    comments.add_argument("--comment-file", type=Path, help="read review from UTF-8 text file")
     v.set_defaults(fn=cmd_vote)
     for name in ("skip", "put-back"):
         s = sub.add_parser(name)

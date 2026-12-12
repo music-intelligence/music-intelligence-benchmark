@@ -40,6 +40,10 @@
 	/** What was played of each side and where each playhead is, so a reload carries on there. */
 	let heardA = $state<[number, number][]>([]);
 	let heardB = $state<[number, number][]>([]);
+	/** Every stretch played of each track, in order (seeks, replays, side switches): sent with the vote. */
+	let trailA = $state<[number, number, number][]>([]);
+	let trailB = $state<[number, number, number][]>([]);
+	let trailMix = $state<[number, number, number][]>([]);
 	let timeA = $state(0);
 	let timeB = $state(0);
 	/** Sides marked unlistenable: the other side wins (both: both are bad), no more listening needed. */
@@ -115,6 +119,9 @@
 		listenA = listenB = 0;
 		heardA = [];
 		heardB = [];
+		trailA = [];
+		trailB = [];
+		trailMix = [];
 		timeA = timeB = mixTime = 0;
 	}
 
@@ -169,7 +176,17 @@
 		try {
 			reveal = await api<Reveal>(`/battles/${battle.id}/vote`, {
 				method: 'POST',
-				json: { choice, adherence, reasons, listenA, listenB, unlistenable, comment: comment.trim() || undefined }
+				json: {
+					choice,
+					adherence,
+					reasons,
+					listenA,
+					listenB,
+					unlistenable,
+					comment: comment.trim() || undefined,
+					// What was actually played, for editors: what each judge listens to, and in what order.
+					listening: { a: { heard: heardA, trail: trailA }, b: { heard: heardB, trail: trailB }, mix: { trail: trailMix } }
+				}
 			});
 			votesThisSession += 1;
 			announce(reveal.achievements);
@@ -362,6 +379,9 @@
 		listenB = st.listenB;
 		heardA = st.heardA;
 		heardB = st.heardB;
+		trailA = st.trailA ?? [];
+		trailB = st.trailB ?? [];
+		trailMix = st.trailMix ?? [];
 		timeA = st.timeA;
 		timeB = st.timeB;
 		votesThisSession = st.votesThisSession;
@@ -469,6 +489,9 @@
 			listenB,
 			heardA,
 			heardB,
+			trailA,
+			trailB,
+			trailMix,
 			timeA,
 			timeB,
 			votesThisSession
@@ -599,6 +622,7 @@
 						<Player
 							bind:this={playerMix}
 							bind:time={mixTime}
+							bind:trail={trailMix}
 							plain
 							label={TRACK_LABEL.mix}
 							src={source.url}
@@ -670,6 +694,7 @@
 					{need}
 					bind:listened={listenA}
 					bind:heard={heardA}
+					bind:trail={trailA}
 					bind:time={timeA}
 					picked={choice === 'a'}
 					flagged={flagA}
@@ -706,6 +731,7 @@
 					{need}
 					bind:listened={listenB}
 					bind:heard={heardB}
+					bind:trail={trailB}
 					bind:time={timeB}
 					picked={choice === 'b'}
 					flagged={flagB}

@@ -26,6 +26,10 @@ export interface BattleState {
 	listenB: number;
 	heardA: [number, number][];
 	heardB: [number, number][];
+	/** Every stretch played, in order (see Player's trail); older saved states have none. */
+	trailA?: [number, number, number][];
+	trailB?: [number, number, number][];
+	trailMix?: [number, number, number][];
 	timeA: number;
 	timeB: number;
 	votesThisSession: number;

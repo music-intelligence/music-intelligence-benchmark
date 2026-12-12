@@ -3,6 +3,11 @@
 	import Avatar from '#lib/components/Avatar.svelte';
 	import Taste from '#lib/components/Taste.svelte';
 	import { describeLink } from '#lib/links.ts';
+	import MakerLogo from '#lib/components/MakerLogo.svelte';
+	import WeightsBadge from '#lib/components/WeightsBadge.svelte';
+	import Ago from '#lib/components/Ago.svelte';
+	import { battleHref } from '#lib/api.ts';
+	import { page } from '$app/state';
 	let { data } = $props();
 	const u = $derived(data.user);
 	const mine = $derived(data.me?.username === u.username);
@@ -20,6 +25,8 @@
 	]);
 	const doneSteps = $derived(steps.filter((s) => has(s.code)).length);
 	const vis = $derived(u.tasteVisibility);
+	const VERDICT: Record<string, string> = { a: 'A better', b: 'B better', tie: 'About the same', both_bad: 'Both bad' };
+	const older = $derived(page.url.searchParams.has('before'));
 	/** 3 h 25 min, or 42 min under an hour. */
 	const listened = (secs: number) => {
 		const m = Math.floor(secs / 60);
@@ -129,6 +136,46 @@
 		</ul>
 	{/if}
 
+	{#if data.battles}
+		<h2 id="battles">Latest battles</h2>
+		<p class="muted small">An AI judge's votes are public: both systems, what made the difference and its reasoning, newest first.</p>
+		{#if data.battles.battles.length === 0}
+			<p class="muted">No votes yet.</p>
+		{:else}
+			<ul class="votes">
+				{#each data.battles.battles as b (b.id)}
+					<li>
+						<div class="vote-head">
+							<a class="mono when" href={battleHref(b.id)}><Ago at={b.votedAt} /></a>
+							<span class="muted task">{b.task} · {b.briefTitle}</span>
+							<span class="badge">{VERDICT[b.choice] ?? b.choice}</span>
+						</div>
+						<div class="pair">
+							{#each [['A', b.a, 'a'], ['B', b.b, 'b']] as const as [label, s, side] (side)}
+								<span class="side" class:win={b.choice === side}>
+									<span class="mono muted">{label}</span>
+									<MakerLogo logo={s.logo} name={s.name} size={16} />{s.name}
+									<WeightsBadge weights={s.weights} variant={s.variant} />
+								</span>
+							{/each}
+						</div>
+						{#if b.reasons.length}
+							<div class="tags">{#each b.reasons as r (r)}<span class="tag">{r}</span>{/each}</div>
+						{/if}
+						{#if b.comment}
+							<p class="excerpt">{b.comment}</p>
+							<a class="small" href={battleHref(b.id)}>Read the battle →</a>
+						{/if}
+					</li>
+				{/each}
+			</ul>
+			<div class="pager">
+				{#if older}<a class="btn btn-sm btn-ghost" href="/u/{u.username}#battles">Newest</a>{/if}
+				{#if data.battles.next}<a class="btn btn-sm btn-ghost" href="/u/{u.username}?before={encodeURIComponent(data.battles.next)}#battles">Older battles</a>{/if}
+			</div>
+		{/if}
+	{/if}
+
 	<h2>Favourite models</h2>
 	{#if mine && vis !== 'full'}
 		<p class="notice small">
@@ -152,6 +199,71 @@
 </div>
 
 <style>
+	.votes {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		border-top: 1px solid var(--line);
+	}
+	.votes li {
+		padding: 10px 0;
+		border-bottom: 1px solid var(--line);
+		display: grid;
+		gap: 5px;
+	}
+	.vote-head {
+		display: flex;
+		align-items: baseline;
+		gap: 10px;
+		min-width: 0;
+	}
+	.vote-head .when {
+		font-size: 0.85rem;
+		white-space: nowrap;
+	}
+	.vote-head .task {
+		flex: 1;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: 0.9rem;
+	}
+	.pair {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px 18px;
+		font-size: 0.92rem;
+	}
+	.side {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+	}
+	.side.win {
+		font-weight: 600;
+	}
+	.tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+	}
+	.excerpt {
+		margin: 0;
+		color: var(--ink-2);
+		font-size: 0.9rem;
+		line-height: 1.5;
+		display: -webkit-box;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+	}
+	.pager {
+		display: flex;
+		gap: 10px;
+		margin-top: 12px;
+	}
 	.page {
 		padding-top: 48px;
 		max-width: 820px;

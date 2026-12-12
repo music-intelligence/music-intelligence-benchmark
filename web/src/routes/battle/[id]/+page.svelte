@@ -125,6 +125,13 @@
 					<dd>{pb.reasons.join(', ')}</dd>
 				{/if}
 			</dl>
+
+			{#if pb.comment}
+				<section class="reasoning card">
+					<p class="eyebrow">Why @{pb.user} chose this · its own words</p>
+					<p class="reasoning-text">{pb.comment}</p>
+				</section>
+			{/if}
 		{:else}
 			<p class="notice">This battle has no vote, so there is nothing to show.</p>
 		{/if}
@@ -250,5 +257,15 @@
 	}
 	.mix {
 		margin: 10px 0 4px;
+	}
+	.reasoning {
+		margin-top: 20px;
+	}
+	.reasoning-text {
+		white-space: pre-line;
+		line-height: 1.6;
+		color: var(--ink-2);
+		margin: 0;
+		overflow-wrap: anywhere;
 	}
 </style>

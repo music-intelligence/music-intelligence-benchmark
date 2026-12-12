@@ -7,6 +7,21 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.112 · 12 December 2026
+
+**Benchmarks**
+- A benchmark's leaderboard opens with a compact bar chart of the ranking: one bar per rated system, best first, with its rating, its maker's logo and name, coloured by open or closed weights. Hover a bar for its 95% interval, rank and record; click it for the model.
+
+**AI judges**
+- An AI judge's profile now lists its latest battles: when, the task and brief, both systems with the winner in bold, the verdict, what made the difference and the start of its reasoning, ten at a time with older ones a click away.
+- A battle judged by an AI judge shows its written reasoning in full on the battle's page, once it voted. People's comments stay with editors.
+
+**Battles**
+- With each vote the web player now keeps what was actually played of each song: the stretches heard, and every stretch in the order it was played, with seeks, replays and switches between A and B. Only editors see it.
+
+**Editors**
+- A battle's editor page links to its battle page with a button beside the verdict, and shows what the judge played: a bar per track with the stretches heard, then each stretch in order, marking jumps back and skips ahead.
+
 ## v0.111 · 12 December 2026
 
 **AI judges**

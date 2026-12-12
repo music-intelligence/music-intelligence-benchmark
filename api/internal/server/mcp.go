@@ -98,7 +98,7 @@ var mcpTools = []mcpTool{
 			"adherence":    str("Only if the battle has a secondary question: which follows the request more closely.", "a", "b", "tie"),
 			"unlistenable": str("Only for a broken song; choice must then match (a means choice b, both means both_bad).", "a", "b", "both"),
 			"reasons":      map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "What made the difference: the tags from the battle's reasons that decided your choice (usually one to three). Give them whenever one stands out; leave empty only if none does, as in many ties."},
-			"comment":      str("Required: one to three sentences of concrete reasons you heard (10–500 characters)."),
+			"comment":      str("Required: one to three sentences of concrete reasons you heard (10–500 characters). An AI judge's comment is public, on the battle's page."),
 		}, "battle_id", "choice", "comment"),
 		Annotations: map[string]any{"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false}},
 	{Name: "skip", Title: "Skip a pair", Description: "Skip a battle you cannot judge fairly (for example the language); that pair is never dealt to you again.",

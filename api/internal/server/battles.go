@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"math/rand/v2"
 	"net/http"
 	"regexp"
@@ -565,6 +566,8 @@ func (s *Server) vote(w http.ResponseWriter, r *http.Request) {
 		Unlistenable string `json:"unlistenable"`
 		// Why, in the listener's own words. Optional for people, required for AI judges.
 		Comment string `json:"comment"`
+		// What the web player played of each track (see cleanListening).
+		Listening json.RawMessage `json:"listening"`
 	}
 	if err := readJSON(r, &body); err != nil {
 		writeErr(w, http.StatusBadRequest, "bad_request", "Invalid vote.")
@@ -661,9 +664,13 @@ func (s *Server) vote(w http.ResponseWriter, r *http.Request) {
 		}
 		unlistenable = &body.Unlistenable
 	}
+	var listening []byte
+	if !service {
+		listening = cleanListening(body.Listening)
+	}
 	tag, err := s.db.Exec(ctx, `UPDATE battles SET choice = $1, reasons = $2, listen_a_s = $3, listen_b_s = $4, adherence = $7, unlistenable = $8, comment = $9, voted_at = now(),
-		via = CASE WHEN $10 THEN 'mcp' END
-		WHERE id = $5 AND user_id = $6 AND voted_at IS NULL AND skipped_at IS NULL AND put_back_at IS NULL`, body.Choice, reasons, body.ListenA, body.ListenB, r.PathValue("id"), u.ID, adherence, unlistenable, comment, viaMCP)
+		via = CASE WHEN $10 THEN 'mcp' END, listening = $11
+		WHERE id = $5 AND user_id = $6 AND voted_at IS NULL AND skipped_at IS NULL AND put_back_at IS NULL`, body.Choice, reasons, body.ListenA, body.ListenB, r.PathValue("id"), u.ID, adherence, unlistenable, comment, viaMCP, listening)
 	if err != nil {
 		s.internal(w, err)
 		return
@@ -737,23 +744,25 @@ func battleID(v string) (string, bool) {
 // listener saw after voting. An open battle shows nothing of either. Comments
 // are for editors only and never appear here.
 type publicBattle struct {
-	ID               string                `json:"id"`
-	Experiment       string                `json:"experiment"`
-	ExperimentStatus string                `json:"experimentStatus"`
-	Task             string                `json:"task"`
-	FamilySlug       string                `json:"familySlug"`
-	User             string                `json:"user"`
-	UserKind         string                `json:"userKind"`
-	Mine             bool                  `json:"mine"`
-	Status           string                `json:"status"` // voted, open, skipped, put_back, abandoned
-	CreatedAt        time.Time             `json:"createdAt"`
-	VotedAt          *time.Time            `json:"votedAt"`
-	Choice           *string               `json:"choice"`
-	Adherence        *string               `json:"adherence"`
-	Reasons          []string              `json:"reasons"`
-	Unlistenable     *string               `json:"unlistenable"`
-	Battle           *battleResp           `json:"battle"` // the request and the songs, when visible
-	Reveal           map[string]revealSide `json:"reveal"`
+	ID               string     `json:"id"`
+	Experiment       string     `json:"experiment"`
+	ExperimentStatus string     `json:"experimentStatus"`
+	Task             string     `json:"task"`
+	FamilySlug       string     `json:"familySlug"`
+	User             string     `json:"user"`
+	UserKind         string     `json:"userKind"`
+	Mine             bool       `json:"mine"`
+	Status           string     `json:"status"` // voted, open, skipped, put_back, abandoned
+	CreatedAt        time.Time  `json:"createdAt"`
+	VotedAt          *time.Time `json:"votedAt"`
+	Choice           *string    `json:"choice"`
+	Adherence        *string    `json:"adherence"`
+	Reasons          []string   `json:"reasons"`
+	Unlistenable     *string    `json:"unlistenable"`
+	// An AI judge's written reasoning, public once it voted. People's comments stay with editors.
+	Comment *string               `json:"comment,omitempty"`
+	Battle  *battleResp           `json:"battle"` // the request and the songs, when visible
+	Reveal  map[string]revealSide `json:"reveal"`
 }
 
 func (s *Server) getBattle(w http.ResponseWriter, r *http.Request) {
@@ -767,10 +776,11 @@ func (s *Server) getBattle(w http.ResponseWriter, r *http.Request) {
 	var userID string
 	var skipped, putBack *time.Time
 	err := s.db.QueryRow(r.Context(), `SELECT bt.experiment_id, e.status, u.id::text, u.username, u.kind, bt.created_at, bt.voted_at,
-			bt.skipped_at, bt.put_back_at, bt.choice, bt.adherence, coalesce(bt.reasons, '{}'), bt.unlistenable
+			bt.skipped_at, bt.put_back_at, bt.choice, bt.adherence, coalesce(bt.reasons, '{}'), bt.unlistenable,
+			CASE WHEN u.kind = 'service' AND bt.voted_at IS NOT NULL THEN bt.comment END
 		FROM battles bt JOIN users u ON u.id = bt.user_id JOIN experiments e ON e.id = bt.experiment_id WHERE bt.id = $1`, id).
 		Scan(&b.Experiment, &b.ExperimentStatus, &userID, &b.User, &b.UserKind, &b.CreatedAt, &b.VotedAt,
-			&skipped, &putBack, &b.Choice, &b.Adherence, &b.Reasons, &b.Unlistenable)
+			&skipped, &putBack, &b.Choice, &b.Adherence, &b.Reasons, &b.Unlistenable, &b.Comment)
 	if isNotFound(err) {
 		writeErr(w, http.StatusNotFound, "not_found", "No such battle.")
 		return
@@ -824,3 +834,61 @@ func (s *Server) getBattle(w http.ResponseWriter, r *http.Request) {
 func votable(e string) string {
 	return `(SELECT p.config->>'kind' FROM tasks vt JOIN protocols p ON p.id = vt.protocol WHERE vt.id = ` + e + `.task_id) IS DISTINCT FROM 'reference'`
 }
+
+// cleanListening checks what the web player says it played and returns it as
+// stored (battles.listening), or nil if there is nothing usable. Only the known
+// tracks are kept, each list is capped, and every stretch must be a real span of
+// seconds, so a bad payload never costs the vote: it is just not kept.
+func cleanListening(raw json.RawMessage) []byte {
+	if len(raw) == 0 {
+		return nil
+	}
+	type track struct {
+		Heard [][]float64 `json:"heard,omitempty"`
+		Trail [][]float64 `json:"trail,omitempty"`
+	}
+	var in map[string]track
+	if json.Unmarshal(raw, &in) != nil {
+		return nil
+	}
+	const maxSpans, maxS = 2000, 36000.0
+	span := func(v []float64, n int) bool {
+		if len(v) != n {
+			return false
+		}
+		for _, x := range v {
+			if math.IsNaN(x) || math.IsInf(x, 0) {
+				return false
+			}
+		}
+		return v[0] >= 0 && v[1] >= v[0] && v[1] <= maxS && (n < 3 || v[2] > 0)
+	}
+	out := map[string]track{}
+	for _, k := range []string{"a", "b", "mix"} {
+		t, ok := in[k]
+		if !ok {
+			continue
+		}
+		var c track
+		for _, v := range t.Heard {
+			if len(c.Heard) < maxSpans && span(v, 2) {
+				c.Heard = append(c.Heard, []float64{round1(v[0]), round1(v[1])})
+			}
+		}
+		for _, v := range t.Trail {
+			if len(c.Trail) < maxSpans && span(v, 3) {
+				c.Trail = append(c.Trail, []float64{round1(v[0]), round1(v[1]), math.Round(v[2])})
+			}
+		}
+		if len(c.Heard) > 0 || len(c.Trail) > 0 {
+			out[k] = c
+		}
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	b, _ := json.Marshal(out)
+	return b
+}
+
+func round1(x float64) float64 { return math.Round(x*10) / 10 }

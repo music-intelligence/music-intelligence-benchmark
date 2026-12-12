@@ -20,6 +20,7 @@
 		need = 0,
 		listened = $bindable(0),
 		heard = $bindable([]),
+		trail = $bindable([]),
 		time = $bindable(0),
 		picked = false,
 		locked = false,
@@ -43,6 +44,8 @@
 		listened?: number;
 		/** The merged stretches played so far, [from, to] in seconds; given back, listening carries on from there. */
 		heard?: [number, number][];
+		/** Every stretch heard, in the order it was played: [from, to] in seconds and when it started (Unix ms). A seek, replay or pause starts a new one. */
+		trail?: [number, number, number][];
 		/** The playhead in seconds; given back, the track starts there. */
 		time?: number;
 		picked?: boolean;
@@ -127,6 +130,9 @@
 		}
 		heard = merged;
 		listened = Math.round(merged.reduce((n, [a, b]) => n + (b - a), 0) * 10) / 10;
+		// The play order: carry on the last stretch if this follows straight on, else start one.
+		const prev = trail[trail.length - 1];
+		trail = prev && Math.abs(from - prev[1]) < 0.3 ? [...trail.slice(0, -1), [prev[0], to, prev[2]]] : [...trail, [from, to, Date.now()]];
 	}
 
 	/** Every animation frame while playing: move the playhead and count heard time. */

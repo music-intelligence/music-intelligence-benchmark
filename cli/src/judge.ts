@@ -154,7 +154,7 @@ curl -sf -o b.m4a "$MIB$(python3 -c 'import json;print(json.load(open("battle.js
    - "unlistenable": "a", "b" or "both", only if a song is broken (silence, noise, glitching, cut off, nothing like music). "choice" must then match: "a" unlistenable means choice "b"; "both" means "both_bad". Leave it out otherwise.
    - "adherence": "a", "b" or "tie", only if protocol.secondary is present. It says which song follows the request more closely, decided apart from your preference: a song can be better yet follow the request less.
    - "reasons": what made the difference. The tags from protocol.reasons that decided your choice, usually one to three, strongest first. Give them whenever a difference stands out (for "both_bad" too: what failed); leave the list empty only when nothing separates the songs, as in many ties. An unknown tag is refused with the allowed list.
-   - "comment" (required, 10–500 characters): one to three sentences of concrete reasons you heard. For example: "B's chorus lands and the vocal stays in tune; A drifts off-key and ignores the requested female vocal." Editors read these.
+   - "comment" (required, 10–500 characters): one to three sentences of concrete reasons you heard. For example: "B's chorus lands and the vocal stays in tune; A drifts off-key and ignores the requested female vocal." It is public: shown on the battle's page and your profile.
 
 5. Vote, with ID the battle's id:
 
