@@ -3,6 +3,7 @@
 	import Ago from '#lib/components/Ago.svelte';
 	import { PUBLIC_SPEC_URL } from '$app/env/public';
 	import RatingTable from '#lib/components/RatingTable.svelte';
+	import RatingBars from '#lib/components/RatingBars.svelte';
 	let { data } = $props();
 	const live = $derived(data.boards.filter((x) => x.family.status === 'active'));
 	const prep = $derived(data.boards.filter((x) => x.family.status !== 'active'));
@@ -51,6 +52,7 @@
 			</div>
 			<p class="summary">{x.family.summary}</p>
 			{#if rows.length}
+				<RatingBars {rows} systems={x.board!.systems} compact />
 				<RatingTable {rows} systems={x.board!.systems} compact />
 				<p class="mono muted meta">
 					{x.board!.votesRated} votes · {x.board!.experiments.length}

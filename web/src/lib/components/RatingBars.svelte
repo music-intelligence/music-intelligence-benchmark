@@ -7,7 +7,16 @@
 	 * top and its maker's logo and name below, coloured by open or closed weights.
 	 * Bars start at zero; hover a bar for its 95% interval, rank and battles.
 	 */
-	let { rows, systems }: { rows: LeaderboardRow[]; systems: Record<string, System> } = $props();
+	let {
+		rows,
+		systems,
+		compact = false
+	}: {
+		rows: LeaderboardRow[];
+		systems: Record<string, System>;
+		/** Shorter bars and no caption: a preview among other boards (/benchmarks). */
+		compact?: boolean;
+	} = $props();
 
 	const bars = $derived(
 		rows
@@ -19,8 +28,8 @@
 			})
 	);
 	const top = $derived(Math.max(1, ...bars.map((b) => b.rating)));
-	/** Gridlines every 250 or 500 points, so a handful cross the plot. */
-	const step = $derived(top > 1500 ? 500 : 250);
+	/** Gridlines every 250 or 500 points, so a handful cross the plot (fewer on the shorter compact one). */
+	const step = $derived(top > 1500 || (compact && top > 750) ? 500 : 250);
 	const grid = $derived(Array.from({ length: Math.floor(top / step) }, (_, i) => (i + 1) * step));
 	const fmt = (x: number) => String(Math.round(x)); // as in the table: 1359
 	const hasOpen = $derived(bars.some((b) => b.open));
@@ -29,7 +38,7 @@
 </script>
 
 {#if bars.length >= 2}
-	<figure class="bars" aria-label="Ratings, best first">
+	<figure class="bars" class:compact aria-label="Ratings, best first">
 		<div class="legend">
 			{#if hasOpen}<span class="key"><span class="sw open"></span>Open weights</span>{/if}
 			{#if hasClosed}<span class="key"><span class="sw closed"></span>Closed</span>{/if}
@@ -70,7 +79,7 @@
 				{/each}
 			</div>
 		</div>
-		<figcaption class="muted">Rating, best first. Hover a bar for its 95% interval; the table below has every number.</figcaption>
+		{#if !compact}<figcaption class="muted">Rating, best first. Hover a bar for its 95% interval; the table below has every number.</figcaption>{/if}
 	</figure>
 {/if}
 
@@ -136,6 +145,9 @@
 		--h: 170px; /* the bars' height */
 		--label-h: 128px; /* logo and slanted name below */
 	}
+	.compact .plot {
+		--h: 120px;
+	}
 	.gridlayer {
 		position: absolute;
 		top: 0;
@@ -177,7 +189,7 @@
 		border-bottom: 1px solid var(--line-strong);
 	}
 	.bar {
-		width: min(calc(100% - 6px), 44px);
+		width: min(76%, 38px);
 		border-radius: 4px 4px 0 0;
 		transition: opacity 0.12s;
 	}
@@ -198,7 +210,8 @@
 	.name {
 		/* Slanted so its end sits under the bar, as on a printed chart. */
 		position: absolute;
-		top: calc(var(--h) + 30px);
+		/* The end of the name, at its middle, sits right under the logo's centre. */
+		top: calc(var(--h) + 34px - 0.575em);
 		right: 50%;
 		max-width: 118px;
 		font-size: 0.74rem;
@@ -207,7 +220,7 @@
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
-		transform-origin: top right;
+		transform-origin: center right;
 		transform: rotate(-55deg);
 	}
 	.col:hover .name,
