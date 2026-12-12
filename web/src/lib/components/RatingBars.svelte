@@ -5,7 +5,9 @@
 	/**
 	 * The ranking at a glance: one bar per rated system, best first, its rating on
 	 * top and its maker's logo and name below, coloured by open or closed weights.
-	 * Bars start at zero; hover a bar for its 95% interval, rank and battles.
+	 * Ratings have no true zero (like Elo), so the axis starts at a round hundred
+ * below the lowest one, which keeps the gaps at the top visible and still gives
+ * the last system a bar. Hover a bar for its 95% interval, rank and battles.
 	 */
 	let {
 		rows,
@@ -28,9 +30,18 @@
 			})
 	);
 	const top = $derived(Math.max(1, ...bars.map((b) => b.rating)));
-	/** Gridlines every 250 or 500 points, so a handful cross the plot (fewer on the shorter compact one). */
-	const step = $derived(top > 1500 || (compact && top > 750) ? 500 : 250);
-	const grid = $derived(Array.from({ length: Math.floor(top / step) }, (_, i) => (i + 1) * step));
+	/** Where the axis starts: the round hundred below the lowest rating (469 → 400, 400 → 300), never below zero. */
+	const floor = $derived(Math.max(0, Math.floor((Math.min(...bars.map((b) => b.rating)) - 1) / 100) * 100));
+	const span = $derived(Math.max(1, top - floor));
+	const at = (x: number) => ((x - floor) / span) * 100;
+	/** Gridlines at round steps, a handful across the plot (fewer on the shorter compact one). */
+	const step = $derived([100, 200, 250, 500, 1000].find((d) => span / d <= (compact ? 4 : 5)) ?? 1000);
+	const grid = $derived.by(() => {
+		const out = [floor];
+		// Skip a line crowding the floor's own label (400 beside 500).
+		for (let g = Math.ceil((floor + 1) / step) * step; g <= top; g += step) if (g - floor >= step / 2) out.push(g);
+		return out;
+	});
 	const fmt = (x: number) => String(Math.round(x)); // as in the table: 1359
 	const hasOpen = $derived(bars.some((b) => b.open));
 	const hasClosed = $derived(bars.some((b) => !b.open));
@@ -47,7 +58,7 @@
 			<div class="plot" style:--n={bars.length}>
 				<span class="gridlayer" aria-hidden="true">
 					{#each grid as g (g)}
-						<span class="grid" style:bottom="{(g / top) * 100}%"><span class="mono">{fmt(g)}</span></span>
+						<span class="grid" class:base={g === floor} style:bottom="{at(g)}%"><span class="mono">{fmt(g)}</span></span>
 					{/each}
 				</span>
 				{#each bars as b, i (b.row.system)}
@@ -62,7 +73,7 @@
 					>
 						<span class="bar-area">
 							<span class="value mono">{fmt(b.rating)}</span>
-							<span class="bar" class:open={b.open} class:closed={!b.open} class:dim={hover !== null && hover !== i} style:height="{(b.rating / top) * 100}%"></span>
+							<span class="bar" class:open={b.open} class:closed={!b.open} class:dim={hover !== null && hover !== i} style:height="{Math.max(1.5, at(b.rating))}%"></span>
 						</span>
 						<span class="logo"><MakerLogo logo={b.logo} name={b.label} size={18} /></span>
 						<span class="name">{b.label}</span>
@@ -79,7 +90,7 @@
 				{/each}
 			</div>
 		</div>
-		{#if !compact}<figcaption class="muted">Rating, best first. Hover a bar for its 95% interval; the table below has every number.</figcaption>{/if}
+		{#if !compact}<figcaption class="muted">Rating, best first, on an axis starting at {floor}. Hover a bar for its 95% interval; the table below has every number.</figcaption>{/if}
 	</figure>
 {/if}
 
@@ -161,6 +172,9 @@
 		left: 0;
 		right: 0;
 		border-top: 1px dashed var(--line);
+	}
+	.grid.base {
+		border-top-color: transparent; /* the bars' baseline is drawn under them */
 	}
 	.grid span {
 		position: absolute;

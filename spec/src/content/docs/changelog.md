@@ -7,6 +7,11 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.114 · 12 December 2026
+
+**Benchmarks**
+- The ranking chart's axis now starts at the round hundred below the lowest rating (400 when the lowest is 469), not at zero. Ratings have no true zero, so the gaps between the leading systems now show, while the last system still has a bar. The caption names where the axis starts.
+
 ## v0.113 · 12 December 2026
 
 **Benchmarks**
