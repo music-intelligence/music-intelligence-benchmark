@@ -7,6 +7,16 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.116 · 12 December 2026
+
+**Benchmarks**
+- Leaderboards now list each model once by default, shown by its best-rated variant (for example YuE2-3B by its Q8_0 run), with its own rating, interval and battles; ratings are never pooled. The row says how many variants it has and how many are rated.
+- The switch above each table has three views: All variants (every system on its own row, as before), Models (the new default) and Families. Variant tags such as Q8_0 or BF16 appear only in All variants.
+- The ranking chart shows one bar per model, by its best variant, named without the variant; hover a bar to see each variant's rating.
+
+**AI judges**
+- On an AI judge's profile, its latest battles now come last, after its favourite models.
+
 ## v0.115 · 12 December 2026
 
 **Benchmarks**

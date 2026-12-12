@@ -136,6 +136,27 @@
 		</ul>
 	{/if}
 
+	<h2>Favourite models</h2>
+	{#if mine && vis !== 'full'}
+		<p class="notice small">
+			Only you see this list. Others see {vis === 'aggregate' ? 'only totals for open-weights and closed systems' : 'nothing'}. <a href="/settings">Change</a>
+		</p>
+	{/if}
+	{#if !mine && vis === 'hidden'}
+		<p class="muted">@{u.username} keeps their favourite models private.</p>
+	{:else}
+		<p class="muted small">
+			{#if !mine && vis === 'aggregate'}
+				From @{u.username}'s own votes, per benchmark, shown only as totals by kind of system: the share of those systems' battles they
+				won. One judge's taste, not a rating.
+			{:else}
+				From {mine ? 'your' : `@${u.username}'s`} own votes, per benchmark: the share of each system's battles {mine ? 'you' : 'they'} gave
+				it. {u.kind === 'service' ? 'An AI judge' : 'One judge'}'s taste, not a rating.
+			{/if}
+		</p>
+		<Taste boards={data.taste} who={mine ? 'you' : `@${u.username}`} />
+	{/if}
+
 	{#if data.battles}
 		<h2 id="battles">Latest battles</h2>
 		<p class="muted small">An AI judge's votes are public: both systems, what made the difference and its reasoning, newest first.</p>
@@ -174,27 +195,6 @@
 				{#if data.battles.next}<a class="btn btn-sm btn-ghost" href="/u/{u.username}?before={encodeURIComponent(data.battles.next)}#battles">Older battles</a>{/if}
 			</div>
 		{/if}
-	{/if}
-
-	<h2>Favourite models</h2>
-	{#if mine && vis !== 'full'}
-		<p class="notice small">
-			Only you see this list. Others see {vis === 'aggregate' ? 'only totals for open-weights and closed systems' : 'nothing'}. <a href="/settings">Change</a>
-		</p>
-	{/if}
-	{#if !mine && vis === 'hidden'}
-		<p class="muted">@{u.username} keeps their favourite models private.</p>
-	{:else}
-		<p class="muted small">
-			{#if !mine && vis === 'aggregate'}
-				From @{u.username}'s own votes, per benchmark, shown only as totals by kind of system: the share of those systems' battles they
-				won. One judge's taste, not a rating.
-			{:else}
-				From {mine ? 'your' : `@${u.username}'s`} own votes, per benchmark: the share of each system's battles {mine ? 'you' : 'they'} gave
-				it. {u.kind === 'service' ? 'An AI judge' : 'One judge'}'s taste, not a rating.
-			{/if}
-		</p>
-		<Taste boards={data.taste} who={mine ? 'you' : `@${u.username}`} />
 	{/if}
 </div>
 

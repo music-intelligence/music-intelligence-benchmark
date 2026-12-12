@@ -1,6 +1,7 @@
 <script lang="ts">
 	import MakerLogo from '#lib/components/MakerLogo.svelte';
-	import { systemHref, systemLabel, type LeaderboardRow, type System } from '#lib/api.ts';
+	import { systemHref, systemLabel, systemName, type LeaderboardRow, type System } from '#lib/api.ts';
+	import { groupRows } from '#lib/boardGroups.ts';
 
 	/**
 	 * The ranking at a glance: one bar per rated system, best first, its rating on
@@ -21,13 +22,25 @@
 		compact?: boolean;
 	} = $props();
 
+	/** One bar per model, shown by its best-rated variant; the others are listed on hover. */
 	const bars = $derived(
-		rows
-			.filter((r) => r.rating != null)
-			.sort((a, b) => b.rating! - a.rating!)
-			.map((r) => {
+		groupRows(rows, systems, 'model')
+			.filter((g) => g.best.rating != null)
+			.map((g) => {
+				const r = g.best;
 				const s = systems[r.system];
-				return { row: r, rating: r.rating!, label: systemLabel(s, r.system), logo: s?.logo, href: systemHref(s, r.system), open: s?.weights === 'open', color: s?.color ?? null };
+				const variants = g.members.length > 1 ? g.members.map((m) => ({ label: systems[m.system]?.variant ?? systemLabel(systems[m.system], m.system), rating: m.rating })) : [];
+				return {
+					row: r,
+					rating: r.rating!,
+					label: systemName(s, r.system), // the model; its variant is on hover
+					variant: s?.variant ?? null,
+					variants,
+					logo: s?.logo,
+					href: systemHref(s, r.system),
+					open: s?.weights === 'open',
+					color: s?.color ?? null
+				};
 			})
 	);
 	const top = $derived(Math.max(1, ...bars.map((b) => b.rating)));
@@ -79,18 +92,24 @@
 						<span class="name">{b.label}</span>
 						{#if hover === i}
 							<span class="tip" class:right={i > bars.length / 2} role="tooltip">
-								<strong>{b.label}</strong>
+								<strong>{b.label}{#if b.variant}<span class="muted"> · {b.variant}</span>{/if}</strong>
 								<span class="row"><span class="sw" class:hatched={b.open} style:--c={b.color}></span>{b.open ? 'Open weights' : 'Closed'}</span>
 								<span class="row mono">Rating {fmt(b.rating)}{#if b.row.ci_low != null && b.row.ci_high != null}&nbsp;({fmt(b.row.ci_low)}–{fmt(b.row.ci_high)}){/if}</span>
 								{#if b.row.rank != null}<span class="row mono">Rank {b.row.rank}{#if b.row.rank_low != null && b.row.rank_high != null && b.row.rank_low !== b.row.rank_high}&nbsp;({b.row.rank_low}–{b.row.rank_high}){/if}</span>{/if}
 								<span class="row mono">{b.row.battles} battles · {b.row.wins}–{b.row.ties}–{b.row.losses}</span>
+								{#if b.variants.length}
+									<span class="row muted">{b.variants.length} variants:</span>
+									{#each b.variants as v (v.label)}
+										<span class="row mono" class:best={v.label === b.variant}>{v.label} · {v.rating != null ? fmt(v.rating) : 'not rated yet'}</span>
+									{/each}
+								{/if}
 							</span>
 						{/if}
 					</a>
 				{/each}
 			</div>
 		</div>
-		{#if !compact}<figcaption class="muted">Rating, best first, on an axis starting at {floor}. Hover a bar for its 95% interval; the table below has every number.</figcaption>{/if}
+		{#if !compact}<figcaption class="muted">Rating, best first, on an axis starting at {floor}; each model by its best variant. Hover a bar for its 95% interval and variants; the table below has every number.</figcaption>{/if}
 	</figure>
 {/if}
 
@@ -249,6 +268,9 @@
 		pointer-events: none;
 		white-space: nowrap;
 		top: 4px;
+	}
+	.tip .best {
+		font-weight: 600;
 	}
 	.tip.right {
 		left: auto;
