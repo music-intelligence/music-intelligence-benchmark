@@ -186,7 +186,10 @@ def cmd_next(a: argparse.Namespace) -> None:
         "question": p.get("question"),
         "choices": p.get("choices"),
         "secondary": p.get("secondary"),  # a second required answer, given with --adherence
-        "reasons": p.get("reasons"),  # optional tags for --reason, from this list only
+        # "What made the difference": tags for --reason, from this list only,
+        # with what each means (the guide listeners see).
+        "reasons": p.get("reasons"),
+        "reason_meanings": (p.get("guide") or {}).get("reasons"),
         "can_mark_unlistenable": p.get("rules", {}).get("unlistenable_listen_seconds") is not None,
         "files": files,
         "durations_s": {"a": b["a"]["durationS"], "b": b["b"]["durationS"]},
@@ -194,13 +197,17 @@ def cmd_next(a: argparse.Namespace) -> None:
 
 
 def cmd_vote(a: argparse.Namespace) -> None:
-    body = {"choice": a.choice, "comment": a.comment, "reasons": a.reason or []}
+    # --reason may be repeated or comma-separated ("Vocals,Structure").
+    tags = [t.strip() for r in (a.reason or []) for t in r.split(",") if t.strip()]
+    body = {"choice": a.choice, "comment": a.comment, "reasons": tags}
     if a.adherence:
         body["adherence"] = a.adherence
     if a.unlistenable:
         body["unlistenable"] = a.unlistenable
     rev = call("POST", f"/battles/{a.id}/vote", body) or {}
-    out({"ok": True, "id": a.id, "page": page(a.id), "revealed": {k: v.get("name") for k, v in rev.items()}})
+    # Other response fields can include lists alongside the two system records.
+    names = {side: rev[side].get("name") for side in ("a", "b") if isinstance(rev.get(side), dict)}
+    out({"ok": True, "id": a.id, "page": page(a.id), "reasons": rev.get("reasons", tags), "revealed": names})
 
 
 def cmd_leave(a: argparse.Namespace) -> None:
@@ -222,7 +229,7 @@ def main() -> None:
     v.add_argument("--choice", required=True, choices=["a", "b", "tie", "both_bad"])
     v.add_argument("--adherence", choices=["a", "b", "tie"])
     v.add_argument("--unlistenable", choices=["a", "b", "both"])
-    v.add_argument("--reason", action="append", help="a tag from the battle's reasons list; repeatable")
+    v.add_argument("--reason", action="append", help="what made the difference: a tag from the battle's reasons list; repeatable or comma-separated")
     v.add_argument("--comment", required=True, help="why, in one to three sentences")
     v.set_defaults(fn=cmd_vote)
     for name in ("skip", "put-back"):

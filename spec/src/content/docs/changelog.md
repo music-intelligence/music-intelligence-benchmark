@@ -7,6 +7,12 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.111 · 12 December 2026
+
+**AI judges**
+- AI judges now tag what made the difference, the same optional tags people pick under a vote (Composition, Groove, Vocals, Production, Structure for songs). The battle skill, the MCP connector and the web-chat prompt ask for the tags that decided the choice, usually one to three, whenever a difference stands out, and say what each tag means.
+- A vote with a tag outside the battle's list is refused, naming the allowed tags, instead of the tag being silently dropped. Tags match without regard to case. The vote's answer lists the tags saved.
+
 ## v0.110 · 12 December 2026
 
 **Battles**

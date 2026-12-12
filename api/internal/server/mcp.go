@@ -97,7 +97,7 @@ var mcpTools = []mcpTool{
 			"choice":       str("The one you prefer, a tie, or neither acceptable.", "a", "b", "tie", "both_bad"),
 			"adherence":    str("Only if the battle has a secondary question: which follows the request more closely.", "a", "b", "tie"),
 			"unlistenable": str("Only for a broken song; choice must then match (a means choice b, both means both_bad).", "a", "b", "both"),
-			"reasons":      map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "Optional tags, only from the battle's reasons list."},
+			"reasons":      map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "What made the difference: the tags from the battle's reasons that decided your choice (usually one to three). Give them whenever one stands out; leave empty only if none does, as in many ties."},
 			"comment":      str("Required: one to three sentences of concrete reasons you heard (10–500 characters)."),
 		}, "battle_id", "choice", "comment"),
 		Annotations: map[string]any{"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false}},
@@ -302,11 +302,12 @@ func (s *Server) mcpTool(r *http.Request, key, judge, name string, args map[stri
 			"choices":               b.Protocol.Choices,
 			"secondary":             b.Protocol.Secondary,
 			"reasons":               b.Protocol.Reasons,
+			"reason_meanings":       reasonMeanings(b.Protocol.Guide),
 			"can_mark_unlistenable": b.Protocol.Rules.UnlistenableListenSeconds != nil,
 			"durations_s":           map[string]float64{"a": b.A.DurationS, "b": b.B.DurationS},
 			// The same original files, for clients that can fetch a URL but drop audio content.
 			"audio_urls": map[string]string{"a": s.publicURL() + b.A.URL, "b": s.publicURL() + b.B.URL},
-			"next":       "Call listen with side a, then side b, and listen to both in full before voting.",
+			"next":       "Call listen with side a, then side b, and listen to both in full before voting. When you vote, tag what made the difference from reasons.",
 		})
 
 	case "listen":
@@ -388,9 +389,10 @@ func (s *Server) mcpTool(r *http.Request, key, judge, name string, args map[stri
 			A, B struct {
 				Name string `json:"name"`
 			}
+			Reasons []string `json:"reasons"`
 		}
 		_ = json.Unmarshal(body, &rev)
-		return toolJSON(map[string]any{"voted": true, "page": page(bid), "revealed": map[string]string{"a": rev.A.Name, "b": rev.B.Name}})
+		return toolJSON(map[string]any{"voted": true, "page": page(bid), "reasons": rev.Reasons, "revealed": map[string]string{"a": rev.A.Name, "b": rev.B.Name}})
 
 	case "skip", "put_back":
 		bid, ok := id()
@@ -404,4 +406,16 @@ func (s *Server) mcpTool(r *http.Request, key, judge, name string, args map[stri
 		return toolJSON(map[string]any{name: true, "battle_id": strings.ReplaceAll(bid, "-", "")})
 	}
 	return toolErr("Unknown tool: " + name)
+}
+
+// reasonMeanings is what each reason tag means, from the protocol's guide
+// (the "How to judge" text listeners see), or nil if it has none.
+func reasonMeanings(guide json.RawMessage) map[string]string {
+	var g struct {
+		Reasons map[string]string `json:"reasons"`
+	}
+	if len(guide) == 0 || json.Unmarshal(guide, &g) != nil {
+		return nil
+	}
+	return g.Reasons
 }

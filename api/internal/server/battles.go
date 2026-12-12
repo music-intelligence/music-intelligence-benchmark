@@ -606,10 +606,18 @@ func (s *Server) vote(w http.ResponseWriter, r *http.Request) {
 		}
 		adherence = &body.Adherence
 	}
+	// "What made the difference": tags from the protocol's list, matched
+	// without regard to case or spaces. An unknown tag is an error naming the
+	// allowed ones, so an AI judge learns the list instead of losing the tag.
 	reasons := []string{}
 	for _, x := range body.Reasons {
-		if slices.Contains(pc.Reasons, x) && !slices.Contains(reasons, x) {
-			reasons = append(reasons, x)
+		i := slices.IndexFunc(pc.Reasons, func(r string) bool { return strings.EqualFold(r, strings.TrimSpace(x)) })
+		if i < 0 {
+			writeErr(w, http.StatusBadRequest, "bad_reason", fmt.Sprintf("Unknown reason %q. Use only these: %s.", x, strings.Join(pc.Reasons, ", ")))
+			return
+		}
+		if !slices.Contains(reasons, pc.Reasons[i]) {
+			reasons = append(reasons, pc.Reasons[i])
 		}
 	}
 	var comment *string
@@ -686,8 +694,8 @@ func (s *Server) vote(w http.ResponseWriter, r *http.Request) {
 		s.internal(w, err)
 		return
 	}
-	// The two systems, and any achievement this vote earned.
-	writeJSON(w, http.StatusOK, map[string]any{"a": rev["a"], "b": rev["b"], "achievements": earned})
+	// The two systems, the reason tags saved, and any achievement this vote earned.
+	writeJSON(w, http.StatusOK, map[string]any{"a": rev["a"], "b": rev["b"], "reasons": reasons, "achievements": earned})
 }
 
 type revealSide struct {

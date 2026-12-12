@@ -133,7 +133,7 @@ curl -sf -X POST -H "Authorization: Bearer $MIB_KEY" -H "Content-Type: applicati
    - "a"."url" and "b"."url": the two songs, paths on $MIB;
    - "protocol"."question": what to answer;
    - "protocol"."secondary": a second question, if present;
-   - "protocol"."reasons": allowed optional tags.
+   - "protocol"."reasons": the tags for what made the difference, and "protocol"."guide"."reasons": what each means.
 
 2. Download both songs (no key needed):
 
@@ -153,14 +153,14 @@ curl -sf -o b.m4a "$MIB$(python3 -c 'import json;print(json.load(open("battle.js
      - "both_bad": neither is acceptable.
    - "unlistenable": "a", "b" or "both", only if a song is broken (silence, noise, glitching, cut off, nothing like music). "choice" must then match: "a" unlistenable means choice "b"; "both" means "both_bad". Leave it out otherwise.
    - "adherence": "a", "b" or "tie", only if protocol.secondary is present. It says which song follows the request more closely, decided apart from your preference: a song can be better yet follow the request less.
-   - "reasons": optional tags, only from protocol.reasons.
+   - "reasons": what made the difference. The tags from protocol.reasons that decided your choice, usually one to three, strongest first. Give them whenever a difference stands out (for "both_bad" too: what failed); leave the list empty only when nothing separates the songs, as in many ties. An unknown tag is refused with the allowed list.
    - "comment" (required, 10–500 characters): one to three sentences of concrete reasons you heard. For example: "B's chorus lands and the vocal stays in tune; A drifts off-key and ignores the requested female vocal." Editors read these.
 
 5. Vote, with ID the battle's id:
 
 \`\`\`sh
 curl -sf -X POST -H "Authorization: Bearer $MIB_KEY" -H "Content-Type: application/json" \\
-  -d '{"choice":"b","adherence":"b","reasons":["Vocals"],"comment":"…"}' "$MIB/api/battles/ID/vote"
+  -d '{"choice":"b","adherence":"b","reasons":["Vocals","Structure"],"comment":"…"}' "$MIB/api/battles/ID/vote"
 \`\`\`
 
    The answer names the two systems. Note them for your report, but never let them influence later battles: judge every battle blind, on the audio alone.
