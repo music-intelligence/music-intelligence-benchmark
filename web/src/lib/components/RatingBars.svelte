@@ -4,7 +4,8 @@
 
 	/**
 	 * The ranking at a glance: one bar per rated system, best first, its rating on
-	 * top and its maker's logo and name below, coloured by open or closed weights.
+	 * top and its maker's logo and name below, in its maker's brand colour (grey if
+	 * it has none); open-weights models are hatched.
 	 * Ratings have no true zero (like Elo), so the axis starts at a round hundred
  * below the lowest one, which keeps the gaps at the top visible and still gives
  * the last system a bar. Hover a bar for its 95% interval, rank and battles.
@@ -26,7 +27,7 @@
 			.sort((a, b) => b.rating! - a.rating!)
 			.map((r) => {
 				const s = systems[r.system];
-				return { row: r, rating: r.rating!, label: systemLabel(s, r.system), logo: s?.logo, href: systemHref(s, r.system), open: s?.weights === 'open' };
+				return { row: r, rating: r.rating!, label: systemLabel(s, r.system), logo: s?.logo, href: systemHref(s, r.system), open: s?.weights === 'open', color: s?.color ?? null };
 			})
 	);
 	const top = $derived(Math.max(1, ...bars.map((b) => b.rating)));
@@ -44,15 +45,14 @@
 	});
 	const fmt = (x: number) => String(Math.round(x)); // as in the table: 1359
 	const hasOpen = $derived(bars.some((b) => b.open));
-	const hasClosed = $derived(bars.some((b) => !b.open));
 	let hover = $state<number | null>(null);
 </script>
 
 {#if bars.length >= 2}
 	<figure class="bars" class:compact aria-label="Ratings, best first">
 		<div class="legend">
-			{#if hasOpen}<span class="key"><span class="sw open"></span>Open weights</span>{/if}
-			{#if hasClosed}<span class="key"><span class="sw closed"></span>Closed</span>{/if}
+			<span class="key muted">Bars in each maker's colour</span>
+			{#if hasOpen}<span class="key"><span class="sw hatched"></span>Open weights</span>{/if}
 		</div>
 		<div class="scroll">
 			<div class="plot" style:--n={bars.length}>
@@ -73,14 +73,14 @@
 					>
 						<span class="bar-area">
 							<span class="value mono">{fmt(b.rating)}</span>
-							<span class="bar" class:open={b.open} class:closed={!b.open} class:dim={hover !== null && hover !== i} style:height="{Math.max(1.5, at(b.rating))}%"></span>
+							<span class="bar" class:hatched={b.open} class:dim={hover !== null && hover !== i} style:--c={b.color} style:height="{Math.max(1.5, at(b.rating))}%"></span>
 						</span>
 						<span class="logo"><MakerLogo logo={b.logo} name={b.label} size={18} /></span>
 						<span class="name">{b.label}</span>
 						{#if hover === i}
 							<span class="tip" class:right={i > bars.length / 2} role="tooltip">
 								<strong>{b.label}</strong>
-								<span class="row"><span class="sw" class:open={b.open} class:closed={!b.open}></span>{b.open ? 'Open weights' : 'Closed'}</span>
+								<span class="row"><span class="sw" class:hatched={b.open} style:--c={b.color}></span>{b.open ? 'Open weights' : 'Closed'}</span>
 								<span class="row mono">Rating {fmt(b.rating)}{#if b.row.ci_low != null && b.row.ci_high != null}&nbsp;({fmt(b.row.ci_low)}–{fmt(b.row.ci_high)}){/if}</span>
 								{#if b.row.rank != null}<span class="row mono">Rank {b.row.rank}{#if b.row.rank_low != null && b.row.rank_high != null && b.row.rank_low !== b.row.rank_high}&nbsp;({b.row.rank_low}–{b.row.rank_high}){/if}</span>{/if}
 								<span class="row mono">{b.row.battles} battles · {b.row.wins}–{b.row.ties}–{b.row.losses}</span>
@@ -96,23 +96,12 @@
 
 <style>
 	.bars {
-		--open: #00b894;
-		--closed: #6a4ce2;
+		--neutral: #9a958b;
 		margin: 0 0 18px;
 		border: 1px solid var(--line);
 		border-radius: var(--radius);
 		background: var(--surface);
 		padding: 14px 16px 10px;
-	}
-	:global(:root[data-theme='dark']) .bars {
-		--open: #00a888;
-		--closed: #9887ef;
-	}
-	@media (prefers-color-scheme: dark) {
-		:global(:root:not([data-theme='light'])) .bars {
-			--open: #00a888;
-			--closed: #9887ef;
-		}
 	}
 	.legend {
 		display: flex;
@@ -133,13 +122,16 @@
 		border-radius: 3px;
 		flex: none;
 	}
-	.sw.open,
-	.bar.open {
-		background: var(--open);
+	.sw,
+	.bar {
+		background-color: var(--c, var(--neutral));
 	}
-	.sw.closed,
-	.bar.closed {
-		background: var(--closed);
+	/* Open weights: a light diagonal hatch over the maker's colour. */
+	.hatched {
+		background-image: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.32) 0 2px, transparent 2px 6px);
+	}
+	.legend .sw.hatched {
+		--c: var(--muted);
 	}
 	.scroll {
 		overflow-x: auto;
@@ -153,11 +145,11 @@
 		grid-template-columns: repeat(var(--n), minmax(34px, 1fr));
 		gap: 2px;
 		min-width: calc(var(--n) * 36px);
-		--h: 170px; /* the bars' height */
+		--h: 220px; /* the bars' height */
 		--label-h: 128px; /* logo and slanted name below */
 	}
 	.compact .plot {
-		--h: 120px;
+		--h: 150px;
 	}
 	.gridlayer {
 		position: absolute;

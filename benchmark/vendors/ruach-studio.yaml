@@ -3,6 +3,7 @@ id: ruach-studio
 name: Ruach Studio
 url: https://ruachstudio.art
 logo: ruach-studio.png
+color: "#d7263d"
 description: >-
   An independent studio that trains and publishes open-weight music models,
   starting with YuE2-RS-FTW, a deeper version of YuE2-3B.

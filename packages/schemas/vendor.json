@@ -31,6 +31,11 @@
       "type": "string",
       "pattern": "^[a-z0-9._-]+\\.(svg|png|webp)$",
       "description": "A logo file in web/static/logos (suno.svg), shown beside the name on the site. SVG preferred, otherwise a square PNG or WebP of at least 128 px. Use the maker's own mark as published on its website or press page."
+    },
+    "color": {
+      "type": "string",
+      "pattern": "^#[0-9a-f]{6}$",
+      "description": "Its brand colour as #rrggbb, taken from its logo or site: the colour of its bars in charts. Leave it out for a neutral grey."
     }
   }
 }

@@ -3,6 +3,7 @@ id: m-a-p
 name: M-A-P (Multimodal Art Projection)
 url: https://github.com/multimodal-art-projection
 logo: m-a-p.png
+color: "#17c3d6"
 description: >-
   An open research community working on music and multimodal models. It
   publishes YuE, an open-weight lyrics-to-song model family.

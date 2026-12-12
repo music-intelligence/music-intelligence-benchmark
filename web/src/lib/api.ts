@@ -44,6 +44,8 @@ export interface System {
 	released?: string | null;
 	/** Its logo file in /logos: its own, else its model's, else its vendor's. */
 	logo?: string | null;
+	/** Its brand colour (#rrggbb), its model's or else its vendor's: the colour of its bars in charts. */
+	color?: string | null;
 	/** Its model's family ("Suno v6"), when it has one. */
 	series?: string | null;
 	/** The weights of every model in its family, each once. */

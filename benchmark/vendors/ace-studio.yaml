@@ -3,6 +3,7 @@ id: ace-studio
 name: ACE Studio
 url: https://github.com/ACE-Music
 logo: ace-studio.png
+color: "#2f55ff"
 description: >-
   The team behind ACE-Step, an open-weight music foundation model, and ACE
   Music (acemusic.ai), its hosted music service.

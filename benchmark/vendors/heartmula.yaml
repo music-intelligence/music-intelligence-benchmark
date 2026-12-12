@@ -3,6 +3,7 @@ id: heartmula
 name: MuLa Labs (HeartMuLa)
 url: https://github.com/HeartMuLa/heartlib
 logo: heartmula.png
+color: "#6f6a63"
 description: >-
   MuLa Labs publishes HeartMuLa, an open-weight family of music foundation
   models: a song language model, the HeartCodec audio codec, a lyrics

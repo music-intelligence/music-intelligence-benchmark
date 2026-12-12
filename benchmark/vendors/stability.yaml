@@ -3,6 +3,7 @@ id: stability
 name: Stability AI
 url: https://stability.ai
 logo: stability.png
+color: "#9c8cf0"
 description: >-
   Publishes the Stable Audio family of text-to-audio models for music and
   sound, with open weights under the Stability AI Community License.

@@ -7,6 +7,12 @@ order: 51
 
 The specification is versioned as **v0.N** while it is a draft. Every published change raises the version by one step (v0.10 → v0.11 → v0.12) and gets an entry here. The full history of every edit is also available in the [source repository](https://github.com/music-intelligence/music-intelligence-benchmark/commits/main).
 
+## v0.115 · 12 December 2026
+
+**Benchmarks**
+- Each bar in the ranking chart now has its maker's brand colour, such as Suno's orange or ACE Music's blue, and open-weights models are hatched. The bars are also taller.
+- Vendors (and models with a mark of their own) can declare a brand colour in the catalogue, as `color`; a maker without one gets grey.
+
 ## v0.114 · 12 December 2026
 
 **Benchmarks**

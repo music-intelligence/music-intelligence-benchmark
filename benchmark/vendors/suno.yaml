@@ -3,6 +3,7 @@ id: suno
 name: Suno
 url: https://suno.com
 logo: suno.png
+color: "#f4612a"
 description: >-
   Makes Suno, an app for creating songs from a text description or from your
   own lyrics. Its models are closed; they are available in the Suno app and

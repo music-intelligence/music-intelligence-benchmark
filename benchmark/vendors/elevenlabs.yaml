@@ -3,6 +3,7 @@ id: elevenlabs
 name: ElevenLabs
 url: https://elevenlabs.io
 logo: elevenlabs.svg
+color: "#8c8c8c"
 description: >-
   An audio AI company known for speech synthesis; Eleven Music is its music
   generation model, available through its API.

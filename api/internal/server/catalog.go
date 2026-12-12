@@ -158,6 +158,8 @@ type system struct {
 	Released *string `json:"released"`
 	// Its logo file in /logos: its own, else its model's, else its vendor's.
 	Logo *string `json:"logo"`
+	// Its brand colour (#rrggbb): its model's own, else its vendor's; for charts.
+	Color *string `json:"color"`
 	// Its model's family (series), e.g. "Suno v6", when it has one.
 	Series *string `json:"series"`
 	// The weights of every model in that family, each once (open, closed,
@@ -167,13 +169,13 @@ type system struct {
 
 // systemSelect is followed by a WHERE on s.* (or nothing).
 const systemSelect = `SELECT s.id, s.name, s.provider, s.weights, s.meta, s.model_id, m.name, s.variant,
-	m.meta->>'released', coalesce(s.meta->>'logo', m.meta->>'logo', v.meta->>'logo'), m.meta->>'series',
+	m.meta->>'released', coalesce(s.meta->>'logo', m.meta->>'logo', v.meta->>'logo'), coalesce(m.meta->>'color', v.meta->>'color'), m.meta->>'series',
 	(SELECT array_agg(DISTINCT f.weights ORDER BY f.weights) FROM models f WHERE f.meta->>'series' = m.meta->>'series')
 	FROM systems s LEFT JOIN models m ON m.id = s.model_id LEFT JOIN vendors v ON v.id = m.vendor_id`
 
 func scanSystem(row interface{ Scan(...any) error }) (system, error) {
 	var x system
-	err := row.Scan(&x.ID, &x.Name, &x.Provider, &x.Weights, &x.Meta, &x.Model, &x.ModelName, &x.Variant, &x.Released, &x.Logo, &x.Series, &x.SeriesWeights)
+	err := row.Scan(&x.ID, &x.Name, &x.Provider, &x.Weights, &x.Meta, &x.Model, &x.ModelName, &x.Variant, &x.Released, &x.Logo, &x.Color, &x.Series, &x.SeriesWeights)
 	return x, err
 }
 

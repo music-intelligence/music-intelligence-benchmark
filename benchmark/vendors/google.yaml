@@ -3,6 +3,7 @@ id: google
 name: Google
 url: https://deepmind.google
 logo: google.png
+color: "#4285f4"
 description: >-
   Google DeepMind makes Lyria, a family of music generation models available
   through the Gemini API and Vertex AI.

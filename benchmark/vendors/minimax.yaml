@@ -3,6 +3,7 @@ id: minimax
 name: MiniMax
 url: https://www.minimax.io
 logo: minimax.png
+color: "#f23c6e"
 description: >-
   Builds foundation models across text, speech, video and music. Its music
   models are offered through the MiniMax API, and Music 3 is also released
